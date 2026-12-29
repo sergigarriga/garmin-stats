@@ -161,10 +161,20 @@ SPORT_GROUP = {
 
 
 def activities(store: Store) -> pd.DataFrame:
+    det_map = {
+        k: (min_hr, rpe, feel, rec_hr)
+        for k, min_hr, rpe, feel, rec_hr in store.conn.execute(
+            "SELECT key, "
+            "json_extract(payload, '$.summaryDTO.minHR'), "
+            "json_extract(payload, '$.summaryDTO.directWorkoutRpe'), "
+            "json_extract(payload, '$.summaryDTO.directWorkoutFeel'), "
+            "json_extract(payload, '$.summaryDTO.recoveryHeartRate') "
+            "FROM raw WHERE dataset = 'activity_detail'"
+        )
+    }
     rows = []
     for key, a in store.items("activity"):
-        det = store.get("activity_detail", key) or {}
-        s = det.get("summaryDTO") or {}
+        min_hr, rpe, feel, rec_hr = det_map.get(key, (None, None, None, None))
         t = _g(a, "activityType", "typeKey", default="other")
         rows.append({
             "activity_id": int(key),
@@ -177,7 +187,7 @@ def activities(store: Store) -> pd.DataFrame:
             "moving_min": (a.get("movingDuration") or a.get("duration") or 0) / 60,
             "avg_hr": a.get("averageHR"),
             "max_hr": a.get("maxHR"),
-            "min_hr": s.get("minHR"),
+            "min_hr": min_hr,
             "avg_speed": a.get("averageSpeed"),  # m/s
             "calories": a.get("calories"),
             "elev_gain": a.get("elevationGain"),
@@ -200,9 +210,9 @@ def activities(store: Store) -> pd.DataFrame:
             "best_10k_s": a.get("fastestSplit_10000"),
             "best_21k_s": a.get("fastestSplit_21098"),
             "best_42k_s": a.get("fastestSplit_42195"),
-            "rpe": s.get("directWorkoutRpe"),
-            "feel": s.get("directWorkoutFeel"),
-            "recovery_hr": s.get("recoveryHeartRate"),
+            "rpe": rpe,
+            "feel": feel,
+            "recovery_hr": rec_hr,
             "location": a.get("locationName"),
             "is_pr": bool(a.get("pr") or a.get("isPR")),
         })
@@ -264,6 +274,37 @@ def fit_records(store: Store, activity_ids) -> pd.DataFrame:
     ids = ",".join(str(int(i)) for i in activity_ids) or "-1"
     return pd.read_sql(f"SELECT * FROM fit_records WHERE activity_id IN ({ids})", store.conn,
                        parse_dates=["ts"])
+
+
+def fit_record_spans(store: Store) -> dict[int, tuple[int, int]]:
+    """Rango de rowid (min, max) por actividad en `fit_records`, en una sola pasada sin índice extra."""
+    if not _table_exists(store, "fit_records"):
+        return {}
+    cur = store.conn.execute("SELECT activity_id, MIN(rowid), MAX(rowid) FROM fit_records GROUP BY activity_id")
+    return {int(aid): (int(lo), int(hi)) for aid, lo, hi in cur if aid is not None}
+
+
+def fit_records_for_metrics(store: Store, activity_ids,
+                            rowid_range: tuple[int, int] | None = None) -> pd.DataFrame:
+    """Lee solo las columnas necesarias para TRIMP/EF/desacople (evita cargar altitude/distance/power)."""
+    ids_list = [int(i) for i in activity_ids]
+    if not ids_list or not _table_exists(store, "fit_records"):
+        return pd.DataFrame()
+    cols = {r[1] for r in store.conn.execute("PRAGMA table_info(fit_records)")}
+    want = [c for c in ("activity_id", "ts", "hr", "speed", "cadence") if c in cols]
+    if "activity_id" not in want or "ts" not in want:
+        return pd.DataFrame()
+    sel = ", ".join(want)
+    ids = ",".join(str(i) for i in ids_list)
+    if rowid_range is not None:
+        return pd.read_sql(
+            f"SELECT {sel} FROM fit_records WHERE rowid BETWEEN ? AND ? AND activity_id IN ({ids})",
+            store.conn, params=rowid_range, parse_dates=["ts"],
+        )
+    return pd.read_sql(
+        f"SELECT {sel} FROM fit_records WHERE activity_id IN ({ids})",
+        store.conn, parse_dates=["ts"],
+    )
 
 
 def profile(store: Store) -> dict:

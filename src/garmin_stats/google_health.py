@@ -178,7 +178,7 @@ class Client:
     """Peticiones a la Google Health API con pausa, reintentos, renovación del token y paginación."""
 
     def __init__(self, client_id: str, client_secret: str, refresh_token: str, access_token: str | None = None,
-                 opener=None, sleep=time.sleep, gap: float = 0.4, retries: int = 4) -> None:
+                 opener=None, sleep=time.sleep, gap: float = 0.15, retries: int = 4) -> None:
         self._id, self._secret, self._refresh = client_id, client_secret, refresh_token
         self._access = access_token
         self._open = opener or OPENER
@@ -679,20 +679,27 @@ class Syncer:
     def sync_heart_rate(self) -> int:
         """Pulso a lo largo del día, solo la última semana (un día por petición)."""
         have = self.store.keys("heart_rate")
+        done = self.store.state("gh_done:heart_rate")
         n = 0
         for i in range(INTRADAY_DAYS):
             d = self.today - timedelta(days=i)
-            if (d.isoformat() in have and i >= REFRESH_DAYS) or self._late():
+            ds = d.isoformat()
+            if i >= REFRESH_DAYS and (ds in have or (done and ds <= done)):
                 continue
+            if self._late():
+                break
             nxt = d + timedelta(days=1)
-            flt = (f'heart_rate.sample_time.civil_time >= "{d.isoformat()}" AND '
+            flt = (f'heart_rate.sample_time.civil_time >= "{ds}" AND '
                    f'heart_rate.sample_time.civil_time < "{nxt.isoformat()}"')
             vals = to_heart_rate(self.client.list("heart-rate", flt, max_pages=5))
             if vals:
-                self.store.put("heart_rate", d.isoformat(), {"calendarDate": d.isoformat(), "heartRateValues": vals,
-                                                             "source": "google"})
+                self.store.put("heart_rate", ds, {"calendarDate": ds, "heartRateValues": vals,
+                                                  "source": "google"})
                 n += 1
-        self.store.commit()
+        if not self.partial:
+            self._done("heart_rate", self.today)
+        else:
+            self.store.commit()
         return n
 
     def sync_profile(self) -> None:

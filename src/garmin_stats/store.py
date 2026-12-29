@@ -28,12 +28,22 @@ class Store:
         path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(path)
         self.conn.executescript(SCHEMA)
+        self.dirty = False
 
-    def put(self, dataset: str, key: str, obj) -> None:
+    def put(self, dataset: str, key: str, obj) -> bool:
+        k = str(key)
+        payload = json.dumps(obj)
+        row = self.conn.execute(
+            "SELECT payload FROM raw WHERE dataset = ? AND key = ?", (dataset, k)
+        ).fetchone()
+        if row is not None and row[0] == payload:
+            return False
         self.conn.execute(
             "INSERT OR REPLACE INTO raw VALUES (?, ?, ?, ?)",
-            (dataset, str(key), json.dumps(obj), datetime.now(timezone.utc).isoformat()),
+            (dataset, k, payload, datetime.now(timezone.utc).isoformat()),
         )
+        self.dirty = True
+        return True
 
     def has(self, dataset: str, key: str) -> bool:
         cur = self.conn.execute(
@@ -63,8 +73,13 @@ class Store:
         row = self.conn.execute("SELECT value FROM sync_state WHERE name = ?", (name,)).fetchone()
         return row[0] if row else None
 
-    def set_state(self, name: str, value: str) -> None:
+    def set_state(self, name: str, value: str) -> bool:
+        row = self.conn.execute("SELECT value FROM sync_state WHERE name = ?", (name,)).fetchone()
+        if row is not None and row[0] == value:
+            return False
         self.conn.execute("INSERT OR REPLACE INTO sync_state VALUES (?, ?)", (name, value))
+        self.dirty = True
+        return True
 
     def commit(self) -> None:
         self.conn.commit()

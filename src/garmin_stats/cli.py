@@ -51,11 +51,11 @@ def cmd_report(args) -> None:
         fit_hr_max = fs["fit_max_hr"].dropna().iloc[-1] if "fit_max_hr" in fs and fs["fit_max_hr"].notna().any() else None
         max_hr = prof.get("max_hr") or fit_hr_max or 190
         rest_hr = prof.get("rest_hr") or 60
-        rec = T.fit_records(store, acts["activity_id"]) if not acts.empty else None
-        am = M.activity_metrics(acts, fs, rec if rec is not None else T.pd.DataFrame(), rest_hr, max_hr)
+        am = M.activity_metrics_cached(store, acts, fs, rest_hr, max_hr)
         A = R.assemble({**tables, "activities": am}, prof)
-        T.write_tables(store, {**tables, "activity_metrics": am, "load": A["load"],
-                               "day": A["day"].reset_index()})
+        if os.environ.get("GARMIN_STATS_SKIP_TABLES") != "1":
+            T.write_tables(store, {**tables, "activity_metrics": am, "load": A["load"],
+                                   "day": A["day"].reset_index()})
         data = X.payload(A, am, store.state("last_sync"), sets)
         from . import extras, training
         data["live"] = X._safe("live", lambda: extras.live(store), None)

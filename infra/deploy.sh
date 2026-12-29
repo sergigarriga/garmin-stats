@@ -136,7 +136,7 @@ for f in apple-touch-icon.png apple-touch-icon-precomposed.png favicon.ico; do
 done
 # La sincronización vuelve a escribir data.js de cada persona con el id de la web nueva (así se recarga sola)
 aws lambda invoke --function-name garmin-stats-sync --invocation-type Event --cli-binary-format raw-in-base64-out \
-  --payload '{}' /dev/null >/dev/null
+  --payload '{"force": true}' /dev/null >/dev/null
 echo "Web publicada; la sincronización actualiza los datos en ~30 s."
 echo
 echo "Web:              $URL"

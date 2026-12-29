@@ -17,6 +17,51 @@ def _trimp(hr: np.ndarray, minutes: np.ndarray, rest: float, mx: float) -> float
     return float(np.sum(minutes * hrr * 0.64 * np.exp(1.92 * hrr)))
 
 
+def _compute_activity_row(a, r: pd.DataFrame | None, rest_hr: float, max_hr: float) -> dict:
+    row = {"activity_id": a.activity_id, "trimp": math.nan, "ef": math.nan,
+           "decoupling_pct": math.nan, "trimp_source": None}
+    if r is not None and "hr" in r and r["hr"].notna().sum() > 30:
+        r = r.sort_values("ts")
+        dt = r["ts"].diff().dt.total_seconds().fillna(1).clip(0, 10) / 60
+        ok = r["hr"].notna()
+        row["trimp"] = _trimp(r.loc[ok, "hr"].to_numpy(float), dt[ok].to_numpy(), rest_hr, max_hr)
+        row["trimp_source"] = "fit"
+        if a.group in RUN_GROUPS and a.moving_min >= 20 and "speed" in r:
+            mov = r[(r["speed"] > 1.6) & r["hr"].notna()]
+            if "cadence" in mov and mov["cadence"].notna().any():
+                # Sensor óptico "enganchado" a la cadencia (FC ≈ pasos/min): muestras falsas.
+                spm = mov["cadence"] * 2
+                mov = mov[(mov["hr"] - spm).abs() > 3]
+            if len(mov) > 120:
+                # Sin los 10 primeros minutos (calentamiento: el pulso aún sube).
+                t0 = mov["ts"].iloc[0] + pd.Timedelta(minutes=10)
+                steady = mov[mov["ts"] >= t0]
+                row["ef"] = (mov["speed"].mean() * 60) / mov["hr"].mean()
+                # Desacople solo en carreras de ritmo estable: en series el pulso
+                # sigue al cambio de ritmo y la medida no significa nada.
+                cv = steady["speed"].std() / steady["speed"].mean() if len(steady) else 1
+                if a.moving_min >= 40 and len(steady) > 240 and cv < 0.12:
+                    half = len(steady) // 2
+                    e1 = steady["speed"].iloc[:half].median() / steady["hr"].iloc[:half].median()
+                    e2 = steady["speed"].iloc[half:].median() / steady["hr"].iloc[half:].median()
+                    row["decoupling_pct"] = (e1 - e2) / e1 * 100
+    elif pd.notna(a.avg_hr) and a.duration_min > 0:
+        row["trimp"] = _trimp(np.array([a.avg_hr]), np.array([a.duration_min]), rest_hr, max_hr)
+        row["trimp_source"] = "media"
+    if math.isnan(row["ef"]) and a.group in RUN_GROUPS and pd.notna(a.avg_hr) \
+            and pd.notna(a.avg_speed) and a.moving_min >= 20:
+        row["ef"] = a.avg_speed * 60 / a.avg_hr
+    return row
+
+
+def _merge_fitsum(acts: pd.DataFrame, m: pd.DataFrame, fitsum: pd.DataFrame) -> pd.DataFrame:
+    if not fitsum.empty:
+        keep = [c for c in ("activity_id", "vo2max_fit", "avg_step_length", "avg_vertical_oscillation",
+                            "avg_stance_time", "workout_rpe", "workout_feel") if c in fitsum]
+        m = m.merge(fitsum[keep], on="activity_id", how="left")
+    return acts.merge(m, on="activity_id", how="left")
+
+
 def activity_metrics(acts: pd.DataFrame, fitsum: pd.DataFrame, rec: pd.DataFrame,
                      rest_hr: float, max_hr: float) -> pd.DataFrame:
     """Una fila por actividad: TRIMP, eficiencia aeróbica, desacople y VO2max del FIT."""
@@ -24,50 +69,113 @@ def activity_metrics(acts: pd.DataFrame, fitsum: pd.DataFrame, rec: pd.DataFrame
         return pd.DataFrame(columns=["activity_id", "start", "date", "name", "type", "group", "distance_km", "duration_min",
                                      "pace_min_km", "avg_hr", "max_hr", "trimp", "ef", "decoupling_pct", "cadence_spm",
                                      "elev_gain", "calories", "is_pr"] + [f"z{i}_min" for i in range(1, 6)])
-    out = []
     groups = dict(tuple(rec.groupby("activity_id"))) if not rec.empty else {}
+    out = [_compute_activity_row(a, groups.get(a.activity_id), rest_hr, max_hr) for a in acts.itertuples()]
+    return _merge_fitsum(acts, pd.DataFrame(out), fitsum)
+
+
+def _json_num(v) -> float | None:
+    if v is None:
+        return None
+    f = float(v)
+    return None if (math.isnan(f) or math.isinf(f)) else f
+
+
+def _metrics_sig(a, rest_hr: float, max_hr: float, n_rec: int) -> list:
+    return [
+        1,
+        round(float(rest_hr), 3),
+        round(float(max_hr), 3),
+        a.group,
+        None if pd.isna(a.moving_min) else round(float(a.moving_min), 4),
+        None if pd.isna(a.duration_min) else round(float(a.duration_min), 4),
+        None if pd.isna(a.avg_hr) else round(float(a.avg_hr), 4),
+        None if pd.isna(a.avg_speed) else round(float(a.avg_speed), 6),
+        int(n_rec),
+    ]
+
+
+def activity_metrics_cached(store, acts: pd.DataFrame, fitsum: pd.DataFrame,
+                            rest_hr: float, max_hr: float, chunk_size: int = 60) -> pd.DataFrame:
+    """Igual que `activity_metrics`, pero cachea TRIMP/EF/desacople por actividad en SQLite (`raw.fit_metrics`)
+    y solo lee `fit_records` en lotes pequeños para las actividades nuevas o cuya firma haya cambiado."""
+    if acts.empty:
+        return activity_metrics(acts, fitsum, pd.DataFrame(), rest_hr, max_hr)
+    from . import tables as T
+
+    n_rec_map: dict[int, int] = {}
+    if not fitsum.empty and "activity_id" in fitsum:
+        has_n = "n_records" in fitsum
+        for r in fitsum.itertuples():
+            aid = int(r.activity_id)
+            if has_n and pd.notna(r.n_records):
+                n_rec_map[aid] = int(r.n_records)
+            else:
+                n_rec_map[aid] = -1  # resumen antiguo sin n_records: consultar fit_records por si acaso
+
+    cached = dict(store.items("fit_metrics"))
+    rows_by_id: dict[int, dict] = {}
+    todo = []
+    sigs: dict[int, list] = {}
     for a in acts.itertuples():
-        row = {"activity_id": a.activity_id, "trimp": math.nan, "ef": math.nan,
-               "decoupling_pct": math.nan, "trimp_source": None}
-        r = groups.get(a.activity_id)
-        if r is not None and r["hr"].notna().sum() > 30:
-            r = r.sort_values("ts")
-            dt = r["ts"].diff().dt.total_seconds().fillna(1).clip(0, 10) / 60
-            ok = r["hr"].notna()
-            row["trimp"] = _trimp(r.loc[ok, "hr"].to_numpy(float), dt[ok].to_numpy(), rest_hr, max_hr)
-            row["trimp_source"] = "fit"
-            if a.group in RUN_GROUPS and a.moving_min >= 20 and "speed" in r:
-                mov = r[(r["speed"] > 1.6) & r["hr"].notna()]
-                if "cadence" in mov and mov["cadence"].notna().any():
-                    # Sensor óptico "enganchado" a la cadencia (FC ≈ pasos/min): muestras falsas.
-                    spm = mov["cadence"] * 2
-                    mov = mov[(mov["hr"] - spm).abs() > 3]
-                if len(mov) > 120:
-                    # Sin los 10 primeros minutos (calentamiento: el pulso aún sube).
-                    t0 = mov["ts"].iloc[0] + pd.Timedelta(minutes=10)
-                    steady = mov[mov["ts"] >= t0]
-                    row["ef"] = (mov["speed"].mean() * 60) / mov["hr"].mean()
-                    # Desacople solo en carreras de ritmo estable: en series el pulso
-                    # sigue al cambio de ritmo y la medida no significa nada.
-                    cv = steady["speed"].std() / steady["speed"].mean() if len(steady) else 1
-                    if a.moving_min >= 40 and len(steady) > 240 and cv < 0.12:
-                        half = len(steady) // 2
-                        e1 = steady["speed"].iloc[:half].median() / steady["hr"].iloc[:half].median()
-                        e2 = steady["speed"].iloc[half:].median() / steady["hr"].iloc[half:].median()
-                        row["decoupling_pct"] = (e1 - e2) / e1 * 100
-        elif pd.notna(a.avg_hr) and a.duration_min > 0:
-            row["trimp"] = _trimp(np.array([a.avg_hr]), np.array([a.duration_min]), rest_hr, max_hr)
-            row["trimp_source"] = "media"
-        if math.isnan(row["ef"]) and a.group in RUN_GROUPS and pd.notna(a.avg_hr) \
-                and pd.notna(a.avg_speed) and a.moving_min >= 20:
-            row["ef"] = a.avg_speed * 60 / a.avg_hr
-        out.append(row)
-    m = pd.DataFrame(out)
-    if not fitsum.empty:
-        keep = [c for c in ("activity_id", "vo2max_fit", "avg_step_length", "avg_vertical_oscillation",
-                            "avg_stance_time", "workout_rpe", "workout_feel") if c in fitsum]
-        m = m.merge(fitsum[keep], on="activity_id", how="left")
-    return acts.merge(m, on="activity_id", how="left")
+        aid = int(a.activity_id)
+        sig = _metrics_sig(a, rest_hr, max_hr, n_rec_map.get(aid, 0))
+        sigs[aid] = sig
+        c = cached.get(str(aid))
+        if isinstance(c, dict) and c.get("sig") == sig:
+            rows_by_id[aid] = {
+                "activity_id": a.activity_id,
+                "trimp": math.nan if c.get("trimp") is None else float(c["trimp"]),
+                "ef": math.nan if c.get("ef") is None else float(c["ef"]),
+                "decoupling_pct": math.nan if c.get("decoupling_pct") is None else float(c["decoupling_pct"]),
+                "trimp_source": c.get("trimp_source"),
+            }
+        else:
+            todo.append(a)
+
+    if todo:
+        need_fit = [a for a in todo if n_rec_map.get(int(a.activity_id), 0) != 0]
+        no_fit = [a for a in todo if n_rec_map.get(int(a.activity_id), 0) == 0]
+        computed: list[dict] = []
+        for a in no_fit:
+            computed.append(_compute_activity_row(a, None, rest_hr, max_hr))
+        if need_fit:
+            if len(need_fit) <= chunk_size:
+                rec = T.fit_records_for_metrics(store, [int(a.activity_id) for a in need_fit])
+                groups = dict(tuple(rec.groupby("activity_id"))) if not rec.empty else {}
+                for a in need_fit:
+                    computed.append(_compute_activity_row(a, groups.get(a.activity_id), rest_hr, max_hr))
+            else:
+                spans = T.fit_record_spans(store)
+                with_rows = [a for a in need_fit if int(a.activity_id) in spans]
+                for a in need_fit:
+                    if int(a.activity_id) not in spans:
+                        computed.append(_compute_activity_row(a, None, rest_hr, max_hr))
+                with_rows.sort(key=lambda a: spans[int(a.activity_id)][0])
+                for i in range(0, len(with_rows), chunk_size):
+                    chunk = with_rows[i:i + chunk_size]
+                    ids = [int(a.activity_id) for a in chunk]
+                    lo = min(spans[x][0] for x in ids)
+                    hi = max(spans[x][1] for x in ids)
+                    rec = T.fit_records_for_metrics(store, ids, (lo, hi))
+                    groups = dict(tuple(rec.groupby("activity_id"))) if not rec.empty else {}
+                    for a in chunk:
+                        computed.append(_compute_activity_row(a, groups.get(a.activity_id), rest_hr, max_hr))
+                    del rec, groups
+        for row in computed:
+            aid = int(row["activity_id"])
+            rows_by_id[aid] = row
+            store.put("fit_metrics", str(aid), {
+                "sig": sigs[aid],
+                "trimp": _json_num(row["trimp"]),
+                "ef": _json_num(row["ef"]),
+                "decoupling_pct": _json_num(row["decoupling_pct"]),
+                "trimp_source": row["trimp_source"],
+            })
+        store.commit()
+
+    out = [rows_by_id[int(a.activity_id)] for a in acts.itertuples()]
+    return _merge_fitsum(acts, pd.DataFrame(out), fitsum)
 
 
 def training_load(acts: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DataFrame:

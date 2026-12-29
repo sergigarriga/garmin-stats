@@ -58,7 +58,7 @@ Resources:
         Rules:
           - Id: old-versions
             Status: Enabled
-            NoncurrentVersionExpiration: { NoncurrentDays: 3 }
+            NoncurrentVersionExpiration: { NoncurrentDays: 1 }
 
   SiteBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -212,7 +212,7 @@ Resources:
       Code: api
       Role: !GetAtt ApiRole.Arn
       Timeout: 900
-      MemorySize: 1024
+      MemorySize: 512
       Environment:
         Variables:
           BUCKET: !Ref SiteBucket
@@ -271,8 +271,9 @@ Resources:
     Type: AWS::Scheduler::Schedule
     Properties:
       Name: garmin-stats-api-warm
-      Description: Mantiene caliente la Lambda de la API
-      ScheduleExpression: rate(5 minutes)
+      Description: Mantiene caliente la Lambda de la API en horario de uso
+      ScheduleExpression: cron(0/5 7-23 * * ? *)
+      ScheduleExpressionTimezone: Europe/Madrid
       FlexibleTimeWindow: { Mode: "OFF" }
       Target:
         Arn: !GetAtt ApiFunction.Arn
@@ -324,7 +325,7 @@ Resources:
       Code: sync
       Role: !GetAtt SyncRole.Arn
       Timeout: 900
-      MemorySize: 3008  # historiales grandes (1.900+ actividades) no caben en 1 GB
+      MemorySize: 1024  # fit_metrics cacheado + lectura por lotes: cabe sobrado en 1 GB incluso con 2.000+ actividades
       EphemeralStorage: { Size: 1024 }
       Environment:
         Variables:
@@ -357,8 +358,8 @@ Resources:
     Type: AWS::Scheduler::Schedule
     Properties:
       Name: garmin-stats-hourly
-      Description: Sincroniza Garmin y actualiza la web cada hora
-      ScheduleExpression: cron(5 * * * ? *)
+      Description: Sincroniza Garmin y actualiza la web cada 2 h en horario diurno (07:05 a 23:05 Madrid)
+      ScheduleExpression: cron(5 7,9,11,13,15,17,19,21,23 * * ? *)
       ScheduleExpressionTimezone: Europe/Madrid
       FlexibleTimeWindow: { Mode: "OFF" }
       Target:
@@ -527,12 +528,12 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: garmin-stats-sync-falla
-      AlarmDescription: La sincronización con Garmin ha fallado 2 horas seguidas.
+      AlarmDescription: La sincronización con Garmin ha fallado 2 ciclos seguidos.
       Namespace: AWS/Lambda
       MetricName: Errors
       Dimensions: [{ Name: FunctionName, Value: !Ref SyncFunction }]
       Statistic: Sum
-      Period: 3600
+      Period: 7200
       EvaluationPeriods: 2
       DatapointsToAlarm: 2
       Threshold: 1
@@ -545,13 +546,13 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: garmin-stats-sync-parada
-      AlarmDescription: La sincronización no se ha ejecutado en las últimas 3 horas.
+      AlarmDescription: La sincronización no se ha ejecutado en las últimas 12 horas.
       Namespace: AWS/Lambda
       MetricName: Invocations
       Dimensions: [{ Name: FunctionName, Value: !Ref SyncFunction }]
       Statistic: Sum
-      Period: 3600
-      EvaluationPeriods: 3
+      Period: 21600
+      EvaluationPeriods: 2
       Threshold: 1
       ComparisonOperator: LessThanThreshold
       TreatMissingData: breaching

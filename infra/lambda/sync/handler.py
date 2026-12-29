@@ -100,7 +100,10 @@ def _reset() -> None:
 
 
 def _digest(p: Path) -> str | None:
-    return hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+    if not p.exists():
+        return None
+    with p.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def _pull(uid: str) -> None:
@@ -162,11 +165,13 @@ def _push(uid: str) -> None:
     js = {"ContentType": "text/javascript; charset=utf-8", "CacheControl": "no-store"}
     if (ROOT / "site" / "data.js").exists():
         s3.upload_file(str(ROOT / "site" / "data.js"), BUCKET, site + "data.js", ExtraArgs=js)
-    existing = {Path(o["Key"]).name for p in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=sp + "fit/")
-                for o in p.get("Contents", [])}
-    for f in (ROOT / "data" / "fit").glob("*.fit"):
-        if f.name not in existing or f.stem in REFRESH:
-            s3.upload_file(str(f), BUCKET, f"{sp}fit/{f.name}")
+    local_fits = list((ROOT / "data" / "fit").glob("*.fit"))
+    if local_fits:
+        existing = {Path(o["Key"]).name for p in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=sp + "fit/")
+                    for o in p.get("Contents", [])}
+        for f in local_fits:
+            if f.name not in existing or f.stem in REFRESH:
+                s3.upload_file(str(f), BUCKET, f"{sp}fit/{f.name}")
     for f in (ROOT / "site" / "acts").glob("*.js"):
         s3.upload_file(str(f), BUCKET, f"{site}acts/{f.name}", ExtraArgs=js)
 
@@ -185,7 +190,7 @@ def _forget(aid: str) -> None:
         return
     db = sqlite3.connect(db_path)
     try:
-        db.execute("DELETE FROM raw WHERE key = ? AND dataset IN ('activity_detail', 'fit_summary', 'strength_sets')", (aid,))
+        db.execute("DELETE FROM raw WHERE key = ? AND dataset IN ('activity_detail', 'fit_summary', 'fit_metrics', 'strength_sets')", (aid,))
         try:
             db.execute("DELETE FROM fit_records WHERE activity_id = ?", (int(aid),))
         except sqlite3.Error:  # aún no existe la tabla
@@ -222,24 +227,42 @@ def _alert(uid: str, kind: str, detail: str) -> None:
 
 
 # ------------------------------------------------------------------ entrada
+IDLE_SYNC_INTERVAL = 20 * 3600    # inactivas (>7 d sin abrir la app): 1 vez al día
+EMPTY_SYNC_INTERVAL = 10 * 3600   # cuentas vacías o Google sin enlazar: ~2 veces al día
+
+
 def handler(event, ctx):
     event = event or {}
     logging.getLogger().setLevel(logging.INFO)
     if not event.get("uid"):
-        return _dispatch()
+        return _dispatch(force=bool(event.get("force")))
     return _sync_user(event, ctx)
 
 
-def _dispatch() -> dict:
-    """Ejecución programada: una sincronización por persona con Garmin conectado."""
-    n = 0
+def _dispatch(force: bool = False) -> dict:
+    """Ejecución programada: una sincronización por persona activa (con cadencia reducida para inactivas/vacías)."""
+    n = skipped = 0
+    now = time.time()
     for u in users.load(s3, BUCKET):
-        # google_not_linked: se reintenta cada hora por si ya ha enlazado Google Health en la app del móvil
-        if u.get("status") in ("active", "google_not_linked"):
-            lam.invoke(FunctionName=FUNCTION, InvocationType="Event", Payload=json.dumps({"uid": u["uid"]}).encode())
-            n += 1
-    log.info("Sincronización programada: %d personas", n)
-    return {"ok": True, "users": n}
+        status = u.get("status")
+        # google_not_linked: se reintenta por si ya ha enlazado Google Health en la app del móvil
+        if status not in ("active", "google_not_linked"):
+            continue
+        uid = u["uid"]
+        if not force:
+            st = _get_json(_status_key(uid), {})
+            last = st.get("finished") or 0
+            if last:
+                if _idle(uid) and now - last < IDLE_SYNC_INTERVAL:
+                    skipped += 1
+                    continue
+                if (status == "google_not_linked" or st.get("empty")) and now - last < EMPTY_SYNC_INTERVAL:
+                    skipped += 1
+                    continue
+        lam.invoke(FunctionName=FUNCTION, InvocationType="Event", Payload=json.dumps({"uid": uid}).encode())
+        n += 1
+    log.info("Sincronización programada: %d personas (%d omitidas por cadencia)", n, skipped)
+    return {"ok": True, "users": n, "skipped": skipped}
 
 
 def _sync_user(event: dict, ctx) -> dict:
@@ -338,6 +361,8 @@ def _run(user: dict, ctx, refresh: str | None = None) -> bool:
     os.environ["GARMIN_STATS_PLAN"] = "plus" if BILL.entitled(user) else "free"
     os.environ["GARMIN_STATS_ADAPT_MODEL"] = "" if owner else "claude-sonnet-5-5"
     os.environ["GARMIN_STATS_OWNER"] = "1" if owner else "0"
+    os.environ["GARMIN_STATS_SKIP_TABLES"] = "1"
+    os.environ["GARMIN_STATS_FULL_ACT_SYNC"] = "1" if refresh else "0"
     left = ctx.get_remaining_time_in_millis() / 1000 if ctx else 900
     os.environ["GARMIN_STATS_DEADLINE"] = str(time.time() + max(60, min(SYNC_SECONDS, left - 420)))
     _pull(uid)

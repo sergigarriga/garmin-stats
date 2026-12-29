@@ -134,25 +134,40 @@ class Syncer:
     def sync_profile(self) -> None:
         self.store.put("profile", "settings", self.api.call("get_user_profile_settings"))
         self.store.put("profile", "hr_zones", self.api.call("get_heart_rate_zones"))
-        try:
-            self.store.put("fitness_age", self.today.isoformat(), self.api.call("get_fitness_age", self.today))
-        except HttpError as e:
-            log.warning("Edad física no disponible (HTTP %s)", e.status_code)
+        if not self.store.has("fitness_age", self.today.isoformat()):
+            try:
+                self.store.put("fitness_age", self.today.isoformat(), self.api.call("get_fitness_age", self.today))
+            except HttpError as e:
+                log.warning("Edad física no disponible (HTTP %s)", e.status_code)
 
     def sync_activities(self) -> list[dict]:
         acts: list[dict] = []
+        existing = self.store.keys("activity")
+        incremental = (
+            bool(self.store.state("first_date"))
+            and bool(existing)
+            and os.environ.get("GARMIN_STATS_FULL_ACT_SYNC") != "1"
+        )
+        cutoff = (self.today - timedelta(days=14)).isoformat()
         start = 0
         while True:
             page = self.api.call("search_activities", start=start, limit=100) or []
             acts += page
             if len(page) < 100:
                 break
+            if incremental:
+                all_known = all(str(a["activityId"]) in existing for a in page)
+                dates = [str(a.get("startTimeLocal") or "")[:10] for a in page if a.get("startTimeLocal")]
+                if all_known and dates and min(dates) < cutoff:
+                    break
             start += 100
         for a in acts:
             self.store.put("activity", a["activityId"], a)
         self.store.commit()
-        new = [a for a in acts if not self.store.has("activity_detail", a["activityId"])]
-        log.info("Actividades: %d en total, %d nuevas", len(acts), len(new))
+        all_acts = [a for _, a in self.store.items("activity")] if incremental else acts
+        have_detail = self.store.keys("activity_detail")
+        new = [a for a in all_acts if str(a["activityId"]) not in have_detail]
+        log.info("Actividades: %d consultadas (%d en almacén), %d nuevas", len(acts), len(all_acts), len(new))
         for i, a in enumerate(new, 1):
             if self._late():
                 break
@@ -163,7 +178,7 @@ class Syncer:
                 self.store.commit()
         self.store.commit()
         if self.fit:
-            self._download_fits(acts)
+            self._download_fits(all_acts)
         return acts
 
     def _download_fits(self, acts: list[dict]) -> None:
@@ -211,7 +226,7 @@ class Syncer:
                     total += self._fetch_range(ds, a, b)
                 except HttpError as e:
                     log.warning("%s %s..%s: HTTP %s, lo salto", ds.name, a, b, e.status_code)
-                if self.deadline:  # por tandas: guardar hasta dónde se ha llegado
+                if self.deadline and b < self.today:  # por tandas: guardar hasta dónde se ha llegado
                     self.store.set_state(f"done:{ds.name}", (b + timedelta(days=REFRESH_DAYS)).isoformat())
                 self.store.commit()
             self.store.set_state(f"done:{ds.name}", self.today.isoformat())

@@ -363,6 +363,8 @@ def best_sets(fit_sets: list[dict], a: dict) -> list[dict]:
 
 def parse_new_strength(store) -> int:
     """Lee las series de las sesiones de fuerza aún no procesadas (si su FIT está disponible)."""
+    if not FIT_DIR.exists() or not any(FIT_DIR.glob("*.fit")):
+        return 0
     done = store.keys("strength_sets")
     n = 0
     for key, a in store.items("activity"):
