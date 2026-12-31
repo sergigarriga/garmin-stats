@@ -1,0 +1,43 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "¿Hoy toca apretar o aflojar? Tu cuerpo ya lo sabe y te lo dice en una nota."
+  },
+  {
+   "scene": 4.9,
+   "text": "Junta HRV, sueño, pulso en reposo y carga reciente comparados solo con tu propio rango normal."
+  },
+  {
+   "scene": 12.0,
+   "text": "Ochenta o más, día para apretar; de sesenta a setenta y nueve, normal; por debajo, mejor suave o descanso."
+  },
+  {
+   "scene": 17.5,
+   "text": "Mírala antes de salir, no te frustres con una nota baja y escucha siempre cómo te sientes."
+  },
+  {
+   "scene": 24.0,
+   "text": "Feliz año nuevo. En dos mil veintisiete, entrena con cabeza y sin lesiones."
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.4, "type": "tick" },
+  { "t": 4.8, "type": "whoosh" },
+  { "t": 6.8, "type": "pop", "pitch": 1.1 },
+  { "t": 11.9, "type": "whoosh" },
+  { "t": 12.7, "type": "pop", "pitch": 1.0 },
+  { "t": 17.4, "type": "whoosh" },
+  { "t": 18.2, "type": "ding" },
+  { "t": 23.9, "type": "swell" },
+  { "t": 25.0, "type": "sparkle" }
+ ],
+ "anim_duration": 28.5,
+ "lead": 0.2,
+ "tail": 1.2,
+ "music": "house"
+}

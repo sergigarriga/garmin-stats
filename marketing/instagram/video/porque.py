@@ -57,21 +57,21 @@ TEMPLATE = r"""<!doctype html>
      render(t) pinta cada fotograma; grabar con render_video.py --musica. Datos de ejemplo. -->
 <link rel="stylesheet" href="kit.css">
 <style>
-  .scene {{ top: 330px; height: 1200px; padding: 0 130px 0 100px; }}
+  .scene {{ top: 280px; height: 1120px; padding: 0 130px 0 100px; }}
   .scene.center {{ padding: 0 100px; }}
-  .lab {{ font-size: 30px; }}
-  .sub {{ font-size: 50px; line-height: 1.3; font-weight: 520; color: var(--ink2); text-wrap: balance; }}
-  .take {{ font-size: 47px; line-height: 1.3; font-weight: 540; color: var(--ink); text-wrap: pretty; }}
-  .legend {{ font-size: 24px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: var(--ink2); }}
+  .lab {{ font-size: 28px; }}
+  .sub {{ font-size: 46px; line-height: 1.28; font-weight: 520; color: var(--ink2); text-wrap: balance; }}
+  .take {{ font-size: 44px; line-height: 1.28; font-weight: 540; color: var(--ink); text-wrap: pretty; }}
+  .legend {{ font-size: 23px; font-weight: 650; letter-spacing: .13em; text-transform: uppercase; color: var(--ink2); }}
   .tick {{ font: 600 26px GSF; fill: #76695F; letter-spacing: .08em; }}
-  .rl {{ padding: 31px 0; align-items: center; }}
-  .rl .x {{ font-size: 50px; font-weight: 600; line-height: 1.15; }} .rl .d {{ font-size: 37px; font-weight: 560; color: var(--ink2); text-align: right; line-height: 1.2; max-width: 44%; }}
-  .step {{ display: flex; gap: 28px; align-items: baseline; padding: 34px 0; border-top: 1.5px solid var(--line); }}
+  .rl {{ padding: 26px 0; align-items: center; }}
+  .rl .x {{ font-size: 46px; font-weight: 600; line-height: 1.15; }} .rl .d {{ font-size: 35px; font-weight: 560; color: var(--ink2); text-align: right; line-height: 1.2; max-width: 44%; }}
+  .step {{ display: flex; gap: 26px; align-items: baseline; padding: 28px 0; border-top: 1.5px solid var(--line); }}
   .step:last-child {{ border-bottom: 1.5px solid var(--line); }}
-  .step .n {{ font-family: FR, Georgia, serif; font-style: italic; font-size: 54px; color: var(--accent); width: 76px; flex: none; }}
-  .step .x {{ font-size: 51px; line-height: 1.22; font-weight: 600; }}
-  .step .x small {{ display: block; font-size: 40px; font-weight: 450; color: var(--ink2); margin-top: 10px; line-height: 1.28; }}
-  .box {{ width: 850px; margin-top: 44px; }}
+  .step .n {{ font-family: FR, Georgia, serif; font-style: italic; font-size: 50px; color: var(--accent); width: 72px; flex: none; }}
+  .step .x {{ font-size: 46px; line-height: 1.22; font-weight: 600; }}
+  .step .x small {{ display: block; font-size: 36px; font-weight: 450; color: var(--ink2); margin-top: 8px; line-height: 1.26; }}
+  .box {{ width: 850px; margin-top: 34px; }}
   .zr {{ display: flex; align-items: center; gap: 20px; height: 92px; }}
   .zr .z {{ font: italic 420 46px FR; width: 70px; color: var(--ink); }}
   .zr .nm {{ font-size: 33px; font-weight: 600; width: 190px; color: var(--ink2); }}
@@ -127,9 +127,9 @@ TEMPLATE = r"""<!doctype html>
   <div class="scene center t-espresso" id="s5">
     <div class="title" id="t5" style="font-size:108px">{ctitle}</div>
     <div class="sub" id="l5" style="margin-top:36px;max-width:800px">{clead}</div>
-    <img id="im5" src="../../marca/ilustraciones/gemini/{ill}.png" style="height:300px;margin-top:56px" alt="">
-    <div class="serif" id="wm5" style="font-size:140px;line-height:.9;letter-spacing:-.04em;margin-top:46px">Runch</div>
-    <div class="chip solid" id="c5" style="margin-top:46px">{follow}</div>
+    <img id="im5" src="../../marca/ilustraciones/gemini/{ill}.png" style="height:240px;margin-top:38px" alt="">
+    <div class="serif" id="wm5" style="font-size:126px;line-height:.9;letter-spacing:-.04em;margin-top:32px">Runch</div>
+    <div class="chip solid" id="c5" style="margin-top:34px">{follow}</div>
   </div>
 
   <!-- portada -->

@@ -1,0 +1,879 @@
+{
+ "lote": "05",
+ "handle": "@runch.run",
+ "notes": "Lote 05 (Enero 2027 · Estrategia de crecimiento): 14 carruseles de alto guardado y envío (3 por semana: lun, mié, vie/dom; dejando mar, jue, sáb para 3-4 Reels/sem). CERO carruseles bilingües de 2 diapositivas: 10 en castellano y 4 en catalán nativo (4-5 diapositivas reales con valor guardable). Alterna COLOR y CLARO (empieza en olive porque el 31-dic 21:00 cierra en cream).",
+ "posts": [
+  {
+   "id": "garmin-nuevo-reyes",
+   "title": "3 ajustes de tu Garmin nuevo antes de salir a correr",
+   "bg": "olive",
+   "topic": "Guía Garmin",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Checklist",
+     "title": "3 ajustes de tu Garmin antes de salir **a correr**.",
+     "size": 108,
+     "body": "Si los dejas de fábrica, tu Zona 2 y tu distancia salen mal.",
+     "facts": ["Pulso máx", "Pausa auto", "Peso real"]
+    },
+    {
+     "layout": "points",
+     "kicker": "Paso a paso",
+     "title": "Cambia **solo esto**",
+     "size": 84,
+     "points": [
+      {
+       "title": "01 · Frecuencia cardiaca máxima",
+       "body": "Quita el 220 menos edad: activa la detección automática o pon el pico más alto real que hayas visto."
+      },
+      {
+       "title": "02 · Pausa automática",
+       "body": "En semáforos se para y arranca solo: adiós a los kilómetros perdidos por olvidar el play."
+      },
+      {
+       "title": "03 · Graba sueño y pulso 24 h",
+       "body": "Sin las noches puestas, ni tu HRV ni tu Body Battery tienen referencia para ayudarte."
+      }
+     ]
+    },
+    {
+     "layout": "cover",
+     "kicker": "La diferencia",
+     "title": "Un ajuste cambia **tus zonas**.",
+     "size": 86,
+     "visual": {
+      "type": "zones",
+      "highlight": 2,
+      "unit": "lpm",
+      "rows": [
+       {"zone": 1, "name": "Muy suave", "range": "< 126"},
+       {"zone": 2, "name": "Suave real", "range": "126–144"},
+       {"zone": 3, "name": "Medio", "range": "145–158"},
+       {"zone": 4, "name": "Umbral", "range": "159–171"},
+       {"zone": 5, "name": "Máximo", "range": "172+"}
+      ]
+     },
+     "body": "Con el máximo real, tu Zona 2 se abre donde toca.",
+     "animate": true
+    },
+    {
+     "layout": "cta",
+     "title": "¿Qué Garmin te ha caído **este año**?",
+     "size": 58,
+     "body": "Guárdalo antes de estrenarlo y comenta BETA si quieres probar el coach con IA.",
+     "actions": ["Guarda", "Envía", "Comenta BETA"]
+    }
+   ],
+   "caption": "¿Estrenas reloj Garmin (o llevas meses con él de fábrica)? Cambia estos 3 ajustes antes del primer rodaje.\n\n1. Frecuencia cardiaca máxima: la fórmula 220 menos edad falla hasta en 12 pulsaciones y te falsea todas las zonas.\n2. Pausa automática: evita quedarte en pausa en el semáforo.\n3. Llevarlo puesto para dormir: es de donde salen tu HRV, tu pulso en reposo y tu Body Battery.\n\nGuárdalo para configurarlo en 2 minutos y pásaselo a quien estrena reloj en enero. ¿Qué modelo usas? Comenta BETA si quieres probar nuestra app con IA.",
+   "hashtags": ["#garmin", "#running", "#zona2", "#runnersespaña", "#relojgarmin"],
+   "alt": "Carrusel de Runch con los 3 ajustes recomendados en un reloj Garmin nuevo: pulso máximo real, pausa automática y registro nocturno de sueño y HRV."
+  },
+  {
+   "id": "empecar-gener-sense-lesio",
+   "title": "Començar a córrer al gener sense lesionar-te al febrer",
+   "bg": "cream",
+   "topic": "Començar de zero",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Propòsit 2027",
+     "title": "Comença al gener. No ho deixis **al febrer**.",
+     "size": 106,
+     "body": "El secret no és córrer més fort: és donar temps als tendons.",
+     "facts": ["3 dies/setm.", "Caminar + trotar", "Sense pressa"]
+    },
+    {
+     "layout": "cover",
+     "kicker": "Setmanes 1 a 4",
+     "title": "Progressió **segura**",
+     "size": 86,
+     "visual": {
+      "type": "rows",
+      "title": "3 dies per setmana · amb descans entremig",
+      "rows": [
+       {"label": "Setmana 1", "detail": "1 min trot + 2 min caminant (×6)", "value": "28 min"},
+       {"label": "Setmana 2", "detail": "2 min trot + 2 min caminant (×6)", "value": "34 min"},
+       {"label": "Setmana 3", "detail": "3 min trot + 1 min caminant (×6)", "value": "34 min"},
+       {"label": "Setmana 4", "detail": "5 min trot + 1 min caminant (×4)", "value": "34 min"}
+      ]
+     },
+     "body": "Si una setmana es fa pesada, repeteix-la sense culpa.",
+     "animate": true
+    },
+    {
+     "layout": "points",
+     "kicker": "3 regles d'or",
+     "title": "El que **sí funciona**",
+     "size": 84,
+     "points": [
+      {
+       "title": "Test de la conversa",
+       "body": "Si pots dir una frase sencera sense ofegar-te, vas al ritme perfecte."
+      },
+      {
+       "title": "Dies alterns sempre",
+       "body": "El múscul s'adapta ràpid; ossos i genolls necessiten dies de repòs entremig."
+      },
+      {
+       "title": "Força suau 2 dies",
+       "body": "Esquats amb cadira, bessons i passos laterals en 15 minuts a casa."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "cta",
+     "title": "Desa'l per a la teva **primera setmana**.",
+     "size": 58,
+     "body": "Passa'l a qui diu «aquest gener començo». I si tens dubtes mèdics, consulta-ho abans.",
+     "actions": ["Desa", "Envia", "Comenta"]
+    }
+   ],
+   "caption": "Començar a córrer al gener sense lesionar-te al febrer: el pla de 4 setmanes.\n\nL'error clàssic d'any nou és sortir 5 dies seguits massa ràpid. El cor aguanta, però els tendons i els genolls demanen setmanes per adaptar-se.\n\nProva 3 dies a la setmana (dilluns, dimecres i divendres, per exemple) alternant caminar i trotar a ritme de conversa. I si tens alguna malaltia o fa anys que no fas esport, parla-ho abans amb el teu metge.\n\nDesa aquest carrusel per tenir la taula a mà i envia'l a qui vol començar amb tu. Quants dies sortiràs aquesta setmana?",
+   "hashtags": ["#començaracórrer", "#córrer", "#runningcatalunya", "#proposits", "#garmin"],
+   "alt": "Carrusel de Runch en catalán con una progresión de 4 semanas alternando caminar y trotar 3 días por semana para empezar a correr en enero sin lesiones."
+  },
+  {
+   "id": "tabla-ritmos-z2",
+   "title": "A qué ritmo deberías hacer tus rodajes suaves según tu 10K",
+   "bg": "sea",
+   "topic": "Guardable",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Tabla guardable",
+     "title": "Tu ritmo **suave real** según tu marca en 10K.",
+     "size": 106,
+     "body": "El error más caro: correr los días fáciles al ritmo de los días medios.",
+     "facts": ["Referencia VDOT", "Base aeróbica", "Cero ego"]
+    },
+    {
+     "layout": "cover",
+     "kicker": "Chuleta de ritmos",
+     "title": "Busca **tu 10K**.",
+     "size": 86,
+     "visual": {
+      "type": "rows",
+      "title": "Marca 10K → ritmo rodaje suave (min/km)",
+      "rows": [
+       {"label": "10K en 40:00", "detail": "Ritmo carrera 4:00/km", "value": "5:00–5:35"},
+       {"label": "10K en 45:00", "detail": "Ritmo carrera 4:30/km", "value": "5:30–6:10"},
+       {"label": "10K en 50:00", "detail": "Ritmo carrera 5:00/km", "value": "6:05–6:45"},
+       {"label": "10K en 55:00", "detail": "Ritmo carrera 5:30/km", "value": "6:35–7:20"},
+       {"label": "10K en 60:00", "detail": "Ritmo carrera 6:00/km", "value": "7:05–7:50"}
+      ]
+     },
+     "body": "Con calor, cuestas o fatiga, quédate en el tramo más tranquilo.",
+     "animate": true
+    },
+    {
+     "layout": "versus",
+     "kicker": "La trampa",
+     "title": "Rodaje **de ego** vs rodaje **útil**",
+     "size": 76,
+     "left": {
+      "label": "Ritmo de ego",
+      "value": "4:55",
+      "unit": "min/km",
+      "lines": ["Demasiado fuerte para recuperar.", "Demasiado flojo para mejorar tu umbral."]
+     },
+     "right": {
+      "label": "Suave real",
+      "value": "6:15",
+      "unit": "min/km",
+      "lines": ["Construyes capilares y cuidas tendones.", "Llegas fresco a las series."]
+     },
+     "body": "Correr más lento los días suaves es lo que te hace más rápido."
+    },
+    {
+     "layout": "cta",
+     "title": "Comenta **«ZONA»** y te ayudamos.",
+     "size": 58,
+     "body": "Guárdalo para mirarlo antes de salir y pásaselo a quien siempre acelera en el km 2.",
+     "actions": ["Guarda", "Envía", "Comenta ZONA"]
+    }
+   ],
+   "caption": "Guarda esta tabla: a qué ritmo deberías hacer tus rodajes suaves según tu marca en 10K.\n\nCasi todo el mundo que corre el 10K en 50 minutos entrena sus rodajes suaves a 5:15–5:25/km. El resultado: fatiga constante y cero mejora en las series.\n\nSegún el modelo de ritmos de Jack Daniels, un rodaje suave de verdad debería ir entre 6:05 y 6:45/km (y en días de calor o sueño malo, incluso más tranquilo).\n\nGuárdalo para antes de tu próximo rodaje y pásaselo al de tu grupo que siempre sale demasiado rápido. ¿Qué tiempo tienes en 10K y a cuánto haces tus suaves?",
+   "hashtags": ["#zona2", "#rodajesuave", "#10k", "#running", "#garmin"],
+   "alt": "Carrusel de Runch con una tabla de ritmos suaves recomendados según la marca en 10 kilómetros (de 40 a 60 minutos) y la diferencia entre ritmo de ego y rodaje útil."
+  },
+  {
+   "id": "por-que-cansa-ir-lento",
+   "title": "Por qué al principio te cansas más yendo lento",
+   "bg": "cream",
+   "topic": "El porqué",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Nos pasa a todos",
+     "title": "«Voy tan lento que me canso **más**.»",
+     "size": 106,
+     "body": "No es tu cabeza. Tu mecánica cambia cuando bajas el ritmo de golpe.",
+     "facts": ["Zancada", "Rebote", "Adaptación"]
+    },
+    {
+     "layout": "points",
+     "kicker": "La explicación",
+     "title": "Tres razones **físicas**",
+     "size": 82,
+     "points": [
+      {
+       "title": "Menos rebote elástico",
+       "body": "A ritmos lentos tus tendones devuelven menos energía y trabaja más el músculo."
+      },
+      {
+       "title": "Alargas la zancada sin querer",
+       "body": "Frenas con el talón delante del cuerpo. Solución: pasos más cortos y ligeros."
+      },
+      {
+       "title": "Más tiempo sobre los pies",
+       "body": "Los primeros días pide paciencia: en 3–4 semanas tu economía mejora sola."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "cover",
+     "kicker": "Cómo solucionarlo",
+     "title": "Zancada **corta**, no lenta.",
+     "size": 86,
+     "visual": {
+      "type": "steps",
+      "kicker": "Ejemplo progresivo",
+      "title": "Cómo bajar el pulso sin frenar en seco",
+      "steps": [
+       {"name": "Pasos cortos bajo tu cadera", "detail": "Sin alargar la zancada delante", "pace": "6:20 /km"},
+       {"name": "Caminar 1 min si sube el pulso", "detail": "Bajar pulsaciones sin culpa", "pace": "132 lpm", "hot": true},
+       {"name": "Paciencia 3–4 semanas", "detail": "Mismo pulso, ritmo cada vez más cómodo", "pace": "6:00 /km"}
+      ]
+     },
+     "example": true
+    },
+    {
+     "layout": "cta",
+     "title": "¿Te pasa al intentar ir **en Z2**?",
+     "size": 58,
+     "body": "Guárdalo y mándaselo a quien dice «a 6:30 me duelen más las piernas».",
+     "actions": ["Guarda", "Envía", "Comenta"]
+    }
+   ],
+   "caption": "«Voy tan lento que me canso más las piernas.» Si lo has sentido al intentar entrenar en Zona 2, tiene explicación física.\n\nCuando bajas el ritmo sin acortar el paso, pierdes rebote elástico y acabas frenando con el talón. El truco no es arrastrar los pies: es dar pasos cortos y ligeros debajo de tu centro de gravedad.\n\nEn 3 o 4 semanas tu cuerpo se vuelve mucho más eficiente a pulsaciones bajas.\n\nGuárdalo para tu próximo rodaje suave y pásaselo a quien dice que ir lento le cansa más.",
+   "hashtags": ["#zona2", "#tecnicadecarrera", "#rodajesuave", "#running", "#garmin"],
+   "alt": "Carrusel de Runch explicando por qué correr más lento cansa al principio (menos rebote elástico y zancada larga) y cómo corregirlo con pasos cortos."
+  },
+  {
+   "id": "hrv-alcohol-son-setmana",
+   "title": "Com una sola nit curta tomba la teva HRV de tres dies",
+   "bg": "lavender",
+   "topic": "El perquè",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Dada real",
+     "title": "Una nit curta tomba la teva HRV **tres dies**.",
+     "size": 106,
+     "body": "Dormir 8 hores l'endemà no sempre esborra l'avís al moment.",
+     "facts": ["HRV mitjana", "Recuperació", "Sense pànic"]
+    },
+    {
+     "layout": "cover",
+     "kicker": "Efecte cua",
+     "title": "El cos triga **48–72 h** a estabilitzar-se.",
+     "size": 82,
+     "visual": {
+      "type": "metric",
+      "label": "HRV nocturna · exemple d'una setmana",
+      "value": "51",
+      "unit": "ms",
+      "caption": "Nit curta → 48–72 h fins tornar al rang",
+      "band": [45, 55],
+      "points": [51, 52, 34, 38, 43, 48, 51],
+      "note": "Dades d'exemple. El rellotge mira la mitjana de 7 nits."
+     },
+     "body": "El rellotge mira la mitjana de 7 nits: per això tarda a pujar.",
+     "animate": true
+    },
+    {
+     "layout": "points",
+     "kicker": "Què fer-ne",
+     "title": "Com **gestionar-ho**",
+     "size": 84,
+     "points": [
+      {
+       "title": "Dia +1: mou-te suau",
+       "body": "Rodatge tranquil de conversa o passeig. Res de sèries."
+      },
+      {
+       "title": "Dia +2: reavalua",
+       "body": "Si el pols en repòs torna al seu lloc, reprèn el pla normal."
+      },
+      {
+       "title": "No dobles la càrrega",
+       "body": "Entrenar fort sobre fatiga només allarga la baixada."
+      }
+     ]
+    },
+    {
+     "layout": "cta",
+     "title": "Quants dies triga la teva HRV **a tornar**?",
+     "size": 56,
+     "body": "Desa-ho i passa-ho a qui s'espanta quan veu «Desequilibrada».",
+     "actions": ["Desa", "Envia", "Comenta"]
+    }
+   ],
+   "caption": "Una sola nit curta o un sopar pesat pot tombar la teva HRV durant tres dies.\n\nNo és que hagis perdut la forma: el sistema nerviós necessita entre 48 i 72 hores per tornar al seu equilibri, i el rellotge treballa amb la mitjana mòbil de 7 nits.\n\nQuè fer: accepta un parell de dies suaus, prioritza l'hora d'anar a dormir i espera que torni a entrar dins la teva franja verda abans de fer sèries.\n\nDesa-ho per a la propera baixada. Quina és la teva HRV avui?",
+   "hashtags": ["#hrv", "#recuperació", "#córrer", "#runningcatalunya", "#garmin"],
+   "alt": "Carrusel de Runch en catalán mostrando cómo la HRV nocturna cae tras una noche corta y tarda de 2 a 3 días en volver al rango normal."
+  },
+  {
+   "id": "fuerza-20-min-runners",
+   "title": "Rutina de fuerza en 20 minutos para no lesionarte",
+   "bg": "cream",
+   "topic": "Guardable",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Sin gimnasio",
+     "title": "20 minutos en casa que **blindan** tus rodillas.",
+     "size": 106,
+     "body": "Dos días por semana bastan para mejorar tu economía de carrera.",
+     "facts": ["2 días/sem.", "Sin material", "Prevención"]
+    },
+    {
+     "layout": "cover",
+     "kicker": "La rutina",
+     "title": "Cuatro **básicos**.",
+     "size": 86,
+     "visual": {
+      "type": "rows",
+      "title": "3 vueltas · descanso 45 s entre ejercicios",
+      "rows": [
+       {"label": "Sentadilla lenta", "detail": "3 s bajando, control total", "value": "10 rep"},
+       {"label": "Zancada atrás", "detail": "Alternando piernas", "value": "8 / lado"},
+       {"label": "Puente de glúteo", "detail": "A una o dos piernas", "value": "12 rep"},
+       {"label": "Gemelos en escalón", "detail": "Subida firme, bajada lenta", "value": "15 rep"}
+      ]
+     },
+     "body": "Hazla el día de rodaje suave o un día sin correr.",
+     "example": false
+    },
+    {
+     "layout": "points",
+     "kicker": "Por qué funciona",
+     "title": "Lo que **cambia** en 6 semanas",
+     "size": 82,
+     "points": [
+      {
+       "title": "Menos impacto por zancada",
+       "body": "Glúteos y gemelos absorben la carga que antes iba a tu rodilla."
+      },
+      {
+       "title": "Mejor postura en el km 15",
+       "body": "Aguantas el ritmo sin desarmarte cuando llega la fatiga."
+      },
+      {
+       "title": "Cero excusas",
+       "body": "Veinte minutos en el salón valen más que una hora que nunca haces."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "cta",
+     "title": "Guárdalo para hacer **hoy**.",
+     "size": 58,
+     "body": "¿Cuántos días de fuerza metes a la semana? Te leo abajo.",
+     "actions": ["Guarda", "Envía", "Comenta"]
+    }
+   ],
+   "caption": "20 minutos en el salón de casa que protegen tus rodillas y gemelos más que cualquier zapatilla.\n\nNo hace falta vivir en el gimnasio: 2 sesiones cortas a la semana con estos 4 básicos (sentadilla lenta, zancada atrás, puente de glúteo y gemelos en escalón) bastan para mejorar tu economía de carrera.\n\nGuárdalo para tu próximo día de fuerza y mándaselo a quien siempre dice «yo con correr ya tengo bastante». ¿Cuántos días de fuerza haces tú?",
+   "hashtags": ["#fuerza", "#running", "#prevenciondelesiones", "#runnersespaña", "#entrenamiento"],
+   "alt": "Carrusel de Runch con una rutina de fuerza en casa de 20 minutos para corredores: sentadilla lenta, zancada atrás, puente de glúteo y gemelos."
+  },
+  {
+   "id": "errores-semana-carrera",
+   "title": "5 errores de la semana antes de tu carrera",
+   "bg": "espresso",
+   "topic": "Guardable",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Tapering",
+     "title": "No pierdas el domingo lo que entrenaste **en 12 semanas**.",
+     "size": 102,
+     "body": "Cinco errores que se repiten justo la semana previa a la carrera.",
+     "facts": ["Menos volumen", "Más descanso", "Cero inventos"]
+    },
+    {
+     "layout": "points",
+     "kicker": "Evita esto",
+     "title": "Los **5 clásicos**",
+     "size": 82,
+     "points": [
+      {
+       "title": "01 · Probar forma el miércoles",
+       "body": "Un test de última hora solo te deja fatiga, nunca te da forma nueva."
+      },
+      {
+       "title": "02 · Dormir poco el sábado",
+       "body": "Los nervios de la víspera no importan: la noche clave es la del viernes."
+      },
+      {
+       "title": "03 · Estrenar geles o zapatillas",
+       "body": "Todo lo del dorsal debe haber pasado al menos dos tiradas largas."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "points",
+     "kicker": "Y los dos últimos",
+     "title": "Remata **con cabeza**",
+     "size": 82,
+     "points": [
+      {
+       "title": "04 · Pasar el sábado andando 18.000 pasos",
+       "body": "Recoger el dorsal no es hacer turismo: descansa las piernas."
+      },
+      {
+       "title": "05 · Salir 15 s/km más rápido del plan",
+       "body": "La adrenalina del km 1 se paga con intereses en el km 15."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "cta",
+     "title": "¿Cuál es tu **próximo dorsal**?",
+     "size": 58,
+     "body": "Guárdalo para tu semana de descarga y pásaselo a tu grupo.",
+     "actions": ["Guarda", "Envía", "Comenta"]
+    }
+   ],
+   "caption": "No pierdas el domingo lo que llevas 12 semanas entrenando.\n\nEn la última semana antes de una carrera ya no puedes ganar forma física, pero sí puedes llegar con piernas frescas o arruinarlo por los nervios:\n1. Hacer un test a tope el miércoles.\n2. Obsesionarte si el sábado duermes regular (la noche clave es la del viernes).\n3. Estrenar geles o zapatillas.\n4. Meter 18.000 pasos el sábado recogiendo el dorsal.\n5. Salir demasiado rápido en el km 1.\n\nGuárdalo para tu próxima carrera. ¿Qué distancia preparas este trimestre?",
+   "hashtags": ["#mediamaraton", "#running", "#tapering", "#runnersespaña", "#garmin"],
+   "alt": "Carrusel de Runch con los 5 errores más comunes en la semana previa a una carrera popular o media maratón."
+  },
+  {
+   "id": "resumen-setmana-runch",
+   "title": "Com reajusta el coach el teu pla cada dilluns",
+   "bg": "cream",
+   "topic": "L'app Runch",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Funció de l'app",
+     "title": "Un PDF no sap que **dijous** vas dormir 4 hores.",
+     "size": 102,
+     "body": "Cada dilluns, el coach llegeix la teva setmana real i adapta la següent.",
+     "facts": ["HRV i son", "Clima", "Les teves sensacions"]
+    },
+    {
+     "layout": "cover",
+     "kicker": "Dilluns al matí",
+     "title": "El que mira **abans de proposar**.",
+     "size": 84,
+     "visual": {
+      "type": "readiness",
+      "score": 68,
+      "label": "Setmana adaptada",
+      "parts": [
+       {"label": "Compliment del pla", "score": 82},
+       {"label": "HRV i son mitjà", "score": 64},
+       {"label": "Càrrega aguda", "score": 70},
+       {"label": "Molèsties", "score": 90}
+      ]
+     },
+     "body": "Si has faltat un dia o estàs cansat, no et força a recuperar-lo.",
+     "animate": true
+    },
+    {
+     "layout": "cover",
+     "kicker": "Exemple real",
+     "title": "Ajust **al moment**.",
+     "size": 86,
+     "visual": {
+      "type": "chat",
+      "messages": [
+       {"from": "user", "text": "Ahir vaig dormir 5 hores i tinc els bessons carregats."},
+       {"from": "coach", "text": "Canviem les sèries d'avui per 35 min suaus en Z2. Demà veiem com despertes."}
+      ]
+     },
+     "body": "El millor pla és el que s'adapta a la teva vida, no al revés."
+    },
+    {
+     "layout": "cta",
+     "title": "Escriu **«BETA»** si tens Garmin.",
+     "size": 58,
+     "body": "Obrim places noves aquest gener per provar l'app gratis.",
+     "actions": ["Guarda", "Envia", "Comenta BETA"]
+    }
+   ],
+   "caption": "Un pla en PDF no sap que dijous vas dormir 4 hores, que feia vent o que tens els bessons carregats.\n\nA Runch, cada dilluns el coach amb IA creua les teves dades reals de Garmin (son, HRV, càrrega i ritmes) amb com et trobes per reajustar la setmana sense pressionar-te a «recuperar» dies perduts.\n\nVols provar-ho gratis aquest gener? Comenta «BETA» o envia'ns un missatge directe.",
+   "hashtags": ["#runch", "#garmin", "#córrer", "#runningcatalunya", "#pladentrenament"],
+   "alt": "Carrusel de Runch en catalán explicando cómo el coach con IA reajusta el entrenamiento cada lunes según tu sueño, HRV y sensaciones."
+  },
+  {
+   "id": "mito-quemar-calorias",
+   "title": "Correr en Zona 2 «quema menos» y otros mitos de enero",
+   "bg": "butter",
+   "topic": "Mito",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Mito de enero",
+     "title": "«Correr suave **no sirve** si no sudas la gota gorda.»",
+     "size": 102,
+     "body": "Lo que ocurre dentro de tus músculos cuando bajas el pulso.",
+     "facts": ["Mitocondrias", "Base aeróbica", "Constancia"]
+    },
+    {
+     "layout": "myth",
+     "kicker": "Mito vs realidad",
+     "title": "Más **sufrimiento** = más mejora.",
+     "size": 88,
+     "myth": "Si no acabas con las pulsaciones a tope, has perdido el tiempo.",
+     "fact": "La base aeróbica **solo crece bien** con volumen constante sin fatiga extrema.",
+     "mythLabel": "Mito"
+    },
+    {
+     "layout": "points",
+     "kicker": "Qué ganas en Z2",
+     "title": "Lo que pasa **por dentro**",
+     "size": 82,
+     "points": [
+      {
+       "title": "Más capilares en el músculo",
+       "body": "Llega más oxígeno con menos esfuerzo cardiaco."
+      },
+      {
+       "title": "Recuperas en 24 horas",
+       "body": "Puedes entrenar 4 días a la semana sin arrastrarte."
+      },
+      {
+       "title": "Disfrutas el proceso",
+       "body": "El mejor entreno es el que te deja ganas de volver mañana."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "cta",
+     "title": "Pásaselo a quien **sufre cada día**.",
+     "size": 58,
+     "body": "Correr suave es la base de todo. Guárdalo para recordártelo.",
+     "actions": ["Guarda", "Envía", "Comenta"]
+    }
+   ],
+   "caption": "El mito número 1 de enero: «Si no acabas empapado y sin aire, no has entrenado».\n\nCuando corres en Zona 2 (a ritmo de poder hablar) multiplicas tus capilares y mitocondrias sin reventar tu sistema nervioso. Eso te permite ser constante semana tras semana.\n\nGuárdalo y mándaselo a quien siempre vuelve a casa sufriendo en cada salida.",
+   "hashtags": ["#zona2", "#running", "#mitosrunning", "#runnersespaña", "#garmin"],
+   "alt": "Carrusel de Runch desmontando el mito de que entrenar suave no sirve, explicando las adaptaciones aeróbicas en Zona 2."
+  },
+  {
+   "id": "agua-y-electrolitos-invierno",
+   "title": "En invierno también te deshidratas corriendo (y sube tu pulso)",
+   "bg": "cream",
+   "topic": "El porqué",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Dato oculto",
+     "title": "Con frío también **pierdes agua**. Solo lo notas menos.",
+     "size": 102,
+     "body": "El aire frío es seco y pierdes líquido al respirar y sudar bajo capas.",
+     "facts": ["Pulso más alto", "Deriva", "Tirada larga"]
+    },
+    {
+     "layout": "cover",
+     "kicker": "Lo que hace en tu reloj",
+     "title": "Menos agua, **más pulso** al mismo ritmo.",
+     "size": 82,
+     "visual": {
+      "type": "bars",
+      "title": "Deriva cardiaca tras 75 min",
+      "max": 12,
+      "h": 270,
+      "bars": [
+       {"label": "Bien hidratado", "value": 3, "text": "3 %"},
+       {"label": "Sin beber nada", "value": 9, "text": "9 %", "hot": true}
+      ]
+     },
+     "body": "Si al final el pulso sube aunque el ritmo siga igual, puede ser sed.",
+     "animate": true
+    },
+    {
+     "layout": "points",
+     "kicker": "Qué hacer",
+     "title": "Tres hábitos **simples**",
+     "size": 84,
+     "points": [
+      {
+       "title": "Menos de 60 minutos",
+       "body": "Bebe un vaso antes de salir y al volver; no necesitas cargar agua."
+      },
+      {
+       "title": "Más de 60–75 minutos",
+       "body": "Sorbos pequeños cada 15–20 min aunque no tengas sensación de sed."
+      },
+      {
+       "title": "Vigila las capas",
+       "body": "Pasarte de abrigo en invierno te hace sudar como en mayo."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "cta",
+     "title": "¿Bebes agua en tus rodajes **de invierno**?",
+     "size": 56,
+     "body": "Guárdalo para la tirada larga del domingo.",
+     "actions": ["Guarda", "Envía", "Comenta"]
+    }
+   ],
+   "caption": "En invierno apenas tienes sed… pero sigues perdiendo agua al respirar aire frío y al sudar debajo de las capas.\n\nCuando baja el volumen de sangre, el corazón tiene que latir más rápido para mantener el mismo ritmo (deriva cardiaca). Por eso en tiradas de más de una hora conviene beber a sorbos pequeños cada 15–20 minutos aunque no notes calor.\n\nGuárdalo para este domingo.",
+   "hashtags": ["#hidratacion", "#tiradalarga", "#running", "#garmin", "#runnersespaña"],
+   "alt": "Carrusel de Runch sobre la hidratación corriendo en invierno y cómo afecta a la deriva cardiaca en tiradas largas."
+  },
+  {
+   "id": "leer-fc-umbral-lactato",
+   "title": "Qué es tu umbral de lactato en Garmin (y cómo usarlo)",
+   "bg": "olive",
+   "topic": "El porqué",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Tu reloj",
+     "title": "Tu **umbral de lactato**: la frontera que marca tus zonas.",
+     "size": 100,
+     "body": "Más útil que el pulso máximo para clavar tus series y tu Z2.",
+     "facts": ["Pulso umbral", "Ritmo umbral", "Zonas exactas"]
+    },
+    {
+     "layout": "cover",
+     "kicker": "Dónde está",
+     "title": "Tu zona de **cambio de marcha**.",
+     "size": 86,
+     "visual": {
+      "type": "scale",
+      "title": "Intensidad según porcentaje del umbral (% LTHR)",
+      "min": 65,
+      "max": 110,
+      "segments": [
+       {"to": 80, "label": "Z1–Z2 Suave", "sub": "< 80 %", "good": true},
+       {"to": 89, "label": "Z3 Tempo", "sub": "80–89 %"},
+       {"to": 100, "label": "Z4 Umbral", "sub": "90–100 %"},
+       {"to": 110, "label": "Z5 Máx", "sub": "> 100 %", "dim": true}
+      ],
+      "marker": {"value": 95, "label": "Ritmo 10K / 1 h"},
+      "note": "Por encima del umbral, la fatiga sube mucho más deprisa."
+     },
+     "animate": true
+    },
+    {
+     "layout": "points",
+     "kicker": "Cómo activarlo",
+     "title": "Úsalo **en tu reloj**",
+     "size": 84,
+     "points": [
+      {
+       "title": "Ritmo sostenible ~60 min",
+       "body": "Es el esfuerzo más alto que podrías sostener unos 45–60 minutos."
+      },
+      {
+       "title": "Configura zonas por %LTHR",
+       "body": "En Garmin Connect: Perfil → Frecuencia cardiaca → Basado en %LTHR."
+      },
+      {
+       "title": "Compara meses, no días",
+       "body": "Si tu ritmo a ese mismo pulso mejora, estás más fuerte."
+      }
+     ]
+    },
+    {
+     "layout": "cta",
+     "title": "Guárdalo para revisar **tus zonas**.",
+     "size": 58,
+     "body": "¿Tienes tus zonas por %FCmáx o por %LTHR? Comenta abajo.",
+     "actions": ["Guarda", "Envía", "Comenta"]
+    }
+   ],
+   "caption": "Muchos Garmin calculan tu umbral de lactato automáticamente… pero casi nadie lo usa para definir sus zonas.\n\nEl umbral es la frontera entre un esfuerzo que tu cuerpo limpia y uno donde la fatiga se acumula rápido (aproximadamente el ritmo que sostendrías 45–60 min). Configurar tus zonas por %LTHR suele ser mucho más preciso que usar 220 menos tu edad.\n\nGuárdalo para ajustarlo en Garmin Connect y pásaselo a quien entrena con datos.",
+   "hashtags": ["#umbraldelactato", "#garmin", "#zona2", "#running", "#runnersespaña"],
+   "alt": "Carrusel de Runch explicando qué es el umbral de lactato en relojes Garmin y cómo configurar las zonas de pulso por %LTHR."
+  },
+  {
+   "id": "dormir-més-per-correr-millor",
+   "title": "L'entrenament invisible: dormir 45 min més canvia el teu pols",
+   "bg": "cream",
+   "topic": "El perquè",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Rendiment real",
+     "title": "45 minuts més de son valen més que unes **sabatilles noves**.",
+     "size": 100,
+     "body": "El que guanyes al llit es nota al quilòmetre 12.",
+     "facts": ["Menys pols", "Millor HRV", "Menys lesions"]
+    },
+    {
+     "layout": "versus",
+     "kicker": "Comparativa",
+     "title": "Dormir **6 h** vs dormir **7 h 45**",
+     "size": 78,
+     "left": {
+      "label": "6 hores",
+      "value": "159",
+      "unit": "ppm a 5:30/km",
+      "lines": ["Percepció d'esforç alta.", "Recuperació incompleta."]
+     },
+     "right": {
+      "label": "7 h 45 min",
+      "value": "148",
+      "unit": "ppm a 5:30/km",
+      "lines": ["Mateix ritme, menys desgast.", "Millor resposta a les sèries."]
+     },
+     "body": "Dades d'exemple. Dormir bé baixa el pols al mateix ritme."
+    },
+    {
+     "layout": "points",
+     "kicker": "3 passes reals",
+     "title": "Com **guanyar** 45 min",
+     "size": 84,
+     "points": [
+      {
+       "title": "Alarma per anar al llit",
+       "body": "Posa un avís 30 minuts abans d'apagar el llum, no només per llevar-te."
+      },
+      {
+       "title": "Mòbil fora del coixí",
+       "body": "Vint minuts de vídeo curt et roben un cicle sencer de REM."
+      },
+      {
+       "title": "Sopar lleuger si entrenes tard",
+       "body": "Digestió pesada = pols alt fins a les 3 de la matinada."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "cta",
+     "title": "Desa'l i **apaga el mòbil** avui aviat.",
+     "size": 58,
+     "body": "Passa'l a qui surt a entrenar amb 5 hores de son.",
+     "actions": ["Desa", "Envia", "Comenta"]
+    }
+   ],
+   "caption": "45 minuts més de son milloren el teu ritme i baixen el pols més que qualsevol gel o sabatilla de placa.\n\nSense descans profund ni fase REM, el cos no repara teixits ni assimila l'entrenament de la setmana. Prova una sola cosa durant 7 dies: posa una alarma per anar al llit.\n\nDesa-ho i envia-ho a qui sempre va just de son.",
+   "hashtags": ["#son", "#recuperació", "#córrer", "#runningcatalunya", "#garmin"],
+   "alt": "Carrusel de Runch en catalán comparando el pulso y la recuperación al dormir 6 horas frente a 7 horas y 45 minutos."
+  },
+  {
+   "id": "como-leer-tu-carrera-larga",
+   "title": "Cómo analizar tu tirada larga en 4 pasos",
+   "bg": "sea",
+   "topic": "Cómo leer",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Post-entreno",
+     "title": "Has terminado la tirada larga. **Mira estos 4 datos**.",
+     "size": 100,
+     "body": "No te quedes solo con el ritmo medio en Strava.",
+     "facts": ["Pulso por km", "Desacople", "Cadencia", "Sensación"]
+    },
+    {
+     "layout": "cover",
+     "kicker": "Paso a paso",
+     "title": "Tu **revisión** en 30 segundos.",
+     "size": 84,
+     "visual": {
+      "type": "steps",
+      "kicker": "Tirada larga de 16 km",
+      "title": "Qué mirar en la app después",
+      "steps": [
+       {"name": "1. Ritmo de menos a más", "detail": "Salir suave y acabar con fuerza", "pace": "5:50→5:25"},
+       {"name": "2. Desacople cardiaco", "detail": "Subida de pulso a ritmo constante", "pace": "3,4 %", "hot": true},
+       {"name": "3. HRV del lunes", "detail": "Señal de que asimilaste bien la dosis", "pace": "En rango"}
+      ]
+     },
+     "example": true
+    },
+    {
+     "layout": "cover",
+     "kicker": "Señal clave",
+     "title": "Eficiencia en **línea**.",
+     "size": 86,
+     "visual": {
+      "type": "metric",
+      "label": "Eficiencia aeróbica · últimas 6 tiradas",
+      "value": "1,18",
+      "unit": "m/latido",
+      "caption": "+6 % mismo pulso, más rápido",
+      "points": [1.09, 1.11, 1.10, 1.13, 1.15, 1.18],
+      "note": "Ejemplo: avanzas más metros por cada latido."
+     },
+     "body": "La app te calcula el desacople y la eficiencia automáticamente.",
+     "animate": true
+    },
+    {
+     "layout": "cta",
+     "title": "Guárdalo para el **domingo**.",
+     "size": 58,
+     "body": "Comenta BETA si quieres ver este análisis en tu próxima tirada larga.",
+     "actions": ["Guarda", "Envía", "Comenta BETA"]
+    }
+   ],
+   "caption": "Terminas la tirada larga del domingo. ¿Qué miras aparte de los kilómetros y el ritmo medio?\n\nCuatro señales que de verdad te dicen si asimilaste el entreno:\n1. ¿La segunda mitad fue igual o más fluida que la primera?\n2. Desacople cardiaco (cuánto subió el pulso a igual ritmo).\n3. Eficiencia aeróbica respecto a hace un mes.\n4. Cómo despiertan tu HRV y tus piernas el lunes.\n\nGuárdalo para este domingo y comenta BETA si quieres que Runch te lo resuma automático tras cada entreno.",
+   "hashtags": ["#tiradalarga", "#garmin", "#eficienciaaerobica", "#running", "#runnersespaña"],
+   "alt": "Carrusel de Runch con 4 pasos para analizar una tirada larga más allá del ritmo medio: ritmo progresivo, desacople, eficiencia y recuperación del lunes."
+  },
+  {
+   "id": "quedada-runch-costa-daurada",
+   "title": "Correr en Z2 en grup: ningú es queda enrere",
+   "bg": "cream",
+   "topic": "Comunitat",
+   "slides": [
+    {
+     "layout": "hook",
+     "kicker": "Club de running",
+     "title": "El pacte de les **nostres sortides**: ningú es queda enrere.",
+     "size": 100,
+     "body": "Ritme de conversa, grups tranquils i cafè després.",
+     "facts": ["Zona 2 real", "Sense pressions", "Run & Brunch"]
+    },
+    {
+     "layout": "points",
+     "kicker": "Sense por",
+     "title": "Si penses «i si vaig **massa lent**?»",
+     "size": 80,
+     "points": [
+      {
+       "title": "Ritme de xerrada",
+       "body": "No és una cursa: l'objectiu és parlar mentre correm o trotem."
+      },
+      {
+       "title": "Tots els nivells",
+       "body": "El ritme del grup el marca qui va més còmode, sempre."
+      },
+      {
+       "title": "El millor ve després",
+       "body": "Cafè, esmorzar bo i xerrada. Corre, recupera, repeteix."
+      }
+     ],
+     "example": false
+    },
+    {
+     "layout": "cta",
+     "title": "T'hi apuntaries un **diumenge**?",
+     "size": 58,
+     "body": "Digues-nos la teva zona (Tarragona, Costa Daurada, BCN…) als comentaris.",
+     "actions": ["Desa", "Envia", "Comenta"]
+    }
+   ],
+   "caption": "El 25 % de la gent no va a un club de running per por de quedar-se enrere.\n\nA Runch ho tenim clar: quan sortim en grup, correm a ritme de conversa, ningú es queda sol i després toca cafè i esmorzar.\n\nT'hi apuntaries si organitzem una primera sortida tranquil·la de 5–6 km + cafè aquest hivern? Digues des d'on corres (Tarragona, Salou, Cambrils, Barcelona…) als comentaris.",
+   "hashtags": ["#runclub", "#runningcatalunya", "#costadaurada", "#córrer", "#runch"],
+   "alt": "Carrusel de Runch en catalán explicando el formato de quedada inclusiva en Zona 2 seguida de café sin dejar a nadie atrás."
+  }
+ ]
+}

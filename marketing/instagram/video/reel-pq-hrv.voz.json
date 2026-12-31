@@ -1,0 +1,44 @@
+{
+ "bpm": 122,
+ "voice": "polly:Arlet:neural:eu-central-1",
+ "tempo": 1.12,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "La teva HRV és quaranta-cinc i la del teu amic, noranta. I no passa absolutament res.",
+   "say": "La teva HRV és quaranta-cinc i la del teu amic, noranta. I no passa res."
+  },
+  {
+   "scene": 4.9,
+   "text": "És molt personal: mesura com varia el temps entre batecs mentre dorms. Només té sentit comparar-la amb tu."
+  },
+  {
+   "scene": 12.0,
+   "text": "Dormir bé i dies suaus la pugen; l'alcohol, l'estrès i entrenaments molt forts la baixen."
+  },
+  {
+   "scene": 17.5,
+   "text": "Mira sempre la mitjana de set nits. Dins del teu rang, endavant; per sota, afluixa i descansa."
+  },
+  {
+   "scene": 24.0,
+   "text": "Compara't amb tu, no amb el grup. Quina és la teva HRV normal?"
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.4, "type": "tick" },
+  { "t": 4.8, "type": "whoosh" },
+  { "t": 6.5, "type": "pop", "pitch": 1.0 },
+  { "t": 11.9, "type": "whoosh" },
+  { "t": 12.7, "type": "pop", "pitch": 1.1 },
+  { "t": 17.4, "type": "whoosh" },
+  { "t": 18.2, "type": "ding" },
+  { "t": 23.9, "type": "swell" },
+  { "t": 25.0, "type": "sparkle" }
+ ],
+ "anim_duration": 28.5,
+ "lead": 0.2,
+ "tail": 1.2,
+ "music": "house"
+}

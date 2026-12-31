@@ -1,0 +1,43 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "Mismo ritmo, y el pulso sigue subiendo. No falla tu reloj: tiene nombre."
+  },
+  {
+   "scene": 4.9,
+   "text": "Se llama desacople: pierdes líquido y coges calor, y el corazón late más para mantener el paso."
+  },
+  {
+   "scene": 12.0,
+   "text": "Aumenta con el calor, por beber poco, por salir demasiado rápido o por falta de base aeróbica."
+  },
+  {
+   "scene": 17.5,
+   "text": "Compara rodajes parecidos: por debajo del cinco por ciento indica muy buena base. Si sube, hidrátate y afloja."
+  },
+  {
+   "scene": 24.0,
+   "text": "Mismo pulso y más rápido significa que mejoras. Guárdalo para tu próxima tirada larga."
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.4, "type": "tick" },
+  { "t": 4.8, "type": "whoosh" },
+  { "t": 6.6, "type": "pop", "pitch": 1.0 },
+  { "t": 11.9, "type": "whoosh" },
+  { "t": 12.7, "type": "pop", "pitch": 0.95 },
+  { "t": 17.4, "type": "whoosh" },
+  { "t": 18.2, "type": "ding" },
+  { "t": 23.9, "type": "swell" },
+  { "t": 25.0, "type": "sparkle" }
+ ],
+ "anim_duration": 28.5,
+ "lead": 0.2,
+ "tail": 1.2,
+ "music": "house"
+}

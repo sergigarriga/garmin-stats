@@ -1,0 +1,43 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "Cena de empresa, dos copas… y miras tu Garmin a las ocho de la mañana.",
+   "say": "Cena de empresa, dos copas, y miras tu Garmin a las ocho de la mañana."
+  },
+  {
+   "scene": 3.8,
+   "text": "Dormir ocho horas no es descansar ocho horas: tu pulso sigue arriba toda la noche."
+  },
+  {
+   "scene": 8.2,
+   "text": "Hoy cero series: agua, un paseo o rodaje suave de charla, y mañana será otro día."
+  },
+  {
+   "scene": 12.6,
+   "text": "Mándaselo a quien tiene cena este finde. Te leo en comentarios."
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.3, "type": "tick" },
+  { "t": 0.5, "type": "tick" },
+  { "t": 0.7, "type": "tick" },
+  { "t": 1.4, "type": "stamp" },
+  { "t": 3.7, "type": "whoosh" },
+  { "t": 4.4, "type": "pop", "pitch": 1.0 },
+  { "t": 4.8, "type": "pop", "pitch": 0.85 },
+  { "t": 8.1, "type": "whoosh" },
+  { "t": 8.9, "type": "ding" },
+  { "t": 12.5, "type": "swell" },
+  { "t": 13.4, "type": "pop", "pitch": 1.1 },
+  { "t": 13.8, "type": "sparkle" }
+ ],
+ "anim_duration": 16.5,
+ "lead": 0.2,
+ "tail": 1.4,
+ "music": "house"
+}

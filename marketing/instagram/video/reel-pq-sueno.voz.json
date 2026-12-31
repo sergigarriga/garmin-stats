@@ -1,0 +1,43 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "El sueño profundo llega pronto. El REM, al final. Por eso importa qué trozo recortas."
+  },
+  {
+   "scene": 4.9,
+   "text": "En el profundo el cuerpo se repara; en el REM, el cerebro ordena lo aprendido antes de despertar."
+  },
+  {
+   "scene": 12.0,
+   "text": "El alcohol, cenar tarde y fuerte, las pantallas y cambiar de horario son los enemigos de tu noche."
+  },
+  {
+   "scene": 17.5,
+   "text": "Acuéstate a la misma hora, cena antes y no te obsesiones con un día: mira la tendencia semanal."
+  },
+  {
+   "scene": 24.0,
+   "text": "Dormir también es entrenar. ¿Cuántas horas duermes de media?"
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.4, "type": "tick" },
+  { "t": 4.8, "type": "whoosh" },
+  { "t": 6.5, "type": "pop", "pitch": 1.0 },
+  { "t": 11.9, "type": "whoosh" },
+  { "t": 12.7, "type": "pop", "pitch": 0.9 },
+  { "t": 17.4, "type": "whoosh" },
+  { "t": 18.2, "type": "ding" },
+  { "t": 23.9, "type": "swell" },
+  { "t": 25.0, "type": "sparkle" }
+ ],
+ "anim_duration": 28.5,
+ "lead": 0.2,
+ "tail": 1.2,
+ "music": "house"
+}

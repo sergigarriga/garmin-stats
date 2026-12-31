@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Reel viral diciembre «Cena de empresa vs Body Battery» (1080 x 1920). Datos de ejemplo. -->
+<link rel="stylesheet" href="kit.css">
+<style>
+  .scene { padding: 0 130px 0 105px; }
+  .bigdrop { font-size: 270px; line-height: .84; letter-spacing: -.05em; color: var(--accent); }
+  .rl .x { font-size: 38px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame"><div class="wm">Runch</div><div class="lab" style="color:inherit">Diciembre · Body Battery</div></div>
+
+  <!-- 1 · POV cena de empresa -->
+  <div class="scene center t-espresso" id="s1">
+    <div class="lab acc" id="k1">POV · 08:00 después de la cena</div>
+    <div class="num bigdrop" id="n1" style="margin-top:28px">18</div>
+    <div class="serif" id="a1" style="font-size:66px;font-style:italic;margin-top:8px;font-variation-settings:'SOFT' 100,'WONK' 1">de Body Battery</div>
+    <div class="title" id="t1" style="font-size:86px;margin-top:64px">Dos copas, cena tarde y tu reloj <em>en las últimas.</em></div>
+  </div>
+
+  <!-- 2 · comparativa noche normal vs cena -->
+  <div class="scene t-paper" id="s2">
+    <div class="title" style="font-size:96px">Dormir 8 h <em>no es</em> descansar 8 h.</div>
+    <div class="col" id="rows2" style="margin-top:54px">
+      <div class="rl">
+        <div class="col" style="gap:6px"><div class="x">Noche normal</div><div style="font-size:28px;color:var(--ink2)">pulso tranquilo · 51 lpm</div></div>
+        <div class="num" style="font-size:90px;color:var(--accent)">+<span id="n21">64</span></div>
+      </div>
+      <div class="rl">
+        <div class="col" style="gap:6px"><div class="x">Cena tarde + alcohol</div><div style="font-size:28px;color:var(--ink2)">cuerpo acelerado · 63 lpm</div></div>
+        <div class="num" style="font-size:90px">+<span id="n22">11</span></div>
+      </div>
+    </div>
+    <div class="example" id="ex2" style="margin-top:28px">Datos de ejemplo</div>
+  </div>
+
+  <!-- 3 · qué hacer hoy -->
+  <div class="scene center t-sage" id="s3">
+    <img id="im3" src="../../marca/ilustraciones/gemini/cansado-feliz-espresso.png" style="height:390px" alt="">
+    <div class="title" id="t3" style="font-size:92px;margin-top:44px">Hoy, <em>cero series.</em></div>
+    <div class="lead" id="l3" style="margin-top:28px;max-width:760px">Agua, paseo o rodaje muy suave de charla. Las series vuelven cuando tú vuelvas.</div>
+  </div>
+
+  <!-- 4 · cierre -->
+  <div class="scene center t-olive" id="s4">
+    <div class="title" id="t4" style="font-size:104px">Mándaselo a quien tiene <em>cena este finde.</em></div>
+    <div class="serif" id="wm4" style="font-size:164px;line-height:.9;letter-spacing:-.04em;margin-top:88px">Runch</div>
+    <div class="chip cream" id="c4" style="margin-top:46px">Segueix-nos: @runch.run</div>
+  </div>
+
+  <!-- portada (COLOR: espresso) -->
+  <div id="cover" class="t-espresso">
+    <div class="wm">Runch</div>
+    <div class="lab acc" style="margin-bottom:20px">Cena de empresa</div>
+    <div class="num bigdrop" style="font-size:230px">18</div>
+    <div class="title" style="font-size:92px;margin-top:48px">8 horas en cama y tu Body Battery <em>no sube.</em></div>
+    <div class="hd lab" style="color:var(--ink)">@runch.run</div>
+  </div>
+</div>
+
+<script src="kit.js"></script>
+<script>
+  window.DURATION = 16.5;
+  const SC = [[0, 3.9, 'espresso'], [3.7, 8.3, 'paper'], [8.1, 12.7, 'sage'], [12.5, 16.7, 'olive']];
+  window.render = function (t, rt = t) {
+    background(t, SC);
+    const s = (k) => $('s' + k);
+
+    scene(s(1), t, SC[0][0], SC[0][1]);
+    rise($('k1'), t, 0.15);
+    const a = p(t, 0.25, 0.7); set($('n1'), clamp(a * 2), 0, (1 - eo(a)) * 36, 0.9 + 0.1 * eb(a));
+    count($('n1'), t, 0.25, 1.15, 82);
+    if (t > 1.4 && t < 1.8) $('n1').style.transform = `translateX(${10 * Math.sin(t * 90) * (1.8 - t) / 0.4}px)`;
+    rise($('a1'), t, 0.8);
+    words($('t1'), t, 1.35, 0.075);
+
+    scene(s(2), t, SC[1][0], SC[1][1]);
+    words(s(2).querySelector('.title'), t, 3.9, 0.075);
+    cascade($('rows2'), t, 4.4, 0.3);
+    count($('n21'), t, 4.45, 1.2);
+    count($('n22'), t, 4.8, 1.0);
+    fade($('ex2'), t, 5.8);
+
+    scene(s(3), t, SC[2][0], SC[2][1]);
+    figure($('im3'), t, 8.25, rt);
+    words($('t3'), t, 8.75, 0.09);
+    rise($('l3'), t, 9.4);
+
+    scene(s(4), t, SC[3][0], SC[3][1]);
+    words($('t4'), t, 12.65, 0.09);
+    pop($('wm4'), t, 13.4, 0, 0.55);
+    pop($('c4'), t, 13.8, -2);
+  };
+  render(0);
+</script>
+</body>
+</html>

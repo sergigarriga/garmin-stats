@@ -69,11 +69,15 @@ def polly(text: str, voice: str) -> tuple[np.ndarray, list[tuple[float, str]] | 
                          check=True, capture_output=True).stdout
     audio = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768
     marks = None
-    if engine != "generative":  # el motor generativo no da marcas de palabra
+    if engine != "generative":  # el motor generativo (y algunas voces como Arlet ca-ES) no da marcas de palabra
         mk = OUT / "_marks.json"
-        subprocess.run(base + ["--output-format", "json", "--speech-mark-types", "word", str(mk)], check=True, capture_output=True)
-        marks = [(json.loads(x)["time"] / 1000, json.loads(x)["value"]) for x in mk.read_text().splitlines() if x.strip()]
-        mk.unlink()
+        try:
+            subprocess.run(base + ["--output-format", "json", "--speech-mark-types", "word", str(mk)], check=True, capture_output=True)
+            marks = [(json.loads(x)["time"] / 1000, json.loads(x)["value"]) for x in mk.read_text().splitlines() if x.strip()]
+        except subprocess.CalledProcessError:
+            marks = None
+        finally:
+            mk.unlink(missing_ok=True)
     return audio, marks
 
 

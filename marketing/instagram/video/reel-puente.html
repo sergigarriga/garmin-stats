@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Reel viral diciembre «Tu Garmin después del puente» (1080 x 1920). Datos de ejemplo. -->
+<link rel="stylesheet" href="kit.css">
+<style>
+  .scene { padding: 0 130px 0 105px; }
+  .bbnum { font-size: 265px; line-height: .84; letter-spacing: -.05em; color: var(--accent); }
+  .rl .x { font-size: 38px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame"><div class="wm">Runch</div><div class="lab" style="color:inherit">Post-puente · Garmin</div></div>
+
+  <!-- 1 · gancho post-puente -->
+  <div class="scene center t-sea" id="s1">
+    <div class="lab acc" id="k1">Miércoles después del puente</div>
+    <div class="num bbnum" id="n1" style="margin-top:28px">21</div>
+    <div class="serif" id="a1" style="font-size:66px;font-style:italic;margin-top:8px;font-variation-settings:'SOFT' 100,'WONK' 1">de Body Battery</div>
+    <div class="title" id="t1" style="font-size:88px;margin-top:62px">Tú vuelves descansado. Tu reloj <em>opina otra cosa.</em></div>
+  </div>
+
+  <!-- 2 · el parte del puente -->
+  <div class="scene t-paper" id="s2">
+    <div class="title" style="font-size:94px">El reloj se entera <em>de todo.</em></div>
+    <div class="col" id="rows2" style="margin-top:50px">
+      <div class="rl"><div class="x">Horario de sueño</div><div class="serif" style="font-size:52px;font-style:italic;color:var(--accent)">cada día uno</div></div>
+      <div class="rl"><div class="x">Pulso nocturno</div><div class="num" style="font-size:66px">+<span id="n21">7</span> lpm</div></div>
+      <div class="rl"><div class="x">Estado de VFC</div><div class="serif" style="font-size:52px;font-style:italic">desequilibrado</div></div>
+    </div>
+    <div class="example" id="ex2" style="margin-top:26px">Datos de ejemplo</div>
+  </div>
+
+  <!-- 3 · prohibido «compensar» -->
+  <div class="scene center t-butter" id="s3">
+    <img id="im3" src="../../marca/ilustraciones/gemini/estirando-taza-espresso.png" style="height:380px" alt="">
+    <div class="title" id="t3" style="font-size:90px;margin-top:42px">No salgas a <em>«compensar».</em></div>
+    <div class="lead" id="l3" style="margin-top:26px;max-width:760px">En correr no se castiga nada: apretar con el cuerpo cansado solo suma fatiga.</div>
+  </div>
+
+  <!-- 4 · plan de vuelta + CTA -->
+  <div class="scene center t-olive" id="s4">
+    <div class="title" id="t4" style="font-size:94px">Hoy, 30 min suaves. <em>¿A cuánto te has levantado?</em></div>
+    <div class="serif" id="wm4" style="font-size:160px;line-height:.9;letter-spacing:-.04em;margin-top:82px">Runch</div>
+    <div class="chip cream" id="c4" style="margin-top:44px">Segueix-nos: @runch.run</div>
+  </div>
+
+  <!-- portada (CLARO: cream para encajar mié 9-dic 21:00 tras post butter) -->
+  <div id="cover" class="t-cream">
+    <div class="wm">Runch</div>
+    <div class="lab acc" style="margin-bottom:20px">Vuelta del puente</div>
+    <div class="num bbnum" style="font-size:225px">21</div>
+    <div class="title" style="font-size:90px;margin-top:44px">Tu Body Battery hoy <em>pide tregua.</em></div>
+    <div class="hd lab" style="color:var(--ink)">@runch.run</div>
+  </div>
+</div>
+
+<script src="kit.js"></script>
+<script>
+  window.DURATION = 17.4;
+  const SC = [[0, 4.0, 'sea'], [3.8, 8.2, 'paper'], [8.0, 12.7, 'butter'], [12.5, 17.6, 'olive']];
+  window.render = function (t, rt = t) {
+    background(t, SC);
+    const s = (k) => $('s' + k);
+
+    scene(s(1), t, SC[0][0], SC[0][1]);
+    rise($('k1'), t, 0.15);
+    const a = p(t, 0.25, 0.7); set($('n1'), clamp(a * 2), 0, (1 - eo(a)) * 36, 0.9 + 0.1 * eb(a));
+    count($('n1'), t, 0.25, 1.15, 85);
+    rise($('a1'), t, 0.8);
+    words($('t1'), t, 1.35, 0.08);
+
+    scene(s(2), t, SC[1][0], SC[1][1]);
+    words(s(2).querySelector('.title'), t, 4.0, 0.08);
+    cascade($('rows2'), t, 4.45, 0.3);
+    count($('n21'), t, 4.7, 0.9);
+    fade($('ex2'), t, 5.8);
+
+    scene(s(3), t, SC[2][0], SC[2][1]);
+    figure($('im3'), t, 8.15, rt);
+    words($('t3'), t, 8.65, 0.085);
+    rise($('l3'), t, 9.35);
+
+    scene(s(4), t, SC[3][0], SC[3][1]);
+    words($('t4'), t, 12.65, 0.08);
+    pop($('wm4'), t, 13.5, 0, 0.55);
+    pop($('c4'), t, 13.9, -2);
+  };
+  render(0);
+</script>
+</body>
+</html>

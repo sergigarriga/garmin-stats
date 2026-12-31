@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Reel viral diciembre «Predicción de carrera Garmin» (1080 x 1920). Datos de ejemplo. -->
+<link rel="stylesheet" href="kit.css">
+<style>
+  .scene { padding: 0 130px 0 105px; }
+  .timebig { font-size: 210px; line-height: .88; letter-spacing: -.04em; color: var(--accent); }
+  .rl .x { font-size: 38px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame"><div class="wm">Runch</div><div class="lab" style="color:inherit">Diciembre · Predicción</div></div>
+
+  <!-- 1 · gancho -->
+  <div class="scene center t-lavender" id="s1">
+    <div class="lab acc" id="k1">Media maratón según tu reloj</div>
+    <div class="num timebig" id="n1" style="margin-top:34px">1:42:10</div>
+    <div class="title" id="t1" style="font-size:90px;margin-top:70px">Tu Garmin te tiene <em>muchísima fe.</em></div>
+  </div>
+
+  <!-- 2 · motor vs piernas -->
+  <div class="scene t-paper" id="s2">
+    <div class="title" style="font-size:96px">Mide tu motor, <em>no tus piernas.</em></div>
+    <div class="col" id="rows2" style="margin-top:54px">
+      <div class="rl">
+        <div class="col" style="gap:6px"><div class="x">Lo que promete el reloj</div><div style="font-size:28px;color:var(--ink2)">por tu VO2máx estimado</div></div>
+        <div class="num" style="font-size:84px;color:var(--accent)"><span id="n21">1:42</span></div>
+      </div>
+      <div class="rl">
+        <div class="col" style="gap:6px"><div class="x">Tu marca real hoy</div><div style="font-size:28px;color:var(--ink2)">sin fondo específico de 21 km</div></div>
+        <div class="num" style="font-size:84px"><span id="n22">1:54</span></div>
+      </div>
+    </div>
+    <div class="example" id="ex2" style="margin-top:28px">Datos de ejemplo</div>
+  </div>
+
+  <!-- 3 · cómo acercarte -->
+  <div class="scene center t-butter" id="s3">
+    <img id="im3" src="../../marca/ilustraciones/gemini/mirando-reloj-espresso.png" style="height:390px" alt="">
+    <div class="title" id="t3" style="font-size:88px;margin-top:44px">Es tu <em>techo,</em> no tu ritmo de salida.</div>
+    <div class="lead" id="l3" style="margin-top:26px;max-width:760px">Para acercarte hacen falta tiradas largas suaves, fuerza y semanas de base.</div>
+  </div>
+
+  <!-- 4 · cierre -->
+  <div class="scene center t-olive" id="s4">
+    <div class="title" id="t4" style="font-size:100px">¿Qué tiempo te dice <em>tu reloj?</em> Comenta.</div>
+    <div class="serif" id="wm4" style="font-size:164px;line-height:.9;letter-spacing:-.04em;margin-top:88px">Runch</div>
+    <div class="chip cream" id="c4" style="margin-top:46px">Segueix-nos: @runch.run</div>
+  </div>
+
+  <!-- portada (CLARO: cream) -->
+  <div id="cover" class="t-cream">
+    <div class="wm">Runch</div>
+    <div class="lab acc" style="margin-bottom:22px">Predicción de carrera</div>
+    <div class="num timebig" style="font-size:195px">1:42</div>
+    <div class="title" style="font-size:90px;margin-top:48px">¿Tu Garmin también <em>se viene arriba?</em></div>
+    <div class="hd lab" style="color:var(--ink)">@runch.run</div>
+  </div>
+</div>
+
+<script src="kit.js"></script>
+<script>
+  window.DURATION = 17.0;
+  const SC = [[0, 4.3, 'lavender'], [4.1, 8.7, 'paper'], [8.5, 13.1, 'butter'], [12.9, 17.2, 'olive']];
+  window.render = function (t, rt = t) {
+    background(t, SC);
+    const s = (k) => $('s' + k);
+
+    scene(s(1), t, SC[0][0], SC[0][1]);
+    rise($('k1'), t, 0.15);
+    const a = p(t, 0.25, 0.7); set($('n1'), clamp(a * 2), 0, (1 - eo(a)) * 36, 0.9 + 0.1 * eb(a));
+    count($('n1'), t, 0.25, 1.25, 7200);
+    words($('t1'), t, 1.4, 0.085);
+
+    scene(s(2), t, SC[1][0], SC[1][1]);
+    words(s(2).querySelector('.title'), t, 4.3, 0.08);
+    cascade($('rows2'), t, 4.8, 0.3);
+    count($('n21'), t, 4.85, 1.1, 120);
+    count($('n22'), t, 5.15, 1.1, 120);
+    fade($('ex2'), t, 6.2);
+
+    scene(s(3), t, SC[2][0], SC[2][1]);
+    figure($('im3'), t, 8.65, rt);
+    words($('t3'), t, 9.1, 0.08);
+    rise($('l3'), t, 9.8);
+
+    scene(s(4), t, SC[3][0], SC[3][1]);
+    words($('t4'), t, 13.05, 0.085);
+    pop($('wm4'), t, 13.8, 0, 0.55);
+    pop($('c4'), t, 14.2, -2);
+  };
+  render(0);
+</script>
+</body>
+</html>

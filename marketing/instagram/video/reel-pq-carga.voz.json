@@ -1,0 +1,43 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "No es cuánto corres. El riesgo está en cuánto subes de golpe."
+  },
+  {
+   "scene": 4.9,
+   "text": "Tu reloj compara esta semana con tu media del mes: músculos y tendones van más despacio que tus ganas."
+  },
+  {
+   "scene": 12.0,
+   "text": "Suele dispararse al volver de un parón, en vacaciones o apuntándote a todo la misma semana."
+  },
+  {
+   "scene": 17.5,
+   "text": "Sube poco a poco, vuelve suave tras un parón y mete una semana ligera cada tres o cuatro."
+  },
+  {
+   "scene": 24.0,
+   "text": "La constancia gana a las prisas. Guárdalo para cuando vuelvas con ganas."
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.4, "type": "tick" },
+  { "t": 4.8, "type": "whoosh" },
+  { "t": 7.5, "type": "stamp" },
+  { "t": 11.9, "type": "whoosh" },
+  { "t": 12.7, "type": "pop", "pitch": 1.0 },
+  { "t": 17.4, "type": "whoosh" },
+  { "t": 18.2, "type": "ding" },
+  { "t": 23.9, "type": "swell" },
+  { "t": 25.0, "type": "sparkle" }
+ ],
+ "anim_duration": 28.5,
+ "lead": 0.2,
+ "tail": 1.2,
+ "music": "house"
+}

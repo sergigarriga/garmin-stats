@@ -1,0 +1,41 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "Diez grados en la calle, sales vestido como para el Everest… y al kilómetro dos te sobra todo."
+  },
+  {
+   "scene": 4.3,
+   "text": "El truco de invierno es simple: vístete como si hiciera diez grados más."
+  },
+  {
+   "scene": 8.2,
+   "text": "Si al salir a la puerta tienes un punto de fresco, en diez minutos irás clavado."
+  },
+  {
+   "scene": 12.3,
+   "text": "¿A diez grados sales con guantes o en manga corta? Te leo en comentarios."
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.35, "type": "tick" },
+  { "t": 0.55, "type": "tick" },
+  { "t": 1.4, "type": "stamp" },
+  { "t": 4.2, "type": "whoosh" },
+  { "t": 4.9, "type": "pop", "pitch": 1.15 },
+  { "t": 5.3, "type": "ding" },
+  { "t": 8.1, "type": "whoosh" },
+  { "t": 8.8, "type": "pop", "pitch": 1.0 },
+  { "t": 12.2, "type": "swell" },
+  { "t": 13.1, "type": "pop", "pitch": 1.1 },
+  { "t": 13.5, "type": "sparkle" }
+ ],
+ "anim_duration": 16.3,
+ "lead": 0.2,
+ "tail": 1.4,
+ "music": "house"
+}

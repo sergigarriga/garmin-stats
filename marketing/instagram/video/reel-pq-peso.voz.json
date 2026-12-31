@@ -1,0 +1,43 @@
+{
+ "bpm": 122,
+ "voice": "polly:Arlet:neural:eu-central-1",
+ "tempo": 1.12,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "Ahir vas sopar fort i avui peses un quilo més. Tranquil: no és greix."
+  },
+  {
+   "scene": 4.9,
+   "text": "D'un dia per l'altre el que canvia és l'aigua, la sal i el que encara tens a la panxa."
+  },
+  {
+   "scene": 12.0,
+   "text": "Un sopar salat, molts hidrats o un entrenament dur fan retenir líquid uns dies."
+  },
+  {
+   "scene": 17.5,
+   "text": "Pesa't sempre igual al matí i mira la mitjana de set dies: la línia, no els punts."
+  },
+  {
+   "scene": 24.0,
+   "text": "Bones festes i bona tendència. Passa-ho a qui ho necessiti sentir demà."
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.4, "type": "tick" },
+  { "t": 4.8, "type": "whoosh" },
+  { "t": 6.6, "type": "pop", "pitch": 1.0 },
+  { "t": 11.9, "type": "whoosh" },
+  { "t": 12.7, "type": "pop", "pitch": 1.05 },
+  { "t": 17.4, "type": "whoosh" },
+  { "t": 18.2, "type": "ding" },
+  { "t": 23.9, "type": "swell" },
+  { "t": 25.0, "type": "sparkle" }
+ ],
+ "anim_duration": 28.5,
+ "lead": 0.2,
+ "tail": 1.2,
+ "music": "house"
+}

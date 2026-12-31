@@ -1,0 +1,42 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "Confiesa: tu Garmin dice que haces la media maratón en una cuarenta y dos… y ni de broma."
+  },
+  {
+   "scene": 4.2,
+   "text": "El reloj estima tu techo con tu VO2máx, pero mide tu motor, no tus piernas.",
+   "say": "El reloj estima tu techo con tu uve o dos máx, pero mide tu motor, no tus piernas."
+  },
+  {
+   "scene": 8.6,
+   "text": "Aguantar veintiún kilómetros pide tiradas largas suaves y meses de constancia, no un número bonito."
+  },
+  {
+   "scene": 13.0,
+   "text": "¿Qué tiempo te promete tu reloj en la media? Ponlo en comentarios."
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.35, "type": "tick" },
+  { "t": 0.55, "type": "tick" },
+  { "t": 1.5, "type": "stamp" },
+  { "t": 4.1, "type": "whoosh" },
+  { "t": 4.8, "type": "pop", "pitch": 1.05 },
+  { "t": 5.2, "type": "pop", "pitch": 0.9 },
+  { "t": 8.5, "type": "whoosh" },
+  { "t": 9.3, "type": "ding" },
+  { "t": 12.9, "type": "swell" },
+  { "t": 13.8, "type": "pop", "pitch": 1.1 },
+  { "t": 14.2, "type": "sparkle" }
+ ],
+ "anim_duration": 17.0,
+ "lead": 0.2,
+ "tail": 1.4,
+ "music": "house"
+}

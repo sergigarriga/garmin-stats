@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Reel viral diciembre «3 errores en la San Silvestre» (1080 x 1920). -->
+<link rel="stylesheet" href="kit.css">
+<style>
+  .scene { padding: 0 130px 0 105px; }
+  .big3 { font-size: 265px; line-height: .84; letter-spacing: -.05em; color: var(--accent); }
+  .rl .x { font-size: 38px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame"><div class="wm">Runch</div><div class="lab" style="color:inherit">31 dic · San Silvestre</div></div>
+
+  <!-- 1 · gancho -->
+  <div class="scene center t-espresso" id="s1">
+    <div class="num big3" id="n1">3</div>
+    <div class="serif" id="a1" style="font-size:74px;font-style:italic;margin-top:6px;font-variation-settings:'SOFT' 100,'WONK' 1">errores clásicos</div>
+    <div class="title" id="t1" style="font-size:90px;margin-top:62px">que arruinan tu <em>San Silvestre.</em></div>
+  </div>
+
+  <!-- 2 · los 3 errores -->
+  <div class="scene t-paper" id="s2">
+    <div class="title" style="font-size:92px">No caigas el <em>31 de diciembre.</em></div>
+    <div class="col" id="rows2" style="margin-top:48px">
+      <div class="rl"><div class="x">Kilómetro 1 a ritmo de récord</div><div class="num" style="font-size:56px;color:var(--accent)">01</div></div>
+      <div class="rl"><div class="x">Estrenar zapatillas o gel</div><div class="num" style="font-size:56px;color:var(--accent)">02</div></div>
+      <div class="rl"><div class="x">Salir abrigado de paseo</div><div class="num" style="font-size:56px;color:var(--accent)">03</div></div>
+    </div>
+  </div>
+
+  <!-- 3 · el plan bueno -->
+  <div class="scene center t-butter" id="s3">
+    <img id="im3" src="../../marca/ilustraciones/gemini/grupo-corriendo-espresso.png" style="height:370px" alt="">
+    <div class="title" id="t3" style="font-size:90px;margin-top:42px">Primer km tranquilo y <em>cero inventos.</em></div>
+    <div class="lead" id="l3" style="margin-top:26px;max-width:760px">Guarda piernas para apretar al final y disfruta la mejor carrera del año.</div>
+  </div>
+
+  <!-- 4 · cierre -->
+  <div class="scene center t-olive" id="s4">
+    <div class="title" id="t4" style="font-size:100px">¿Qué San Silvestre corres? <em>Pon tu ciudad.</em></div>
+    <div class="serif" id="wm4" style="font-size:164px;line-height:.9;letter-spacing:-.04em;margin-top:88px">Runch</div>
+    <div class="chip cream" id="c4" style="margin-top:46px">Segueix-nos: @runch.run</div>
+  </div>
+
+  <!-- portada (CLARO: cream) -->
+  <div id="cover" class="t-cream">
+    <div class="wm">Runch</div>
+    <div class="lab acc" style="margin-bottom:20px">San Silvestre</div>
+    <div class="num big3" style="font-size:220px">3</div>
+    <div class="title" style="font-size:90px;margin-top:44px">Errores que se repiten <em>cada 31 de diciembre.</em></div>
+    <div class="hd lab" style="color:var(--ink)">@runch.run</div>
+  </div>
+</div>
+
+<script src="kit.js"></script>
+<script>
+  window.DURATION = 17.2;
+  const SC = [[0, 4.2, 'espresso'], [4.0, 8.8, 'paper'], [8.6, 13.3, 'butter'], [13.1, 17.4, 'olive']];
+  window.render = function (t, rt = t) {
+    background(t, SC);
+    const s = (k) => $('s' + k);
+
+    scene(s(1), t, SC[0][0], SC[0][1]);
+    pop($('n1'), t, 0.25, -3, 0.5);
+    rise($('a1'), t, 0.65);
+    words($('t1'), t, 1.2, 0.085);
+
+    scene(s(2), t, SC[1][0], SC[1][1]);
+    words(s(2).querySelector('.title'), t, 4.2, 0.08);
+    cascade($('rows2'), t, 4.6, 0.35);
+
+    scene(s(3), t, SC[2][0], SC[2][1]);
+    figure($('im3'), t, 8.75, rt);
+    words($('t3'), t, 9.2, 0.08);
+    rise($('l3'), t, 9.9);
+
+    scene(s(4), t, SC[3][0], SC[3][1]);
+    words($('t4'), t, 13.25, 0.085);
+    pop($('wm4'), t, 14.0, 0, 0.55);
+    pop($('c4'), t, 14.4, -2);
+  };
+  render(0);
+</script>
+</body>
+</html>

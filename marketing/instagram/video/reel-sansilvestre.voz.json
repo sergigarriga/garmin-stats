@@ -1,0 +1,42 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "Tres errores que arruinan tu San Silvestre… y el primero cae todos los años."
+  },
+  {
+   "scene": 4.1,
+   "text": "Uno: salir a ritmo de récord mundial en el kilómetro uno. Dos: estrenar zapatillas o gel."
+  },
+  {
+   "scene": 8.7,
+   "text": "Y tres: ir abrigado como para ver la cabalgata. Contén el primer kilómetro y disfruta la fiesta."
+  },
+  {
+   "scene": 13.2,
+   "text": "¿Qué San Silvestre corres este año? Pon tu ciudad en comentarios."
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.35, "type": "tick" },
+  { "t": 0.55, "type": "tick" },
+  { "t": 1.35, "type": "stamp" },
+  { "t": 4.0, "type": "whoosh" },
+  { "t": 4.6, "type": "pop", "pitch": 0.95 },
+  { "t": 5.2, "type": "pop", "pitch": 1.05 },
+  { "t": 5.8, "type": "pop", "pitch": 1.15 },
+  { "t": 8.6, "type": "whoosh" },
+  { "t": 9.3, "type": "ding" },
+  { "t": 13.1, "type": "swell" },
+  { "t": 14.0, "type": "pop", "pitch": 1.1 },
+  { "t": 14.4, "type": "sparkle" }
+ ],
+ "anim_duration": 17.2,
+ "lead": 0.2,
+ "tail": 1.4,
+ "music": "house"
+}

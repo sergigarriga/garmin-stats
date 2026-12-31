@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Reel viral diciembre «Regla de los +10 grados» (1080 x 1920). -->
+<link rel="stylesheet" href="kit.css">
+<style>
+  .scene { padding: 0 130px 0 105px; }
+  .deg { font-size: 245px; line-height: .86; letter-spacing: -.04em; color: var(--accent); }
+  .rl .x { font-size: 38px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="frame"><div class="wm">Runch</div><div class="lab" style="color:inherit">Invierno · Regla +10°</div></div>
+
+  <!-- 1 · gancho -->
+  <div class="scene center t-sea" id="s1">
+    <div class="lab acc" id="k1">Clásico de diciembre</div>
+    <div class="num deg" id="n1" style="margin-top:28px">8 °C</div>
+    <div class="title" id="t1" style="font-size:88px;margin-top:64px">Sales abrigado para el Everest y al km 2 <em>te sobra todo.</em></div>
+  </div>
+
+  <!-- 2 · la suma -->
+  <div class="scene t-paper" id="s2">
+    <div class="title" style="font-size:96px">La regla de los <em>+10 grados.</em></div>
+    <div class="col" id="rows2" style="margin-top:54px">
+      <div class="rl">
+        <div class="x">Termómetro en la calle</div>
+        <div class="num" style="font-size:86px"><span id="n21">8</span> °C</div>
+      </div>
+      <div class="rl">
+        <div class="x">Tu sensación corriendo</div>
+        <div class="num" style="font-size:86px;color:var(--accent)"><span id="n22">18</span> °C</div>
+      </div>
+    </div>
+    <div class="lead" id="l2" style="margin-top:34px">Mejor capas finas, guantes ligeros y braga al cuello que un cortavientos gordo.</div>
+  </div>
+
+  <!-- 3 · señal en el portal -->
+  <div class="scene center t-sage" id="s3">
+    <img id="im3" src="../../marca/ilustraciones/gemini/corriendo-perro-espresso.png" style="height:390px" alt="">
+    <div class="title" id="t3" style="font-size:88px;margin-top:42px">Un poco de fresco al salir = <em>acierto seguro.</em></div>
+    <div class="lead" id="l3" style="margin-top:24px;max-width:760px">Si ya estás calentito parado en el portal, vas demasiado abrigado.</div>
+  </div>
+
+  <!-- 4 · cierre -->
+  <div class="scene center t-olive" id="s4">
+    <div class="title" id="t4" style="font-size:98px">¿A 10 °C guantes o <em>manga corta?</em> Comenta.</div>
+    <div class="serif" id="wm4" style="font-size:164px;line-height:.9;letter-spacing:-.04em;margin-top:88px">Runch</div>
+    <div class="chip cream" id="c4" style="margin-top:46px">Segueix-nos: @runch.run</div>
+  </div>
+
+  <!-- portada (COLOR: sea) -->
+  <div id="cover" class="t-sea">
+    <div class="wm">Runch</div>
+    <div class="lab acc" style="margin-bottom:20px">Correr con frío</div>
+    <div class="num deg" style="font-size:210px">+10 °C</div>
+    <div class="title" style="font-size:90px;margin-top:44px">El truco para no asarte en el <em>kilómetro dos.</em></div>
+    <div class="hd lab" style="color:var(--ink)">@runch.run</div>
+  </div>
+</div>
+
+<script src="kit.js"></script>
+<script>
+  window.DURATION = 16.3;
+  const SC = [[0, 4.4, 'sea'], [4.2, 8.3, 'paper'], [8.1, 12.4, 'sage'], [12.2, 16.5, 'olive']];
+  window.render = function (t, rt = t) {
+    background(t, SC);
+    const s = (k) => $('s' + k);
+
+    scene(s(1), t, SC[0][0], SC[0][1]);
+    rise($('k1'), t, 0.15);
+    pop($('n1'), t, 0.25, -2, 0.5);
+    words($('t1'), t, 1.25, 0.075);
+
+    scene(s(2), t, SC[1][0], SC[1][1]);
+    words(s(2).querySelector('.title'), t, 4.4, 0.08);
+    cascade($('rows2'), t, 4.9, 0.28);
+    count($('n21'), t, 4.95, 0.9);
+    count($('n22'), t, 5.2, 1.1);
+    rise($('l2'), t, 6.0);
+
+    scene(s(3), t, SC[2][0], SC[2][1]);
+    figure($('im3'), t, 8.25, rt);
+    words($('t3'), t, 8.75, 0.08);
+    rise($('l3'), t, 9.5);
+
+    scene(s(4), t, SC[3][0], SC[3][1]);
+    words($('t4'), t, 12.35, 0.085);
+    pop($('wm4'), t, 13.1, 0, 0.55);
+    pop($('c4'), t, 13.5, -2);
+  };
+  render(0);
+</script>
+</body>
+</html>

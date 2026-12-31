@@ -1,0 +1,43 @@
+{
+ "bpm": 122,
+ "voice": "polly:Lucia:generative:eu-central-1",
+ "tempo": 1.14,
+ "lines": [
+  {
+   "scene": 0.25,
+   "text": "Vuelves del puente, miras tu Garmin… y tu Body Battery está en veintiuno."
+  },
+  {
+   "scene": 3.9,
+   "text": "Comidas largas, horarios raros y dormir a destiempo: el reloj se entera de todo."
+  },
+  {
+   "scene": 8.1,
+   "text": "Error clásico de hoy: salir a machacarte para compensar. No tienes nada que compensar."
+  },
+  {
+   "scene": 12.6,
+   "text": "Empieza con treinta minutos suaves de charla y en dos días vuelves a tu sitio. ¿A cuánto te has levantado hoy?"
+  }
+ ],
+ "sfx": [
+  { "t": 0.0, "type": "swell" },
+  { "t": 0.3, "type": "tick" },
+  { "t": 0.5, "type": "tick" },
+  { "t": 0.7, "type": "tick" },
+  { "t": 1.4, "type": "stamp" },
+  { "t": 3.8, "type": "whoosh" },
+  { "t": 4.4, "type": "pop", "pitch": 1.0 },
+  { "t": 4.75, "type": "pop", "pitch": 0.9 },
+  { "t": 5.1, "type": "pop", "pitch": 0.8 },
+  { "t": 8.0, "type": "whoosh" },
+  { "t": 8.7, "type": "stamp" },
+  { "t": 12.5, "type": "swell" },
+  { "t": 13.3, "type": "ding" },
+  { "t": 13.9, "type": "sparkle" }
+ ],
+ "anim_duration": 17.4,
+ "lead": 0.2,
+ "tail": 1.4,
+ "music": "house"
+}
