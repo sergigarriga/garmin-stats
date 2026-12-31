@@ -1,5 +1,6 @@
 // Entrenos del plan → archivos FIT de entrenamiento (formato oficial de Garmin) para copiar al reloj.
 import { Encoder, Profile } from '@garmin/fitsdk';
+import { dateFmt } from './format';
 import { zipSync } from 'fflate';
 import { stepPace, stepWatts, type PlanSession, type Refs } from './data';
 
@@ -42,7 +43,7 @@ export function sessionFit(s: WithWorkouts, refs?: Refs): Uint8Array | null {
   }
   const enc = new Encoder();
   enc.onMesg(Profile.MesgNum.FILE_ID, mesg({ type: 'workout', manufacturer: 'development', product: 0, timeCreated: new Date(), serialNumber: 20261030 }));
-  const day = new Date(`${s.date}T00:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '');
+  const day = dateFmt(new Date(`${s.date}T00:00:00`), { weekday: 'short', day: 'numeric' }).replace('.', '');
   enc.onMesg(Profile.MesgNum.WORKOUT, mesg({ wktName: `${day} ${s.title}`.slice(0, 30), sport: s.type === 'bike' ? 'cycling' : 'running', subSport: 'generic', numValidSteps: steps.length }));
   for (const m of steps) enc.onMesg(Profile.MesgNum.WORKOUT_STEP, mesg(m));
   return enc.close();
@@ -67,7 +68,7 @@ function strengthFit(s: WithWorkouts): Uint8Array {
   }
   const enc = new Encoder();
   enc.onMesg(Profile.MesgNum.FILE_ID, mesg({ type: 'workout', manufacturer: 'development', product: 0, timeCreated: new Date(), serialNumber: 20261030 }));
-  const day = new Date(`${s.date}T00:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '');
+  const day = dateFmt(new Date(`${s.date}T00:00:00`), { weekday: 'short', day: 'numeric' }).replace('.', '');
   enc.onMesg(Profile.MesgNum.WORKOUT, mesg({ wktName: `${day} ${s.title}`.slice(0, 30), sport: 'training', subSport: 'strengthTraining', numValidSteps: steps.length }));
   for (const m of steps) enc.onMesg(Profile.MesgNum.WORKOUT_STEP, mesg(m));
   return enc.close();

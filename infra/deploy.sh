@@ -127,7 +127,14 @@ BUCKET=$(out Bucket); URL=$(out Url)
 if [ -f site/index.html ]; then
   # Primero los archivos de la app y después la página que los pide. Los de versiones anteriores NO se borran: quien tenga la
   # app abierta con la versión vieja aún los necesita (son 2 MB por versión).
-  aws s3 sync site/assets "s3://$BUCKET/site/assets/" --cache-control "public,max-age=31536000,immutable" --only-show-errors
+  # El código sube ya comprimido al máximo (web/tools/comprimir.mjs); letras e imágenes, tal cual.
+  FOREVER="public,max-age=31536000,immutable"
+  node web/tools/comprimir.mjs site/assets infra/build/assets
+  for kind in "js text/javascript" "css text/css"; do
+    aws s3 sync infra/build/assets "s3://$BUCKET/site/assets/" --exclude "*" --include "*.${kind% *}" --content-encoding br \
+      --content-type "${kind#* }; charset=utf-8" --cache-control "$FOREVER" --only-show-errors
+  done
+  aws s3 sync site/assets "s3://$BUCKET/site/assets/" --exclude "*.js" --exclude "*.css" --cache-control "$FOREVER" --only-show-errors
   aws s3 cp site/index.html "s3://$BUCKET/site/index.html" --content-type "text/html; charset=utf-8" \
     --cache-control no-cache --only-show-errors
   # Archivos de la app instalable (manifiesto, service worker, iconos)

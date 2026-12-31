@@ -644,7 +644,7 @@ Resources:
             var uid = crypto.createHmac('sha256', SECRET).update('uid:' + email).digest('hex').substring(0, 16);
             // La API necesita el dominio público para la vuelta de Google Health (siempre el de CloudFront, nunca el del navegador)
             if (u.indexOf('/api/') === 0) req.headers['x-viewer-host'] = { value: req.headers.host.value };
-            if (u === '/data.js') req.uri = '/u/' + uid + '/data.js';
+            if (u === '/data.js' || u === '/first.js') req.uri = '/u/' + uid + u;
             else if (u.indexOf('/acts/') === 0) req.uri = '/u/' + uid + u;
             else if (u.endsWith('/')) req.uri += 'index.html';
             return req;

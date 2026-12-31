@@ -30,7 +30,7 @@ import { call, useGoogleReturn, type Me } from '../api';
 import { CARD_SX, IconBubble } from '../ui';
 import { GoogleHealthConnect } from '../googleHealth';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
-import { CreateForm } from './PlanPage';
+import { CreateForm } from './PlanCreate';
 import { BRAND, BRAND_DARK } from '../brand/colors';
 import { R } from '../theme';
 
@@ -429,7 +429,7 @@ function KeyFaq() {
   return (
     <Box>
       {items.map((x) => (
-        <Accordion key={x.q} disableGutters elevation={0} sx={{ bgcolor: 'transparent', '&:before': { display: 'none' } }}>
+        <Accordion key={x.q} disableGutters elevation={0} slotProps={{ transition: { unmountOnExit: true } }} sx={{ bgcolor: 'transparent', '&:before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ExpandMoreRounded />} sx={{ px: 0.5, minHeight: 44 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{x.q}</Typography>
           </AccordionSummary>

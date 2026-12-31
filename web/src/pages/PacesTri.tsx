@@ -5,12 +5,13 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { BarChart } from '@mui/x-charts/BarChart';
+import { BarChart } from '../later';
 import { type GarminData, toDate, type Tri, type TriPrediction, type TriSport } from '../data';
 import { dateShort, dec1, duration, hmShort, int, pace, speedOf } from '../format';
 import { R, SPORTS, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, InfoTip, PillTabs, SectionTitle, chartSx, press } from '../ui';
+import { CARD_SX, InfoTip, SectionTitle, press } from '../ui';
+import { PillTabs, chartSx } from '../cards';
 
 const SPORT: Record<TriSport, { label: string; group: string; verb: string }> = {
   swim: { label: 'Natación', group: 'Natación', verb: 'a nadar' }, bike: { label: 'Bici', group: 'Bici', verb: 'a la bici' },

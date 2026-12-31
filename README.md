@@ -203,7 +203,7 @@ región eu-west-1. Diseño completo en `docs/aws.md`.
 - **App instalable (PWA):** `web/public/manifest.webmanifest`, `sw.js` e `icons/`. En el menú (arriba a la derecha):
   "Instalar la app" (Android/Chrome) o instrucciones para el iPhone (Safari → Compartir → Añadir a pantalla de inicio).
 - **Aviso de la mañana:** Web Push cada día a las 7:30 (hora de Madrid, Lambda `garmin-stats-notify`) con la preparación y
-  la sesión del día. Se activa desde el menú con "Avisos de la mañana". En el iPhone, primero hay que instalar la app.
+  la sesión del día. El título es el dato («Preparación 78 · Alta»), nunca «Runch»: el iPhone ya añade «from Runch» y no se puede quitar. Se activa desde el menú con "Avisos de la mañana". En el iPhone, primero hay que instalar la app.
   Claves VAPID en `~/.config/garmin/vapid.json` y en SSM; suscripciones en `state/push.json`.
 - **Gimnasio:** las series que registra el reloj (ejercicio, repeticiones y kg) se leen de los FIT (`extras.parse_sets`) y
   se ven en el detalle de cada sesión. El coach las usa para subir cargas o repeticiones.
@@ -487,8 +487,18 @@ Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes n
   recupera sola al volver.
 - **Mientras carga una página** la espera ocupa la pantalla entera (`minHeight: '100vh'`): si no, el pie aparece a media pantalla y salta.
 - **Ventanas del menú** (cuenta, administración, plan, visita guiada…): van en `extras.tsx`, que se baja después de «Hoy».
-- **Accesibilidad:** una tarjeta que se pulsa entera y lleva botones dentro usa `Cover` (`ui.tsx`), no `press`. El zoom sigue bloqueado a
-  propósito (la app se ampliaba sola): es el único punto que Lighthouse resta por dentro.
+- **Accesibilidad:** una tarjeta que se pulsa entera y lleva botones dentro usa `Cover` (`ui.tsx`), no `press`. Se puede ampliar con dos dedos; el zoom que salta solo
+  (doble toque, escribir en un campo) sigue evitado con `touch-action` y letra de 16 px. Con la pantalla ampliada, tirar hacia abajo no actualiza.
+- **Dos archivos de datos** (`src/garmin_stats/sitefile.py`): `first.js` trae lo justo para la primera pantalla (120 días, 60 actividades o
+  más, el plan sin el detalle de las semanas lejanas) y `data.js`, todo. La app pinta con el primero y pide el segundo por detrás. Con
+  `partial: true` faltan datos: un total «de siempre» sale de `whole` o espera al completo.
+- **Primera pantalla ligera** (`early.tsx`, `later.tsx`): lo que no se ve al abrir va en su archivo con `after(...)` (ventanas, avisos), en
+  `<Below>` (más abajo) o en `<Steps>` (listas largas), y las gráficas se dibujan de una en una al acercarse. Lo que llega de la API se
+  guarda dentro de `startTransition`. `index.html` pide a la vez los datos y el archivo de la página (`pageFiles.ts`).
+- **No leer medidas al montar** (`offsetWidth`, `document.fonts.ready`…): obliga a recolocar la página entera. Se usa `ResizeObserver`.
+- **Letra y compresión:** `web/tools/letra.py` parte la letra en básica y resto; `web/tools/comprimir.mjs` comprime a tope (brotli 11) los
+  archivos de `site/assets` al desplegar.
+- **Medida (31-12-2026):** Lighthouse da 100 en velocidad en las 13 páginas, en móvil. El margen es corto: unos 212 kB y 64 ms de bloqueo.
 
 ## Qué gusta más (31-12-2026)
 

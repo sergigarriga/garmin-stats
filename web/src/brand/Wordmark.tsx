@@ -1,10 +1,10 @@
 import Box from '@mui/material/Box';
 import { useResolvedMode } from '../theme';
-import logo from './runch-logo-terracota.svg?raw';
 
 // Logotipo «runch» (el de Instagram) pintado con el color de marca: --brand en modo claro, crema en oscuro.
 // Se dibuja en línea (no como imagen) para que siga a las variables de index.html.
-const svg = logo.replace(/fill="#[0-9A-Fa-f]{6}"/, 'fill="currentColor"');
+// El dibujo ya viene en la página (el logo de mientras carga, ver vite.config.ts): se copia de ahí en vez de bajarlo dos veces.
+const svg = document.querySelector('.gs-splash')?.innerHTML ?? '';
 
 export function Wordmark({ height = 26 }: { height?: number }) {
   const mode = useResolvedMode();

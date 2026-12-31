@@ -1,7 +1,7 @@
 // Que la web se porte como una app en el móvil.
 //
-// 1. Sin zoom: iOS ignora `user-scalable=no` del viewport, así que el pellizco se corta aquí
-//    (los gestos `gesture*` son solo de Safari; el mapa usa eventos táctiles y sigue haciendo zoom).
+// 1. Zoom: solo si se pide, con dos dedos (quien ve poco lo necesita). El que salta sin querer, al escribir o con un doble toque,
+//    lo evita index.html (campos de 16 px y `touch-action`). Ampliada, la cabecera y el chat se quedan donde están.
 // 2. Teclado: en iOS el teclado no encoge la página, solo la parte visible (visualViewport).
 //    Publicamos su tamaño y posición en variables CSS para que la cabecera y el chat se queden
 //    pegados a lo que ves:
@@ -25,9 +25,6 @@ function isTextField(el: Element | null): boolean {
 export function setupViewport() {
   const root = document.documentElement;
 
-  const stop = (e: Event) => e.preventDefault();
-  for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, stop, { passive: false });
-
   // Alto de referencia sin teclado: el mayor visto con este ancho (cambia al girar el móvil).
   let width = window.innerWidth;
   let full = window.innerHeight;
@@ -35,8 +32,9 @@ export function setupViewport() {
 
   const update = () => {
     if (window.innerWidth !== width) { width = window.innerWidth; full = window.innerHeight; }
-    const h = vv?.height ?? window.innerHeight;
-    const top = vv?.offsetTop ?? 0;
+    const zoomed = (vv?.scale ?? 1) > 1.01;
+    const h = vv ? vv.height * vv.scale : window.innerHeight;  // ampliada se ve menos trozo, pero la pantalla es la misma
+    const top = zoomed ? 0 : vv?.offsetTop ?? 0;
     if (!isTextField(document.activeElement)) full = Math.max(full, window.innerHeight, h);
     // iOS: innerHeight no cambia y baja el visible. Android (resizes-content): baja todo.
     const kb = isTextField(document.activeElement) && full - h > KB_MIN;
@@ -66,7 +64,7 @@ export function setupViewport() {
     // Al cerrar el teclado iOS a veces deja la página desplazada o con huecos: se recoloca.
     setTimeout(() => {
       update();
-      if (!isTextField(document.activeElement) && (vv?.offsetTop ?? 0) > 0) window.scrollTo(window.scrollX, window.scrollY);
+      if (!isTextField(document.activeElement) && (vv?.scale ?? 1) <= 1.01 && (vv?.offsetTop ?? 0) > 0) window.scrollTo(window.scrollX, window.scrollY);
     }, 250);
   });
 }

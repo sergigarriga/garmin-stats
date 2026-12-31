@@ -2,7 +2,9 @@
 
 Lo lanza EventBridge Scheduler cada día. Para cada persona lee su data.js (site/u/<uid>/) y envía una
 notificación a cada suscripción guardada en users/<uid>/state/push.json. Las caducadas (404/410) se borran.
-Con {"uid", "message"} (botón "probar aviso") solo avisa a esa persona.
+Con {"uid"} (al activar los avisos) solo avisa a esa persona, con su aviso de hoy.
+
+El título nunca es «Runch»: el iPhone ya escribe debajo «from Runch» y quedaba «Runch from Runch».
 """
 
 import json
@@ -31,27 +33,28 @@ def _get_json(key, default):
         return default
 
 
-def message(uid: str) -> dict:
+def message(uid: str, name: str = "") -> dict:
+    hello = f"Buenos días, {name.split()[0]}" if name.strip() else "Buenos días"
     try:
         raw = s3.get_object(Bucket=BUCKET, Key=users.site_prefix(uid) + "data.js")["Body"].read().decode()
         data = json.loads(raw[raw.index("=") + 1:].rstrip().rstrip(";"))
     except (s3.exceptions.NoSuchKey, ValueError):
-        return {"title": "Buenos días", "body": "Abre Runch para ver cómo vas hoy.", "url": "/#hoy", "tag": "morning"}
+        return {"title": hello, "body": "Toca para ver cómo vas hoy.", "url": "/#hoy", "tag": "morning"}
     r = data.get("readiness") or {}
     coach = data.get("coach") or {}
     today = (coach.get("today") or {})
     s = today.get("session") or {}
-    title = f"Preparación {r['score']} · {r['label']}" if r.get("date") == date.today().isoformat() and r.get("score") is not None \
-        else "Buenos días"
-    parts = []
-    if s:
-        km = f" · {s['distance_km']:g} km" if s.get("distance_km") else ""
-        parts.append(f"Hoy: {s['title']}{km}")
-    if today.get("tip"):
-        parts.append(today["tip"])
-    elif r.get("date") == date.today().isoformat() and r.get("message"):
-        parts.append(r["message"])
-    return {"title": title, "body": " — ".join(parts) or "Mira cómo vas hoy.", "url": "/#hoy", "tag": "morning"}
+    ready = r.get("date") == date.today().isoformat()
+    km = f" · {s['distance_km']:g} km" if s.get("distance_km") else ""
+    session = f"Hoy: {s['title']}{km}" if s else ""
+    advice = today.get("tip") or (r.get("message") if ready else "") or ""
+    if ready and r.get("score") is not None:
+        title, lines = f"Preparación {r['score']} · {r['label']}", [session, advice]
+    elif session:
+        title, lines = session, [advice]
+    else:
+        title, lines = hello, [advice]
+    return {"title": title, "body": "\n".join(x for x in lines if x) or "Toca para ver cómo vas hoy.", "url": "/#hoy", "tag": "morning"}
 
 
 def handler(event, _ctx):
@@ -63,18 +66,18 @@ def handler(event, _ctx):
     sent = 0
     for u in people:
         try:
-            sent += _notify(u["uid"], event.get("message"), private_key)
+            sent += _notify(u["uid"], u.get("name") or "", private_key)
         except Exception as e:  # noqa: BLE001 - que una persona no deje sin aviso a las demás
             print("notify error", u["uid"], str(e)[:200])
     return {"sent": sent}
 
 
-def _notify(uid: str, msg: dict | None, private_key: str) -> int:
+def _notify(uid: str, name: str, private_key: str) -> int:
     key = users.state_prefix(uid) + "push.json"
     subs = _get_json(key, [])
     if not subs:
         return 0
-    payload = json.dumps(msg or message(uid), ensure_ascii=False)
+    payload = json.dumps(message(uid, name), ensure_ascii=False)
     keep, sent = [], 0
     for sub in subs:
         try:

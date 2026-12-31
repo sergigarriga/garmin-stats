@@ -1,37 +1,23 @@
-import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { PullToRefresh, useManualSync } from './sync';
+import { lazy, startTransition, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useManualSync } from './sync';
 import { startTracking, track } from './track';
-import { DailyBrief } from './brief';
-import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
-import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
-import Alert from '@mui/material/Alert';
-import Divider from '@mui/material/Divider';
-import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
-import FavoriteBorderRounded from '@mui/icons-material/FavoriteBorderRounded';
-import KeyOutlined from '@mui/icons-material/KeyOutlined';
-import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import { OwnerCtx } from './owner';
-import { readBillingReturn, useGoogleReturn, useMe, type Me } from './api';
-import { hold, Replay } from './early';
+import { readBillingReturn, useGoogleReturn, useMe } from './api';
+import { after, hold, once, pieces, Replay, useSettled } from './early';
 import type { DialogKey } from './extras';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import IconButton from '@mui/material/IconButton';
-import ListItemIcon from '@mui/material/ListItemIcon';
-import ListItemText from '@mui/material/ListItemText';
-import Menu from '@mui/material/Menu';
-import MenuItem from '@mui/material/MenuItem';
-import Snackbar from '@mui/material/Snackbar';
 import Stack from '@mui/material/Stack';
-import Tab from '@mui/material/Tab';
-import Tabs from '@mui/material/Tabs';
 import Toolbar from '@mui/material/Toolbar';
-import Tooltip from '@mui/material/Tooltip';
+import { loadCharts, loadHelp, Tip as Tooltip } from './later';
+import type { MenuProps } from './menu';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useColorScheme, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
+import { PAGE_FILES } from './pageFiles';
 import HomeRounded from '@mui/icons-material/HomeRounded';
 import BedtimeRounded from '@mui/icons-material/BedtimeRounded';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
@@ -42,26 +28,15 @@ import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
 import InsightsRounded from '@mui/icons-material/InsightsRounded';
 import EventNoteRounded from '@mui/icons-material/EventNoteRounded';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
-import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
-import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
-import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
-import LogoutRounded from '@mui/icons-material/LogoutRounded';
-import InstallMobileRounded from '@mui/icons-material/InstallMobileRounded';
-import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined';
 import Button from '@mui/material/Button';
 import ErrorBoundary from './ErrorBoundary';
-import { canPromptInstall, enablePushResult, isIos, isStandalone, onInstallChange, promptInstall, syncPushStatus } from './pwa';
-import { IosPushHelpDialog, MorningPushCard } from './morningPush';
+import { syncPushStatus } from './pwa';
 import { emptyGarminData, useGarminData, useNow, type GarminData } from './data';
 import { relative, time } from './format';
-import Today, { TodayDetail, TodayWeek } from './pages/Today';
-import { prefetchFood } from './pages/foodToday';
+import Today from './pages/Today';
 import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
-import { press } from './ui';
 import { GLASS, slide, slot, useDir } from './liquid';
-import { LATEST, WhatsNew } from './whatsnew';
-import { Spotlight } from './spotlight';
 import NewReleasesOutlined from '@mui/icons-material/NewReleasesOutlined';
 import LockRounded from '@mui/icons-material/LockRounded';
 import { BRAND, BRAND_INK, brandTint, sectionInk } from './brand/colors';
@@ -70,19 +45,26 @@ import { R, SEG_CHIP } from './theme';
 // Cada pantalla es un archivo aparte: al abrir la app solo baja «Hoy». El resto se descarga solo, por detrás, en cuanto
 // la primera pantalla está puesta (`warmUp`), así que al cambiar de pestaña ya está ahí y también sin conexión.
 const LOAD = {
-  Sleep: () => import('./pages/Sleep'),
-  Heart: () => import('./pages/Heart'),
-  Activity: () => import('./pages/Activity'),
-  Food: () => import('./pages/Food'),
-  Shopping: () => import('./pages/Shopping'),
-  Training: () => import('./pages/Training'),
-  PlanPage: () => import('./pages/PlanPage'),
-  Paces: () => import('./pages/Paces'),
-  Gym: () => import('./pages/Gym'),
-  Insights: () => import('./pages/Insights'),
-  ActivityDetail: () => import('./pages/ActivityDetail'),
-  Chat: () => import('./Chat'),
+  TodayMore: once(() => import('./pages/TodayMore')),
+  Sleep: once(() => import('./pages/Sleep')),
+  Heart: once(() => import('./pages/Heart')),
+  Activity: once(() => import('./pages/Activity')),
+  Food: once(() => import('./pages/Food')),
+  Shopping: once(() => import('./pages/Shopping')),
+  Training: once(() => import('./pages/Training')),
+  PlanPage: once(() => import('./pages/PlanPage')),
+  Paces: once(() => import('./pages/Paces')),
+  Gym: once(() => import('./pages/Gym')),
+  Insights: once(() => import('./pages/Insights')),
+  ActivityDetail: once(() => import('./pages/ActivityDetail')),
+  Chat: once(() => import('./Chat')),
 };
+/** Baja la página con la que se abre la app, para pintarla a la primera (main.tsx la espera). */
+export const openPage = () => {
+  const k = window.location.hash.slice(1), file = PAGE_FILES[(k.startsWith('act-') ? 'act' : k) as keyof typeof PAGE_FILES];
+  return file ? LOAD[file]().then(() => {}, () => { /* sin red: lo dirá la propia página */ }) : undefined;
+};
+const TodayDetail = lazy(() => LOAD.TodayMore().then((m) => ({ default: m.TodayDetail }))), TodayWeek = lazy(() => LOAD.TodayMore().then((m) => ({ default: m.TodayWeek })));
 const Sleep = lazy(LOAD.Sleep), Heart = lazy(LOAD.Heart), Activity = lazy(LOAD.Activity), Food = lazy(LOAD.Food);
 const Shopping = lazy(LOAD.Shopping), Training = lazy(LOAD.Training), PlanPage = lazy(LOAD.PlanPage), Paces = lazy(LOAD.Paces);
 const Gym = lazy(LOAD.Gym), Insights = lazy(LOAD.Insights), ActivityDetail = lazy(LOAD.ActivityDetail), Chat = lazy(LOAD.Chat);
@@ -91,15 +73,22 @@ const Onboarding = lazy(() => import('./pages/Onboarding'));
 async function warmUp() {
   if ((navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData) return;  // ahorro de datos: solo lo que se abra
   const idle = () => new Promise<void>((ok) => { if ('requestIdleCallback' in window) requestIdleCallback(() => ok(), { timeout: 4000 }); else setTimeout(ok, 300); });
-  for (const load of Object.values(LOAD)) {
+  const get = async (load: () => Promise<unknown>) => {
     await idle();
     await load().catch(() => { /* sin red: se pedirá al entrar */ });
-  }
+  };
+  for (const load of [...Object.values(LOAD), loadCharts]) await get(load);
+  for (const load of pieces) await get(load);  // las partes de abajo y las ventanas de las páginas que acaban de bajar
 }
 
-// El chat y las ventanas de la cuenta también llegan un instante después de la primera pantalla.
-hold('open-chat', 'open-plan');
+// El chat, el menú, los avisos y las ventanas también llegan un instante después de la primera pantalla.
+hold('open-chat', 'open-plan', 'open-brief', 'open-whatsnew');
+const Alert = lazy(() => import('@mui/material/Alert'));
+const DeskTabs = lazy(() => import('./deskTabs'));
+const AccountMenu = lazy(() => import('./menu'));
+const MorningPushCard = lazy(() => import('./morningPush').then((m) => ({ default: m.MorningPushCard })));
 const Extras = lazy(() => import('./extras'));
+const PullToRefresh = after(() => import('./pull').then((m) => m.PullToRefresh));
 const GoogleHealthAlert = lazy(() => import('./googleHealth').then((m) => ({ default: m.GoogleHealthAlert })));
 
 type Page = { key: string; label: string; icon: ReactElement; render: (d: GarminData, go: (k: string) => void) => ReactElement };
@@ -148,33 +137,10 @@ function usePageFromHash() {
   return [page, shown, go] as const;
 }
 
-function ModeMenu({
-  vapid, pushActive, onPushActivated, onInfo, me, onAccount,
-}: {
-  vapid?: string; pushActive: boolean; onPushActivated: () => void;
-  onInfo: (t: string) => void; me: Me | null; onAccount: (d: 'admin' | 'key' | 'delete' | 'google') => void;
-}) {
-  const { mode, setMode } = useColorScheme();
+/** Botón de la cuenta. El menú en sí (menu.tsx) llega con lo demás; si se toca antes, se abre en cuanto baja. */
+function AccountButton({ settled, ...props }: MenuProps & { settled: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [, force] = useState(0);
-  const [iosHelp, setIosHelp] = useState(false);
-  useEffect(() => onInstallChange(() => force((n) => n + 1)) as unknown as () => void, []);
-  const remote = !['localhost', '127.0.0.1', ''].includes(window.location.hostname);
-  const showInstall = remote && !isStandalone() && (canPromptInstall() || isIos());
-  const opts = [
-    { v: 'system', label: 'Auto', icon: <ContrastOutlined sx={{ fontSize: 16 }} /> },
-    { v: 'light', label: 'Claro', icon: <LightModeOutlined sx={{ fontSize: 16 }} /> },
-    { v: 'dark', label: 'Oscuro', icon: <DarkModeOutlined sx={{ fontSize: 16 }} /> },
-  ] as const;
-  const activeMode = opts.find((o) => o.v === mode)?.v ?? 'system';
-  const initial = ((me?.name || me?.email || 'R').trim()[0] || 'R').toUpperCase();
-  const planBadge = me?.plan === 'comp' ? 'Cortesía' : me?.plan === 'founder' && me?.entitled ? 'Fundadores' : me?.entitled ? 'Plus' : 'Gratis';
-  const itemSx = { minHeight: 44, mx: 0.5, px: 1.5, py: 1, borderRadius: R.box, gap: 0.5 } as const;
-  const iconBoxSx = {
-    width: 32, height: 32, borderRadius: R.control, display: 'grid', placeItems: 'center', flexShrink: 0,
-    bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)', color: 'text.secondary',
-  } as const;
-
+  const { me } = props;
   return (
     <>
       <Tooltip title="Cuenta y ajustes">
@@ -185,161 +151,16 @@ function ModeMenu({
             '&:hover': { bgcolor: brandTint(18), borderColor: BRAND } }}>
           <Box sx={{ width: 28, height: 28, borderRadius: '50%', display: 'grid', placeItems: 'center',
             bgcolor: BRAND, color: '#FFFFFF', fontSize: 13, fontWeight: 600, lineHeight: 1 }}>
-            {initial}
+            {((me?.name || me?.email || 'R').trim()[0] || 'R').toUpperCase()}
           </Box>
         </IconButton>
       </Tooltip>
-      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { mt: 1, width: 296, maxWidth: 'calc(100vw - 24px)', borderRadius: R.card, p: 1,
-          border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
-          boxShadow: 'var(--glass-edge), 0 10px 36px rgba(0,0,0,.18)' } } }}>
-        {me && (
-          <Box {...press(() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); })} aria-label="Tu plan y suscripción" data-t="menu-tu-plan"
-            sx={{ mx: 0.5, mt: 0.25, mb: 1, p: 1.5, borderRadius: R.box, cursor: 'pointer',
-              background: `linear-gradient(135deg, ${brandTint(14)} 0%, ${brandTint(5)} 100%)`,
-              border: '1px solid', borderColor: brandTint(20),
-              display: 'flex', alignItems: 'center', gap: 1.5,
-              transition: 'background-color .15s ease, transform .15s ease',
-              '&:hover': { borderColor: brandTint(38) }, '&:active': { transform: 'scale(0.985)' } }}>
-            <Box sx={{ width: 38, height: 38, borderRadius: '50%', display: 'grid', placeItems: 'center',
-              bgcolor: BRAND, color: '#FFFFFF', fontWeight: 600, fontSize: 14, flexShrink: 0 }}>
-              {initial}
-            </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography sx={{ fontWeight: 600, fontSize: 14, lineHeight: 1.2 }} noWrap>{me.name || 'Tu cuenta'}</Typography>
-                <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 11, fontWeight: 600,
-                  bgcolor: me.entitled || me.plan === 'comp' ? BRAND : 'color-mix(in srgb, var(--mui-palette-text-primary) 10%, transparent)',
-                  color: me.entitled || me.plan === 'comp' ? '#FFFFFF' : 'text.secondary', flexShrink: 0 }}>
-                  {planBadge}
-                </Box>
-              </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }} noWrap>{me.email}</Typography>
-            </Box>
-          </Box>
-        )}
-
-        {/* Selector compacto de tema en una sola fila */}
-        <Box sx={{ mx: 0.5, mb: 1, p: 0.5, borderRadius: R.seg, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 0.5,
-          bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)' }}>
-          {opts.map((o) => {
-            const sel = o.v === activeMode;
-            return (
-              <Box key={o.v} component="button" type="button" onClick={() => { haptic('tap'); setMode(o.v); }}
-                sx={{ py: 0.75, px: 1, border: 0, borderRadius: R.control, cursor: 'pointer', font: 'inherit',
-                  fontSize: 12, fontWeight: sel ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5,
-                  color: sel ? BRAND_INK : 'text.secondary', bgcolor: sel ? 'background.paper' : 'transparent',
-                  boxShadow: sel ? '0 1px 3px rgba(0,0,0,.12)' : 'none', transition: 'all .18s ease' }}>
-                {o.icon}{o.label}
-              </Box>
-            );
-          })}
-        </Box>
-
-        <MenuItem data-t="menu-resumen" sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-brief')); }}>
-          <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><AutoAwesomeOutlined fontSize="small" /></Box></ListItemIcon>
-          <ListItemText primary="Resumen del día" secondary="Cómo vas hoy y lo que has hecho"
-            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-        </MenuItem>
-        <MenuItem data-t="novedades" sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-whatsnew')); }}>
-          <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><NewReleasesOutlined fontSize="small" /></Box></ListItemIcon>
-          <ListItemText primary="Novedades" secondary="Últimas mejoras añadidas"
-            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-        </MenuItem>
-        {showInstall && (
-          <MenuItem sx={itemSx} onClick={async () => { setAnchor(null); if (canPromptInstall()) await promptInstall(); else setIosHelp(true); }}>
-            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><InstallMobileRounded fontSize="small" /></Box></ListItemIcon>
-            <ListItemText primary="Instalar la app" secondary="Icono en tu pantalla de inicio"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-          </MenuItem>
-        )}
-        {remote && vapid && (
-          <MenuItem sx={itemSx} onClick={async () => {
-            setAnchor(null);
-            try {
-              const res = await enablePushResult(vapid);
-              if (res.needsIosInstall) { setIosHelp(true); return; }
-              if (res.ok) onPushActivated();
-              onInfo(res.message);
-            } catch {
-              onInfo('No se pudo activar. Inténtalo de nuevo.');
-            }
-          }}>
-            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}>
-              <Box sx={pushActive ? { ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) } : iconBoxSx}>
-                <NotificationsActiveOutlined fontSize="small" />
-              </Box>
-            </ListItemIcon>
-            <ListItemText primary="Avisos de la mañana"
-              secondary={pushActive ? 'Activos (7:30) · pulsa para probar' : 'Resumen y sesión a las 7:30'}
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-            <Box component="span" sx={{
-              px: 1, py: 0.25, borderRadius: R.tag, fontSize: 11, fontWeight: 600, flexShrink: 0,
-              bgcolor: pushActive ? brandTint(14) : 'color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
-              color: pushActive ? BRAND_INK : 'text.secondary',
-            }}>
-              {pushActive ? 'Activo' : '7:30'}
-            </Box>
-          </MenuItem>
-        )}
-
-        <Divider sx={{ my: 1, mx: 1 }} />
-
-        <MenuItem data-t="menu-tu-plan" sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}>
-          <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><WorkspacePremiumOutlined fontSize="small" /></Box></ListItemIcon>
-          <ListItemText primary="Tu plan y suscripción" secondary={me?.plan === 'comp' ? 'Invitación: todo incluido' : me?.entitled ? 'Gestionar Runch Plus' : 'Gratis · ver Runch Plus'}
-            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-        </MenuItem>
-        {me && me.source === 'google' && (
-          <MenuItem sx={itemSx} onClick={() => { setAnchor(null); onAccount('google'); }}>
-            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><FavoriteBorderRounded fontSize="small" /></Box></ListItemIcon>
-            <ListItemText primary="Google Health" secondary="Conexión de tus datos"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-          </MenuItem>
-        )}
-        {me && me.source !== 'google' && (
-          <MenuItem sx={itemSx} onClick={() => { setAnchor(null); onAccount('key'); }}>
-            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><KeyOutlined fontSize="small" /></Box></ListItemIcon>
-            <ListItemText primary="Clave de Garmin" secondary="Conectar o renovar clave"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-          </MenuItem>
-        )}
-        {me?.role === 'owner' && (
-          <MenuItem sx={itemSx} onClick={() => { setAnchor(null); onAccount('admin'); }}>
-            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><GroupAddOutlined fontSize="small" /></Box></ListItemIcon>
-            <ListItemText primary="Administración" secondary="Invitaciones, espera y uso"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-          </MenuItem>
-        )}
-
-        {(remote || me?.role === 'friend') && <Divider sx={{ my: 1, mx: 1 }} />}
-
-        {remote && (
-          <MenuItem component="a" href="/auth/logout" sx={itemSx}>
-            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><LogoutRounded fontSize="small" /></Box></ListItemIcon>
-            <ListItemText primary="Cerrar sesión" slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } } }} />
-          </MenuItem>
-        )}
-        {me?.role === 'friend' && (
-          <MenuItem sx={{ ...itemSx, color: 'error.main' }} onClick={() => { setAnchor(null); onAccount('delete'); }}>
-            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}>
-              <Box sx={{ ...iconBoxSx, color: 'error.main', bgcolor: 'color-mix(in srgb, var(--mui-palette-error-main) 10%, transparent)' }}>
-                <PersonRemoveOutlined fontSize="small" />
-              </Box>
-            </ListItemIcon>
-            <ListItemText primary="Borrar mi cuenta" secondary="Elimina cuenta y datos"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500, color: 'error.main' } }, secondary: { sx: { fontSize: 12 } } }} />
-          </MenuItem>
-        )}
-      </Menu>
-      <IosPushHelpDialog open={iosHelp} onClose={() => setIosHelp(false)} />
+      {(settled || anchor) && <ErrorBoundary silent><Suspense fallback={null}><AccountMenu {...props} anchor={anchor} close={() => setAnchor(null)} /></Suspense></ErrorBoundary>}
     </>
   );
 }
 
-type Section = { key: string; label: string; icon: ReactElement; pages: string[]; owner?: boolean };
+export type Section = { key: string; label: string; icon: ReactElement; pages: string[]; owner?: boolean };
 const SECTIONS: Section[] = [
   { key: 'hoy', label: 'Hoy', icon: <HomeRounded />, pages: ['hoy', 'dia', 'semana'] },
   { key: 'salud', label: 'Salud', icon: <FavoriteRounded />, pages: ['sueno', 'corazon', 'actividad', 'comida', 'compra'] },
@@ -357,6 +178,7 @@ const sectionOf = (page: string) => SECTIONS.find((s) => s.pages.includes(page))
 const SUB_PARENT: Record<string, string> = { compra: 'comida' };
 /** Páginas solo para la dueña: las invitadas no las ven (ni la pestaña ni por enlace). */
 const OWNER_ONLY = new Set(['analisis']);
+/** Páginas que necesitan todo el historial (index.html pide para ellas data.js desde el principio). */
 
 /** Selector de subpágina tipo "segmented control" con pastilla deslizante suave. */
 function SubTabs({ section, page, go, owner }: { section: Section; page: string; go: (k: string) => void; owner: boolean }) {
@@ -489,21 +311,20 @@ const GLASS_BLUR = [[1.5, 0, 7], [4, 3, 13], [9, 7, 20], [18, 13, 30]] as const;
 function HeaderGlass() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    let raf = 0, last = -1;
+    let raf = 0, last = 0;  // al abrir se empieza arriba: preguntar por el scroll obligaría a recolocar la página
     const read = () => {
       raf = 0;
       const out = Math.min(Math.max(window.scrollY, 0), HEADER_FADE);
       if (out !== last && ref.current) { last = out; ref.current.style.transform = `translateY(${out - HEADER_FADE}px)`; }
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(read); };
-    read();
     window.addEventListener('scroll', on, { passive: true });
     window.addEventListener('pageshow', on);
     return () => { window.removeEventListener('scroll', on); window.removeEventListener('pageshow', on); if (raf) cancelAnimationFrame(raf); };
   }, []);
   const layer = { position: 'absolute', inset: 0 } as const;
   return (
-    <Box ref={ref} aria-hidden data-header-glass sx={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: -HEADER_FADE, pointerEvents: 'none' }}>
+    <Box ref={ref} aria-hidden data-header-glass style={{ transform: `translateY(${-HEADER_FADE}px)` }} sx={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: -HEADER_FADE, pointerEvents: 'none' }}>
       {GLASS_BLUR.map(([blur, from, full]) => {
         const filter = `blur(${blur}px)`; // sin `saturate`: teñía de rosa el fondo beige
         const mask = `linear-gradient(to top, transparent ${from}px, #000 ${full}px)`;
@@ -525,7 +346,7 @@ export default function App() {
   const [page, shown, go] = usePageFromHash();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('md'));
-  const [last, setLast] = useState<Record<string, string>>({});
+  const [last, setLast] = useState<Record<string, string>>(() => { const k = window.location.hash.slice(1), s = SECTIONS.find((x) => x.pages.includes(k)); return s ? { [s.key]: k } : { hoy: 'hoy' }; });
   // Contador de «este entreno se ha vuelto a bajar de Garmin»: su página lo usa para releer el detalle.
   const [actReload, setActReload] = useState(0);
   const onSynced = useCallback((msg: string, activity?: number) => { clearFresh(); setInfo(msg); haptic('success'); if (activity) setActReload((n) => n + 1); }, [clearFresh]);
@@ -559,7 +380,7 @@ export default function App() {
     if (!remote || !vapid) return;
     let alive = true;
     syncPushStatus(vapid, me?.pushEnabled === false).then((ok) => {
-      if (alive) setPushState(ok ? 'active' : 'inactive');
+      if (alive) startTransition(() => setPushState(ok ? 'active' : 'inactive'));
     });
     return () => { alive = false; };
   }, [remote, vapid, me?.pushEnabled]);
@@ -572,13 +393,21 @@ export default function App() {
     if (r === 'ok') { setInfo('Pago recibido. Ya tienes Runch Plus: gracias por apoyar Runch.'); [1500, 5000, 12000].forEach((ms) => setTimeout(refreshMe, ms)); }
     else if (r === 'cancel') setInfo('No se ha hecho ningún cargo. Puedes pasarte a Plus cuando quieras desde el menú → Tu plan.');
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
-  // Comida se pide ya al abrir la app (si la tiene activada): al entrar en su página sale pintada al instante.
-  useEffect(() => { if (hasData || (signedIn && skipOnboarding)) prefetchFood(); }, [hasData, signedIn, skipOnboarding]);
   // Ya hay datos en el servidor pero esta página se cargó antes: traerlos
   useEffect(() => { if (me?.hasData && !data) check(); }, [me?.hasData, data, check]);
   const { syncing, sync } = useManualSync(viewData, check, onSynced);
   // Con la primera pantalla puesta, se van trayendo las demás.
   const started = !!viewData;
+  const settled = useSettled(started);
+  useEffect(() => { if (settled) loadHelp(); }, [settled]);
+  // Comida se pide al abrir la app (si la tiene activada): al entrar en su página sale pintada al instante.
+  useEffect(() => { if (settled) import('./pages/foodToday').then((m) => m.prefetchFood()).catch(() => { /* sin red */ }); }, [settled]);
+  // Desde el primer cambio de página, las tarjetas entran con fundido (index.html)
+  const firstPage = useRef(shown);
+  useEffect(() => { if (shown !== firstPage.current) document.documentElement.dataset.settled = '1'; }, [shown]);
+  // Al abrir solo han bajado los últimos meses: ahora, el resto del historial.
+  const partial = !!data?.partial;
+  useEffect(() => { if (settled && partial) check(); }, [settled, partial, check]);
   useEffect(() => { if (!started) return; const t = window.setTimeout(warmUp, 2500); return () => window.clearTimeout(t); }, [started]);
   // Tras guardar algo (marca, test, cómo estás…) la API ya ha reescrito data.js: se vuelve a leer
   useEffect(() => { const on = () => { check(); }; window.addEventListener('gs-refresh', on); return () => window.removeEventListener('gs-refresh', on); }, [check]);
@@ -591,8 +420,13 @@ export default function App() {
   // Lo que se ve en pantalla: va un instante por detrás de la barra (ver usePageFromHash)
   const shownAct = actOf(shown), shownKey = keyOf(shown), shownSection = sectionOf(shownKey);
   const googleSource = me?.source === 'google';
+  // El detalle de un entreno lo compara con todos los anteriores: no se pinta con solo los últimos meses (saldrían números que
+  // cambian solos). Las demás páginas esperan solo en la parte que mira todo el historial (`Below ready`).
+  const waiting = partial && shownAct != null;
+  useEffect(() => { if (waiting) check(); }, [waiting, check]);
   const content = useMemo(() => {
     if (!viewData) return null;
+    if (waiting) return <Box sx={{ minHeight: '100vh' }} />;
     if (shownAct == null) return <ErrorBoundary key={shownKey}><Box className="gs-page-enter">{(PAGES.find((p) => p.key === shownKey) ?? PAGES[0]).render(viewData, go)}</Box></ErrorBoundary>;
     return (
       <ErrorBoundary key={shownAct}><Box className="gs-page-enter"><ActivityDetail data={viewData} id={shownAct} reload={actReload} refreshing={syncing}
@@ -600,7 +434,7 @@ export default function App() {
         back={() => (window.history.length > 1 ? window.history.back() : go('entreno'))} /></Box></ErrorBoundary>
     );
     // `now` cambia cada minuto: así los «hace 5 min» de las pantallas siguen al día
-  }, [viewData, shownAct, shownKey, go, actReload, syncing, googleSource, sync, now]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viewData, waiting, shownAct, shownKey, go, actReload, syncing, googleSource, sync, now]);  // eslint-disable-line react-hooks/exhaustive-deps
   const sections = SECTIONS.filter((x) => !x.owner || isOwner);
   // El logo lleva al inicio: Hoy → Resumen, arriba del todo.
   const goHome = () => {
@@ -608,7 +442,7 @@ export default function App() {
     if (pageKey === 'hoy') window.scrollTo({ top: 0, behavior: 'smooth' });
     else go('hoy');
   };
-  useEffect(() => { if (actId == null) setLast((l) => ({ ...l, [section.key]: pageKey })); }, [pageKey, section.key, actId]);
+  useEffect(() => { if (actId == null) setLast((l) => (l[section.key] === pageKey ? l : { ...l, [section.key]: pageKey })); }, [pageKey, section.key, actId]);
 
   if (!viewData) {
     if (me && !me.hasData) return <Suspense fallback={null}><Onboarding me={me} refresh={refreshMe} onData={() => { check(); }} onSkip={enterWithoutData} /></Suspense>;
@@ -661,10 +495,9 @@ export default function App() {
                 </Box>
             )}
             {!mobile && (
-              <Tabs value={section.key} onChange={(_, v) => { const sec = SECTIONS.find((x) => x.key === v)!; go(last[sec.key] ?? sec.pages[0]); }}
-                sx={{ flex: 1, minWidth: 0, ml: 3, '& .MuiTabs-indicator': { height: 36, bottom: 6, borderRadius: R.control, bgcolor: brandTint(15, sectionInk(section.key)), transition: 'left 420ms cubic-bezier(.3, 1.2, .5, 1), width 320ms cubic-bezier(.22, 1, .36, 1)' }, '& .MuiTab-root': { zIndex: 1 } }}>
-                {sections.map((sec) => <Tab key={sec.key} value={sec.key} label={sec.label} icon={sec.owner ? <LockRounded sx={{ fontSize: 14, color: BRAND_INK }} /> : undefined} iconPosition="end" sx={{ minHeight: 48 }} />)}
-              </Tabs>
+              <Suspense fallback={<Box sx={{ flex: 1 }} />}>
+                <DeskTabs value={section.key} sections={sections} onChange={(sec) => go(last[sec.key] ?? sec.pages[0])} />
+              </Suspense>
             )}
             {!mobile && (
               <Tooltip title={syncing ? `Conectando con ${srcName}…` : hasData ? `Datos de las ${time(generated)}. Se actualizan solos cada dos horas, de 7 a 23 h; pulsa para traerlos ahora.` : 'Aún no hay datos sincronizados.'}>
@@ -677,14 +510,14 @@ export default function App() {
                 </Stack>
               </Tooltip>
             )}
-            {Date.now() - new Date(`${LATEST.date}T00:00:00`).getTime() < 30 * 864e5 && (
+            {Date.now() - new Date(`${__NEWS_DATE__}T00:00:00`).getTime() < 30 * 864e5 && (
               <Tooltip title="Novedades">
                 <IconButton data-new="news-button" data-t="novedades" aria-label="Novedades" onClick={() => window.dispatchEvent(new Event('open-whatsnew'))} sx={{ color: 'primary.main', p: { xs: 1, sm: 1 } }}>
                   <NewReleasesOutlined />
                 </IconButton>
               </Tooltip>
             )}
-            <ModeMenu vapid={vapid} pushActive={pushState === 'active'} onPushActivated={onPushActivated}
+            <AccountButton settled={settled} vapid={vapid} pushActive={pushState === 'active'} onPushActivated={onPushActivated}
               onInfo={setInfo} me={me} onAccount={setDialog} />
           </Toolbar>
         </Container>
@@ -693,13 +526,14 @@ export default function App() {
       <Box aria-hidden sx={{ pt: { xs: 'calc(env(safe-area-inset-top) + 10px)', sm: 'env(safe-area-inset-top)' } }}><Toolbar sx={{ minHeight: { xs: 56, sm: 68 } }} /></Box>
 
       <Container component="main" maxWidth="lg" sx={{ pt: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}>
+        <Suspense fallback={null}>
         {me?.status === 'key_invalid' && (
           <Alert severity="warning" sx={{ mb: 2 }}
             action={<Button color="inherit" size="small" onClick={() => setDialog('key')}>Poner clave nueva</Button>}>
             Garmin ya no acepta tu clave (puede haber caducado): tus datos no se actualizan.
           </Alert>
         )}
-        {me && (me.source === 'google' || me.status.startsWith('google')) && <Suspense fallback={null}><GoogleHealthAlert me={me} onSynced={setInfo} /></Suspense>}
+        {me && (me.source === 'google' || me.status.startsWith('google')) && <GoogleHealthAlert me={me} onSynced={setInfo} />}
         {!hasData && me && (
           <Alert severity="info" sx={{ mb: 2 }}
             action={<Button color="inherit" size="small" onClick={openOnboarding}>{me.status === 'active' ? 'Ver estado' : 'Conectar datos'}</Button>}>
@@ -720,9 +554,10 @@ export default function App() {
             Has usado el tope de IA de este mes{isOwner ? ` (${me.budgetUsd} $)` : ''}. Los textos del coach y el chat vuelven el día 1; tus datos se siguen actualizando.
           </Alert>
         )}
+        </Suspense>
         {shownAct == null && <SubTabs section={shownSection} page={section === shownSection ? pageKey : shownKey} go={go} owner={isOwner} />}
         {shownAct == null && shownKey === 'hoy' && remote && vapid && me && pushState === 'inactive' && (mobile || !me.pushEnabled) && (
-          <MorningPushCard vapid={vapid} onActivated={onPushActivated} onInfo={setInfo} />
+          <Suspense fallback={null}><MorningPushCard vapid={vapid} onActivated={onPushActivated} onInfo={setInfo} /></Suspense>
         )}
         {/* Fuera de la clave de cada página: al cambiar de pestaña se sigue viendo la anterior hasta que la nueva está lista. */}
         <Suspense fallback={<Box sx={{ minHeight: '100vh' }} />}>{content}</Suspense>
@@ -734,19 +569,9 @@ export default function App() {
       {mobile && <GlassNav current={section} go={go} last={last} sections={sections} />}
       {mobile && <PullToRefresh onRefresh={() => { sync(); }} busy={syncing} />}
 
-      <ErrorBoundary silent><Suspense fallback={null}><Chat showFab={!mobile} showCost={isOwner} /><Replay name="open-chat" /></Suspense></ErrorBoundary>
-      <WhatsNew me={me} go={go} ready={!!me} />
-      <ErrorBoundary silent><Suspense fallback={null}><Extras dialog={dialog} close={() => setDialog(null)} me={me} refreshMe={refreshMe} onInfo={setInfo} /></Suspense></ErrorBoundary>
-      <DailyBrief name={me?.name} ready={hasData && me?.status === 'active'} hasData={hasData} entitled={me?.entitled ?? true} data={viewData} go={go} />
-      <Spotlight />
-      {/* Avisos abajo, por encima de la barra de navegación del móvil: arriba quedaban tapados por la cabecera y la hora. */}
-      <Snackbar open={!!info} autoHideDuration={9000} onClose={() => setInfo(null)} message={info}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ ...(mobile ? { bottom: 'calc(max(10px, env(safe-area-inset-bottom) - 12px) + 76px) !important' } : {}),
-          '& .MuiSnackbarContent-root': { maxWidth: 520, fontSize: 14, lineHeight: 1.4, borderRadius: R.box } }} />
-      <Snackbar open={fresh} autoHideDuration={4000} onClose={clearFresh} message="Datos actualizados"
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={mobile ? { bottom: 'calc(max(10px, env(safe-area-inset-bottom) - 12px) + 76px) !important' } : undefined} />
+      {settled && <ErrorBoundary silent><Suspense fallback={null}><Chat showFab={!mobile} showCost={isOwner} /><Replay name="open-chat" /></Suspense></ErrorBoundary>}
+      {settled && <ErrorBoundary silent><Suspense fallback={null}><Extras dialog={dialog} close={() => setDialog(null)} me={me} refreshMe={refreshMe} go={go}
+        data={viewData} hasData={hasData} mobile={mobile} info={info} onInfo={setInfo} fresh={fresh} clearFresh={clearFresh} /></Suspense></ErrorBoundary>}
     </Box>
     </OwnerCtx.Provider>
   );

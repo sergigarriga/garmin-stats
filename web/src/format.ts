@@ -1,6 +1,17 @@
 const nf0 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0, useGrouping: true });
 const nf1 = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
+const made = new Map<string, Intl.DateTimeFormat>();
+/** Fecha en castellano. Cada formato se crea una vez y se reutiliza: crearlo cuesta mil veces más que usarlo, y `toLocaleDateString`
+ *  lo crea en cada llamada (en Plan eran 150 ms en un móvil lento). */
+export function dateFmt(d: Date, o: Intl.DateTimeFormatOptions): string {
+  if (Number.isNaN(d.getTime())) return '–';  // con una fecha rota, `format` lanzaría un error y se caería la página
+  const k = JSON.stringify(o);
+  let f = made.get(k);
+  if (!f) made.set(k, f = new Intl.DateTimeFormat('es-ES', o));
+  return f.format(d);
+}
+
 export const int = (v?: number | null) => (v == null ? '–' : nf0.format(Math.round(v)));
 export const dec1 = (v?: number | null) => (v == null ? '–' : nf1.format(v));
 
@@ -68,15 +79,11 @@ export function duration(sec?: number | null) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
 }
 
-const dfShort = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
-const dfLong = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
-const dfMonth = new Intl.DateTimeFormat('es-ES', { month: 'short', year: '2-digit' });
-const dfTime = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' });
 
-export const dateShort = (d: Date) => dfShort.format(d).replace('.', '');
-export const dateLong = (d: Date) => dfLong.format(d);
-export const monthShort = (d: Date) => dfMonth.format(d).replace('.', '');
-export const time = (d: Date) => dfTime.format(d);
+export const dateShort = (d: Date) => dateFmt(d, { day: 'numeric', month: 'short' }).replace('.', '');
+export const dateLong = (d: Date) => dateFmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
+export const monthShort = (d: Date) => dateFmt(d, { month: 'short', year: '2-digit' }).replace('.', '');
+export const time = (d: Date) => dateFmt(d, { hour: '2-digit', minute: '2-digit' });
 
 export function relative(from: Date, now: Date) {
   const s = Math.max(0, Math.round((now.getTime() - from.getTime()) / 1000));

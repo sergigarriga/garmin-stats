@@ -1,5 +1,5 @@
 // Llamadas a la API de la web, quién soy y lo que trae la dirección al volver de Google o de un pago.
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 
 export interface SyncState {
   status?: 'running' | 'done' | 'error' | 'key_invalid' | 'google_reauth' | 'google_not_linked' | 'cancelled'; at?: number; finished?: number;
@@ -35,7 +35,9 @@ export interface Me {
 export async function request(path: string, init?: RequestInit): Promise<Response> {
   // Sin red, el navegador lanza «Failed to fetch» (en inglés y sin explicar nada): se cambia por algo que se entienda.
   const go = () => fetch(path, init).catch((e: Error) => { throw e.name === 'AbortError' ? e : new Error('Sin conexión. Comprueba la red y vuelve a intentarlo.'); });
-  let r = await go();
+  const early = init?.body ? undefined : window.__API__;  // la pidió index.html, antes de que la app arrancara
+  if (early?.path === path) window.__API__ = undefined;
+  let r = (early?.path === path && await early.answer) || await go();
   for (const ms of [500, 1200, 2500]) {
     if (r.status !== 429 || (await r.clone().json().catch(() => ({})) as { error?: string }).error) break;
     await new Promise((ok) => { setTimeout(ok, ms + Math.random() * 300); });
@@ -63,7 +65,7 @@ export function useMe(pollMs = 0) {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const refresh = useCallback(async () => {
-    try { const m = await call<Me>('./api/me'); setMe(m); setError(null); return m; } catch (e) { setError((e as Error).message); return null; }
+    try { const m = await call<Me>('./api/me'); startTransition(() => { setMe(m); setError(null); }); return m; } catch (e) { setError((e as Error).message); return null; }
   }, []);
   useEffect(() => {
     refresh();

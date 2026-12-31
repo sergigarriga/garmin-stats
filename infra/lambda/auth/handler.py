@@ -177,14 +177,18 @@ footer a{color:inherit;display:inline-block;padding:4px 2px}
 """
 
 
-def landing(message: str = "", button_href: str = "/auth/login?go=1", button_text: str = "Continuar con Google", status=200):
-    """La puerta de entrada (y sus mensajes). No se indexa: la portada pública es `web/public/landing.html`, en «/»."""
+def landing(message: str = "", button_href: str = "/auth/login?go=1", button_text: str = "Continuar con Google", status=200, base: str = ""):
+    """La puerta de entrada (y sus mensajes). Con `base` es la página normal y se puede indexar; con un mensaje, no.
+    La portada pública es `web/public/landing.html`, en «/»."""
     msg = f'<p class="msg" role="status">{message}</p>' if message else ""
-    desc = "Entra en Runch con tu cuenta de Google."
+    desc = "Entra en Runch con tu cuenta de Google y mira tu sueño, tu pulso y tus entrenos de Garmin o Google Health en un solo sitio."
+    index = base and not message
+    robots = "index,follow" if index else "noindex,follow"
+    canonical = f'\n<link rel="canonical" href="{html.escape(base, quote=True)}/auth/login">' if index else ""
     page_html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex,follow"><title>Entrar · Runch</title>
-<meta name="description" content="{desc}">
+<meta name="robots" content="{robots}"><title>Entrar · Runch</title>
+<meta name="description" content="{desc}">{canonical}
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Runch">
@@ -428,7 +432,7 @@ def _handle(event):
             return landing("Has cerrado la sesión.")
         if "go" not in qs:
             nxt = qs.get("next", "/")
-            return landing(button_href="/auth/login?go=1&next=" + urllib.parse.quote(nxt, safe=""))
+            return landing(button_href="/auth/login?go=1&next=" + urllib.parse.quote(nxt, safe=""), base=base)
         verifier = _b64(secrets.token_bytes(32))
         state = _b64(secrets.token_bytes(16))
         nxt = qs.get("next", "/")

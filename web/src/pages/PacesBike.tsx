@@ -11,7 +11,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import Typography from '@mui/material/Typography';
-import { BarChart } from '@mui/x-charts/BarChart';
+import { BarChart } from '../later';
 import DirectionsBikeRounded from '@mui/icons-material/DirectionsBikeRounded';
 import { call } from '../api';
 import { isoLocal, refreshData, toDate, type Bike, type GarminData } from '../data';
@@ -19,7 +19,8 @@ import { dateShort, dec1, int, monthShort } from '../format';
 import { POWER_ZONES, SPORTS, useResolvedMode } from '../theme';
 import { Seg } from '../liquid';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, IconBubble, InfoTip, chartSx, press } from '../ui';
+import { CARD_SX, IconBubble, InfoTip, press } from '../ui';
+import { chartSx } from '../cards';
 import { DIALOG, ZoneRow, online } from './pacesParts';
 
 /** Test de 20 minutos (FTP = 95 % de los vatios medios) o el FTP directo si ya lo sabes. */

@@ -79,7 +79,7 @@ export function useResolvedMode(): 'light' | 'dark' {
 }
 
 /** Texto de un color sobre ese mismo color aclarado (etiquetas): en claro se oscurece un poco para que se lea bien. */
-export const inkOf = (color: string, mode: 'light' | 'dark') => (mode === 'light' ? `color-mix(in srgb, ${color} 68%, #1F1F1F)` : color);
+export const inkOf = (color: string, mode: 'light' | 'dark') => (mode === 'light' ? `color-mix(in srgb, ${color} 64%, #1F1F1F)` : color);
 
 /** Texto encima de un color liso: negro o blanco, el que más contraste tenga. */
 export function textOn(hex: string): string {
@@ -97,7 +97,8 @@ const font = '"Google Sans Flex Variable", "Google Sans", Roboto, system-ui, -ap
 const CHART_MARGIN = { top: 12, right: 8, bottom: 0, left: 0 };
 const LEGEND = { legend: { position: { horizontal: 'start' as const } } };
 
-export const theme = createTheme({
+/** Montar los colores de los dos temas lleva su rato: se llama al pintar, no al cargar el archivo, para repartir el trabajo del arranque. */
+export const makeTheme = () => createTheme({
   cssVariables: { colorSchemeSelector: 'data-mui-color-scheme' },
   colorSchemes: {
     light: {
@@ -110,6 +111,7 @@ export const theme = createTheme({
         success: { main: '#146C2E' },
         warning: { main: '#B06000' },
         error: { main: '#B3261E' },
+        info: { main: '#0B57A4' },  // el de MUI no llega al contraste mínimo con texto blanco
       },
     },
     dark: {

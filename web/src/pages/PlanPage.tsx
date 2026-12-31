@@ -1,92 +1,60 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
 import { useIsOwner } from '../owner';
-import { haptic } from '../haptics';
-import Accordion from '@mui/material/Accordion';
-import Collapse from '@mui/material/Collapse';
-import ButtonBase from '@mui/material/ButtonBase';
-import AccordionDetails from '@mui/material/AccordionDetails';
-import AccordionSummary from '@mui/material/AccordionSummary';
-import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
-import LinearProgress from '@mui/material/LinearProgress';
-import MenuItem from '@mui/material/MenuItem';
-import Rating from '@mui/material/Rating';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import Tooltip from '@mui/material/Tooltip';
+import { Tip as Tooltip } from '../later';
+import { after } from '../early';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { BarChart } from '@mui/x-charts/BarChart';
-import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import RemoveCircleOutlineRounded from '@mui/icons-material/RemoveCircleOutlineRounded';
 import CancelRounded from '@mui/icons-material/CancelRounded';
 import RadioButtonUncheckedRounded from '@mui/icons-material/RadioButtonUncheckedRounded';
 import HotelRounded from '@mui/icons-material/HotelRounded';
-import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
-import PsychologyRounded from '@mui/icons-material/PsychologyRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
-import FlagRounded from '@mui/icons-material/FlagRounded';
 import WatchRounded from '@mui/icons-material/WatchRounded';
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import { Rich } from '../rich';
-import SpeedRounded from '@mui/icons-material/SpeedRounded';
-import TimerOutlined from '@mui/icons-material/TimerOutlined';
-import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined';
-import ScienceOutlined from '@mui/icons-material/ScienceOutlined';
-import BedtimeOutlined from '@mui/icons-material/BedtimeOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
-import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
-import MonitorWeightOutlined from '@mui/icons-material/MonitorWeightOutlined';
-import TuneRounded2 from '@mui/icons-material/TuneRounded';
 
-const TOPIC: Record<string, { icon: ReactNode; color: { light: string; dark: string } }> = {
-  nivel: { icon: <SpeedRounded />, color: { light: '#1A73E8', dark: '#8AB4F8' } },
-  ritmos: { icon: <TimerOutlined />, color: { light: '#E8710A', dark: '#FCAD70' } },
-  marcas: { icon: <EmojiEventsOutlined />, color: { light: '#C26401', dark: '#FDD663' } },
-  objetivo: { icon: <FlagRounded />, color: { light: '#D93025', dark: '#F28B82' } },
-  test: { icon: <ScienceOutlined />, color: { light: '#9334E6', dark: '#D7AEFB' } },
-  salud: { icon: <BedtimeOutlined />, color: { light: '#5B5BD6', dark: '#AFADFF' } },
-  estructura: { icon: <CalendarMonthOutlined />, color: { light: '#00838F', dark: '#78D9EC' } },
-  gimnasio: { icon: <FitnessCenterRounded />, color: { light: '#9334E6', dark: '#D7AEFB' } },
-  peso: { icon: <MonitorWeightOutlined />, color: { light: '#188038', dark: '#81C995' } },
-  preferencias: { icon: <TuneRounded2 />, color: { light: '#80868B', dark: '#BDC1C6' } },
-};
-import { isoLocal, planRefs, toDate, type CoachView, type GarminData, type Refs, type Plan, type PlanSession, type WeatherDay } from '../data';
-import { TimeEditor, TimeTag, WeatherBadge, WeatherCard } from './PlanTime';
+import { isoLocal, planRefs, toDate, type CoachView, type GarminData, type PlanSession, type WeatherDay } from '../data';
+import { TimeTag, WeatherBadge } from './planTags';
+import type { Ask } from './PlanDialogs';
 import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
 import AirRounded from '@mui/icons-material/AirRounded';
 import ThermostatRounded from '@mui/icons-material/ThermostatRounded';
 import ThunderstormRounded from '@mui/icons-material/ThunderstormRounded';
 import UmbrellaRounded from '@mui/icons-material/UmbrellaRounded';
 import AcUnitRounded from '@mui/icons-material/AcUnitRounded';
-import { call, request } from '../api';
-import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
+import { request } from '../api';
 import EventRepeatRounded from '@mui/icons-material/EventRepeatRounded';
-import { dateLong, dateShort, dec1, distText, duration, speedText } from '../format';
-import { inkOf, R, useCat, useResolvedMode } from '../theme';
+import { dateFmt, dateLong, dec1, distText, duration, speedText } from '../format';
+import { inkOf, R, useResolvedMode } from '../theme';
 import { Seg } from '../liquid';
-import { ABOVE_COVER, Cover, CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx, press, Useful } from '../ui';
-import { bandAxis, yClean } from '../charts';
-import { SESSION_TYPE, SessionDialog, WorkoutView } from '../sessionDetail';
+import { CARD_SX, PageHeader, press } from '../ui';
+import { ABOVE_COVER, Cover, Useful } from '../useful';
+import { SESSION_TYPE, WorkoutView } from '../sessionDetail';
 import { BRAND_INK } from '../brand/colors';
 
-const online = window.location.protocol.startsWith('http');
-const TYPE = SESSION_TYPE;
-const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
-const GOALS = ['5 km', '10 km', 'Media maratón', 'Maratón'];
-/** Mismos nombres que en el servidor (triathlon.GOAL_KEY). La distancia: natación / bici / carrera. */
-const TRI_GOALS: { name: string; label: string; what: string; time: string }[] = [
+// Ventanas, formularios y lo que queda por debajo de la semana: llegan con la página ya a la vista.
+const Alert = after(() => import('@mui/material/Alert').then((m) => m.default));
+const PlanBelow = after(() => import('./PlanBelow').then((m) => m.default), 1600);
+const CreateForm = after(() => import('./PlanCreate').then((m) => m.CreateForm), 700);
+const CalendarDialog = after(() => import('./PlanDialogs').then((m) => m.CalendarDialog));
+const WatchDialog = after(() => import('./PlanDialogs').then((m) => m.WatchDialog));
+const ConfirmDialog = after(() => import('./PlanDialogs').then((m) => m.ConfirmDialog));
+const SessionDialog = after(() => import('../sessionDialog').then((m) => m.SessionDialog));
+const FeedbackStars = after(() => import('./FeedbackStars').then((m) => m.FeedbackStars), 24);
+
+export const online = window.location.protocol.startsWith('http');
+export const TYPE = SESSION_TYPE;
+export const TRI_GOALS: { name: string; label: string; what: string; time: string }[] = [
   { name: 'Triatlón sprint', label: 'Sprint', what: '750 m · 20 km · 5 km', time: '1:20:00' },
   { name: 'Triatlón olímpico', label: 'Olímpico', what: '1.500 m · 40 km · 10 km', time: '2:45:00' },
   { name: 'Media distancia (70.3)', label: 'Media (70.3)', what: '1.900 m · 90 km · 21,1 km', time: '5:45:00' },
@@ -94,10 +62,10 @@ const TRI_GOALS: { name: string; label: string; what: string; time: string }[] =
 ];
 const isTriGoal = (g?: string | null) => TRI_GOALS.some((t) => t.name === g);
 /** Lo que toca y lo hecho en la semana: en un plan de carrera se cuenta en km; en uno de triatlón, en horas. */
-const weekLoad = (w: { plannedKm: number; actualKm: number; plannedMin?: number; actualMin?: number }, tri: boolean) =>
+export const weekLoad = (w: { plannedKm: number; actualKm: number; plannedMin?: number; actualMin?: number }, tri: boolean) =>
   tri ? { plan: (w.plannedMin ?? 0) / 60, done: (w.actualMin ?? 0) / 60, u: 'h' } : { plan: w.plannedKm, done: w.actualKm, u: 'km' };
 
-async function api(path: string, body?: unknown): Promise<CoachView> {
+export async function api(path: string, body?: unknown): Promise<CoachView> {
   const r = await request(path, body === undefined ? undefined : {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Garmin-Stats': '1' }, body: JSON.stringify(body),
   });
@@ -109,7 +77,7 @@ async function api(path: string, body?: unknown): Promise<CoachView> {
 }
 
 /** En AWS el plan se genera en segundo plano: consulta hasta que termine (máx. ~8 min). */
-async function settle(v: CoachView): Promise<CoachView> {
+export async function settle(v: CoachView): Promise<CoachView> {
   let cur = v;
   for (let i = 0; i < 100 && cur.job?.status === 'running'; i++) {
     await new Promise((r) => setTimeout(r, 5000));
@@ -120,7 +88,7 @@ async function settle(v: CoachView): Promise<CoachView> {
   return cur;
 }
 
-function StatusIcon({ s }: { s: PlanSession['status'] }) {
+export function StatusIcon({ s }: { s: PlanSession['status'] }) {
   const sx = { fontSize: 20 };
   if (s === 'done') return <CheckCircleRounded sx={{ ...sx, color: 'success.main' }} />;
   if (s === 'partial') return <RemoveCircleOutlineRounded sx={{ ...sx, color: 'warning.main' }} />;
@@ -131,7 +99,7 @@ function StatusIcon({ s }: { s: PlanSession['status'] }) {
 }
 
 const actualText = (s: PlanSession) => distText(s.actual?.group ?? '', s.actual?.km) ?? `${s.actual?.min ?? 0} min`;
-function plannedText(s: PlanSession) {
+export function plannedText(s: PlanSession) {
   return [distText(s.type === 'swim' ? 'Natación' : '', s.distance_km), s.duration_min ? `${s.duration_min} min` : null].filter(Boolean).join(' · ');
 }
 
@@ -149,7 +117,7 @@ function NoteIcon({ text }: { text: string }) {
 }
 
 /** Nota del coach por el tiempo previsto ("31 °C por la tarde: sal antes de las 9 · 07:00-09:00"). */
-function WeatherNote({ s, sx }: { s: PlanSession; sx?: object }) {
+export function WeatherNote({ s, sx }: { s: PlanSession; sx?: object }) {
   if (!s.weather_note && !s.best_time) return null;
   return (
     <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', gap: 0.5, alignItems: 'flex-start', lineHeight: 1.35, ...sx }}>
@@ -173,195 +141,8 @@ export function complianceText(s: PlanSession): string | null {
   return bits.join(' · ') || null;
 }
 
-/** Ventana "Calendario": enlace privado para ver el plan en Google Calendar, el iPhone u Outlook. */
-function CalendarDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [path, setPath] = useState<string | null | undefined>(undefined);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!open || !online) return;
-    setErr(null); setCopied(false);
-    call<{ path: string | null }>('./api/calendar').then((r) => setPath(r.path)).catch((e) => setErr(e.message));
-  }, [open]);
-  const act = async (action: string) => {
-    setBusy(true); setErr(null); setCopied(false);
-    try { setPath((await call<{ path: string | null }>('./api/calendar', { action })).path); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
-  };
-  const url = path ? `${window.location.origin}${path}` : null;
-  const webcal = url?.replace(/^https?:/, 'webcal:');
-  return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
-      <DialogTitle sx={{ pb: 1 }}>Tu plan en el calendario</DialogTitle>
-      <DialogContent>
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
-          Suscríbete una vez y cada sesión aparecerá en tu calendario con sus ritmos. Se actualiza sola cuando el coach reajusta el plan (los calendarios lo revisan cada pocas horas).
-        </Typography>
-        {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
-        {path === undefined && !err && <CircularProgress size={22} />}
-        {path === null && (
-          <Button variant="contained" disableElevation disabled={busy} onClick={() => act('enable')} startIcon={<CalendarMonthOutlined />}>
-            {busy ? 'Creando…' : 'Crear mi enlace'}
-          </Button>
-        )}
-        {url && (
-          <Stack spacing={2}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <TextField size="small" fullWidth value={url} slotProps={{ htmlInput: { readOnly: true, onFocus: (e: React.FocusEvent<HTMLInputElement>) => e.target.select() } }} />
-              <Tooltip title={copied ? 'Copiado' : 'Copiar'}>
-                <IconButton onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true); } catch { /* sin portapapeles */ } }}><ContentCopyRounded /></IconButton>
-              </Tooltip>
-            </Stack>
-            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-              <Button variant="contained" disableElevation href={webcal!}>Añadir en el iPhone o Mac</Button>
-              <Button variant="outlined" target="_blank" rel="noopener"
-                href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal!)}`}>Añadir a Google Calendar</Button>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              Outlook: Agregar calendario → Suscribirse desde la web → pega el enlace. El enlace es privado: quien lo tenga ve tu plan con las notas del coach. Si lo compartes sin querer, cámbialo.
-            </Typography>
-            <Stack direction="row" spacing={1}>
-              <Button size="small" disabled={busy} onClick={() => act('rotate')} startIcon={<EventRepeatRounded />}>Cambiar el enlace</Button>
-              <Button size="small" color="error" disabled={busy} onClick={() => act('disable')}>Desactivar</Button>
-            </Stack>
-          </Stack>
-        )}
-        <Box sx={{ textAlign: 'right', mt: 1 }}><Button onClick={onClose}>Cerrar</Button></Box>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-// ------------------------------------------------------------------ crear
-/** Formulario del objetivo. En la página del plan lo crea; en el onboarding (onSubmit) solo lo guarda. */
-export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
-  onDone?: (v: CoachView) => void; onSubmit?: (body: Record<string, unknown>) => Promise<void>; submitLabel?: string; onSkip?: () => void;
-}) {
-  const [goal, setGoal] = useState('Media maratón');
-  const [date, setDate] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 7 * 16); return isoLocal(d); });
-  const [goalTime, setGoalTime] = useState('');
-  // Los mismos límites que pone el servidor (coach.create): así se ve antes de esperar al plan
-  const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return isoLocal(d); };
-  const dateMin = inDays(14), dateMax = inDays(210), dateOk = date >= dateMin && date <= dateMax;
-  const [days, setDays] = useState(4);
-  const [longDay, setLongDay] = useState('domingo');
-  const [notes, setNotes] = useState('');
-  const [gymDays, setGymDays] = useState(0);
-  const [ambition, setAmbition] = useState<'realista' | 'exigente'>('realista');
-  const [bodyGoal, setBodyGoal] = useState('');
-  const [include, setInclude] = useState<string[]>([]);
-  const [avoid, setAvoid] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const tri = TRI_GOALS.find((t) => t.name === goal);
-  // Al pasar de carrera a triatlón (o al revés) cambia lo razonable: más días de entreno y el objetivo por defecto
-  const pickKind = (k: string | null) => {
-    if (!k || (k === 'tri') === !!tri) return;
-    setGoal(k === 'tri' ? 'Triatlón olímpico' : 'Media maratón');
-    setDays(k === 'tri' ? 6 : 4);
-    setGoalTime('');
-    if (k === 'tri') setInclude((v) => v.filter((x) => x !== 'Natación' && x !== 'Bici'));
-  };
-  const cat = useCat();
-  const submit = async () => {
-    setBusy(true); setErr(null);
-    const rules = [include.length ? `Incluir en la semana: ${include.join(', ')}.` : '', avoid.length ? `Evitar: ${avoid.join(', ')}.` : '']
-      .filter(Boolean).join(' ');
-    const body = { goal, date, goalTime, daysPerWeek: days, longRunDay: longDay, notes: [rules, notes].filter(Boolean).join(' '), gymDays, bodyGoal, ambition };
-    try { if (onSubmit) await onSubmit(body); else onDone?.(await settle(await api('./api/plan/create', body))); haptic('success'); }
-    catch (e) { setErr((e as Error).message); haptic('warning'); } finally { setBusy(false); }
-  };
-  return (
-    <Card sx={{ ...CARD_SX, maxWidth: 720 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2.5 }}>
-        <IconBubble color={cat('energy')} size={44}><AutoAwesomeRounded /></IconBubble>
-        <Box>
-          <Typography variant="h6">Crea tu plan con IA</Typography>
-          <Typography variant="body2" color="text.secondary">Se adapta a tu forma real y se reajusta cada lunes según lo que hagas.</Typography>
-        </Box>
-      </Stack>
-      <Stack spacing={2.5}>
-        <Box>
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>Objetivo</Typography>
-          <Seg fullWidth value={tri ? 'tri' : 'run'} onChange={(_, v) => pickKind(v)} size="small" data-new="tri-plan"
-            sx={{ mb: 1.5 }}>
-            <ToggleButton value="run">Carrera a pie</ToggleButton>
-            <ToggleButton value="tri">Triatlón</ToggleButton>
-          </Seg>
-          <ToggleButtonGroup exclusive value={goal} onChange={(_, v) => v && setGoal(v)} size="small">
-            {tri ? TRI_GOALS.map((g) => <ToggleButton key={g.name} value={g.name}>{g.label}</ToggleButton>)
-              : GOALS.map((g) => <ToggleButton key={g} value={g}>{g}</ToggleButton>)}
-          </ToggleButtonGroup>
-          {tri && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Nado, bici y carrera: {tri.what}</Typography>}
-        </Box>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <TextField label="Fecha de la carrera" type="date" value={date} onChange={(e) => setDate(e.target.value)} fullWidth
-            error={!dateOk} helperText={dateOk ? undefined : 'Elige una fecha entre 2 y 30 semanas desde hoy.'}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: dateMin, max: dateMax } }} />
-          <TextField label="Tiempo objetivo (opcional)" placeholder={tri?.time ?? '1:45:00'} helperText={tri ? 'Total, con las transiciones' : undefined} value={goalTime} onChange={(e) => setGoalTime(e.target.value)} fullWidth />
-        </Stack>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Días por semana</Typography>
-            <ToggleButtonGroup exclusive value={days} onChange={(_, v) => v && setDays(v)} size="small"
-              sx={{ '& .MuiToggleButton-root': { minWidth: 44 } }}>
-              {(tri ? [4, 5, 6, 7] : [3, 4, 5, 6]).map((d) => <ToggleButton key={d} value={d}>{d}</ToggleButton>)}
-            </ToggleButtonGroup>
-          </Box>
-          <TextField select label={tri ? 'Día de la sesión más larga' : 'Día de la tirada larga'} value={longDay} onChange={(e) => setLongDay(e.target.value)} sx={{ flex: 1 }}>
-            {DAYS.map((d) => <MenuItem key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</MenuItem>)}
-          </TextField>
-        </Stack>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Días de gimnasio</Typography>
-            <ToggleButtonGroup exclusive value={gymDays} onChange={(_, v) => v !== null && setGymDays(v)} size="small"
-              sx={{ '& .MuiToggleButton-root': { minWidth: 44 } }}>
-              {[0, 1, 2, 3, 4].map((d) => <ToggleButton key={d} value={d}>{d}</ToggleButton>)}
-            </ToggleButtonGroup>
-          </Box>
-          <TextField label="Objetivo de físico (opcional)" placeholder="Ganar definición, más fuerza…" value={bodyGoal}
-            onChange={(e) => setBodyGoal(e.target.value)} sx={{ flex: 1 }} />
-        </Stack>
-        <Box>
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>Nivel</Typography>
-          <ToggleButtonGroup exclusive value={ambition} onChange={(_, v) => v && setAmbition(v)} size="small">
-            <ToggleButton value="realista">Realista</ToggleButton>
-            <ToggleButton value="exigente">🔥 Exigente: quiero un reto</ToggleButton>
-          </ToggleButtonGroup>
-        </Box>
-        <Box>
-          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Reglas a tu medida</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Marca lo que quieres ver en tu semana. Puedes combinar varias cosas.</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>Quiero incluir</Typography>
-          <ToggleButtonGroup value={include} onChange={(_, v) => setInclude(v)} size="small"
-            sx={{ mb: 2 }}>
-            {['Natación', 'Bici', 'Cinta', 'Gimnasio (fuerza)', 'Yoga o movilidad', 'Caminar'].filter((o) => !tri || (o !== 'Natación' && o !== 'Bici')).map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
-          </ToggleButtonGroup>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>Quiero evitar</Typography>
-          <ToggleButtonGroup value={avoid} onChange={(_, v) => setAvoid(v)} size="small">
-            {['Cuestas', 'Series', 'Correr días seguidos', 'Madrugar'].map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
-          </ToggleButtonGroup>
-        </Box>
-        <TextField label="Otras reglas o molestias (opcional)" placeholder={tri ? 'Ej.: piscina solo lunes y jueves, rodillo entre semana, bici larga el sábado…' : 'Ej.: nado 2 días, sin cuestas hasta junio, no puedo los martes…'} value={notes}
-          onChange={(e) => setNotes(e.target.value)} multiline minRows={2} />
-        {err && <Alert severity="error">{err}</Alert>}
-        {!online && <Alert severity="info">Para crear el plan abre la web desde http://localhost:8765.</Alert>}
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-          <Button variant="contained" size="large" disabled={busy || !online || !dateOk} onClick={submit}
-            sx={{ px: 3, boxShadow: 'none' }}
-            startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <AutoAwesomeRounded />}>
-            {busy ? (onSubmit ? 'Guardando…' : 'Diseñando tu plan… (1-3 min)') : (submitLabel ?? 'Crear plan')}
-          </Button>
-          {onSkip && <Button onClick={onSkip} disabled={busy}>Ahora no</Button>}
-        </Stack>
-      </Stack>
-    </Card>
-  );
-}
-
 // ------------------------------------------------------------------ piezas del plan
-function SessionChip({ s, compact }: { s: PlanSession; compact?: boolean }) {
+export function SessionChip({ s, compact }: { s: PlanSession; compact?: boolean }) {
   const mode = useResolvedMode();
   const c = TYPE[s.type][mode];
   return (
@@ -369,21 +150,6 @@ function SessionChip({ s, compact }: { s: PlanSession; compact?: boolean }) {
       fontSize: compact ? 11 : 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
       <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: c }} />{TYPE[s.type].label}
     </Box>
-  );
-}
-
-function FeedbackStars({ s, onSaved }: { s: PlanSession; onSaved: (v: CoachView) => void }) {
-  const [val, setVal] = useState<number | null>(s.feedback?.rating ?? null);
-  if (!online || !(s.status === 'done' || s.status === 'partial')) return null;
-  return (
-    <Tooltip title="¿Cómo te sentiste? El coach lo usa en el próximo ajuste">
-      <Rating size="small" value={val} onChange={async (_, v) => {
-        if (!v) return;
-        setVal(v);
-        // Si no se guarda (sin conexión), la estrella vuelve a como estaba en vez de quedarse marcada en falso
-        try { onSaved(await api('./api/plan/feedback', { date: s.date, rating: v })); } catch { setVal(s.feedback?.rating ?? null); }
-      }} />
-    </Tooltip>
   );
 }
 
@@ -398,7 +164,7 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
       {s.type !== 'rest' && <Cover label={`${TYPE[s.type].label}: ${s.title}`} onClick={onOpen} />}
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="caption" sx={{ fontWeight: 600, color: today ? inkOf(c, mode) : 'text.secondary', textTransform: 'capitalize' }}>
-          {toDate(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}
+          {dateFmt(toDate(s.date), { weekday: 'short', day: 'numeric' }).replace('.', '')}
         </Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           {s.status !== 'done' && s.status !== 'partial' && s.status !== 'missed' && <WeatherBadge d={wx} compact />}
@@ -436,7 +202,7 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
       bgcolor: today ? alpha(c, mode === 'dark' ? 0.16 : 0.09) : 'transparent' }}>
       <Box sx={{ width: 40, textAlign: 'center', flexShrink: 0 }}>
         <Typography variant="caption" sx={{ display: 'block', color: today ? inkOf(c, mode) : 'text.secondary', fontWeight: 600, textTransform: 'uppercase', lineHeight: 1.1 }}>
-          {toDate(s.date).toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}
+          {dateFmt(toDate(s.date), { weekday: 'short' }).replace('.', '')}
         </Typography>
         <Typography sx={{ fontWeight: 600, fontSize: 18, lineHeight: 1.1 }}>{toDate(s.date).getDate()}</Typography>
       </Box>
@@ -458,67 +224,13 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
   );
 }
 
-/** Ventana "Pasar al reloj": prepara los entrenos de la semana y explica cómo copiarlos. */
-function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, tri }: {
-  open: boolean; onClose: () => void; weekStart: string; sessions: PlanSession[]; onView: (v: CoachView) => void; refs: Refs; tri: boolean;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  // La prueba de un triatlón lleva varios deportes: no se puede mandar como un entreno
-  const runs = sessions.filter((x) => ['easy', 'long', 'tempo', 'intervals'].includes(x.type) || (x.type === 'race' && !tri));
-  const bikes = sessions.filter((x) => x.type === 'bike');
-  const other = sessions.filter((x) => x.type === 'swim' || x.type === 'brick').length;
-  const gym = sessions.filter((x) => x.type === 'strength');
-  const go = async () => {
-    setBusy(true); setMsg(null);
-    try {
-      let list = sessions;
-      if ([...runs, ...bikes].some((x) => !x.workout) || gym.some((x) => !x.strength)) {
-        const v = await api('./api/plan/structure', { week: weekStart });
-        onView(v);
-        list = v.plan?.weeks.find((w) => w.start === weekStart)?.sessions ?? sessions;
-      }
-      const { downloadWeek } = await import('../workouts');  // pesa bastante: solo baja al pedir los archivos
-      const n = downloadWeek(list, weekStart, refs);
-      setMsg(n ? `Descargados ${n} entrenos. Ahora cópialos al reloj (pasos de abajo).` : 'Esta semana no tiene sesiones para el reloj.');
-    } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
-  };
-  return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2 } } }}>
-      <DialogTitle sx={{ pb: 1 }}>Pasar los entrenos al reloj</DialogTitle>
-      <DialogContent>
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
-          {[runs.length || !(bikes.length || gym.length) ? `${runs.length} de carrera (calentamiento, series y ritmo o pulso objetivo)` : null,
-            bikes.length ? `${bikes.length} de bici (bloques con vatios${refs?.ftp ? ` según tu FTP de ${refs.ftp} W` : ' o pulso'})` : null,
-            gym.length ? `${gym.length} de gimnasio (ejercicios del catálogo de Garmin con series, repeticiones, peso y descansos)` : null].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1')}. El reloj te guiará paso a paso.
-          {other > 0 && ' La natación y las transiciones van explicadas en cada sesión del plan, sin archivo.'}
-        </Typography>
-        <Button variant="contained" disableElevation onClick={go} disabled={busy || !online || runs.length + bikes.length + gym.length === 0}
-          startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <WatchRounded />} sx={{ mb: 2 }}>
-          {busy ? 'Preparando entrenos…' : 'Descargar entrenos de la semana'}
-        </Button>
-        {msg && <Alert severity="info" sx={{ mb: 2 }}>{msg}</Alert>}
-        <Typography variant="subtitle2" sx={{ mb: 1 }}>Cómo pasarlos (desde el ordenador)</Typography>
-        <Typography component="ol" sx={{ pl: 2.5, m: 0, '& li': { mb: 1 } }}>
-          <li>Conecta el reloj al ordenador con su cable USB.</li>
-          <li>Ábrelo como una unidad (aparece en el Explorador de archivos) y entra en <b>GARMIN → NewFiles</b>.</li>
-          <li>Descomprime el .zip descargado y copia los archivos <b>.fit</b> en esa carpeta.</li>
-          <li>Desconecta el reloj: los verás en <b>Entrenamiento → Entrenamientos</b>. Elige el del día y pulsa Iniciar.</li>
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-          En el gimnasio, al acabar cada serie el reloj te pide confirmar repeticiones y peso: así el coach sabe cuánto subir. Puedes descargar desde el móvil, pero para copiarlos hace falta el ordenador.
-        </Typography>
-        <Box sx={{ textAlign: 'right', mt: 1 }}><Button onClick={onClose}>Cerrar</Button></Box>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 // ------------------------------------------------------------------ página
 export default function PlanPage({ data, go }: { data: GarminData; go: (k: string) => void }) {
   const isOwner = useIsOwner();
-  const mode = useResolvedMode();
   const [view, setView] = useState<CoachView | undefined>(data.coach);
+  // Al abrir la app, las semanas lejanas llegan sin el detalle de cada sesión: al llegar el resto se cambia, si la API no lo ha hecho ya.
+  const inFile = useRef(data.coach);
+  useEffect(() => { const old = inFile.current; inFile.current = data.coach; setView((v) => (v === old ? data.coach : v)); }, [data.coach]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [moreSummary, setMoreSummary] = useState(false);
@@ -536,7 +248,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
     if (s) setSel(s);
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const refs = planRefs(data);
-  const [confirm, setConfirm] = useState<null | { title: string; text: string; action: () => void; danger?: string }>(null);
+  const [confirm, setConfirm] = useState<Ask | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const cancel = async () => { setCancelling(true); try { await api('./api/plan/cancel', {}); } catch { /* el polling lo resuelve */ } };
   const small = useMediaQuery('(max-width:599px)');
@@ -545,8 +257,8 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
   useEffect(() => { setAvail(data.availability); setWx(data.weather); }, [data.generatedAt]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!online) return;
-    api('./api/plan').then((v) => { setView(v); if (v.job?.status === 'running') { setBusy(true); settle(v).then(setView).catch((e) => setErr(e.message)).finally(() => setBusy(false)); } })
-      .catch(() => setView(data.coach));
+    api('./api/plan').then((v) => { startTransition(() => setView(v)); if (v.job?.status === 'running') { setBusy(true); settle(v).then(setView).catch((e) => setErr(e.message)).finally(() => setBusy(false)); } })
+      .catch(() => setView(inFile.current));
   }, [data.generatedAt]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   const plan = view?.plan;
@@ -586,17 +298,14 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
   const tri = isTriGoal(plan.goal);
   const triPred = tri ? data.tri?.predictions.find((p) => p.name === plan.goal && p.total) : undefined;
   const load = weekLoad(week, tri);
-  const last = plan.history[plan.history.length - 1];
   const t = view?.today;
   const wxBy: Record<string, WeatherDay> = Object.fromEntries((wx?.days ?? []).map((d) => [d.date, d]));
-  const timeWarnings = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.timeWarn).length;
 
   const run = async (path: string, body: Record<string, unknown> = {}) => {
     setBusy(true); setErr(null);
     try { setView(await settle(await api(path, body))); } catch (e) { setErr((e as Error).message); setView(await api('./api/plan').catch(() => view)); }
     finally { setBusy(false); setCancelling(false); }
   };
-  const weekText = (w: Plan['weeks'][number]) => { const l = weekLoad(w, tri); return `${w.start <= todayIso ? `${dec1(l.done)} / ` : ''}${dec1(l.plan)} ${l.u}`; };
   const ask = (title: string, text: string, action: () => void, danger?: string) => setConfirm({ title, text, action, danger });
 
   return (
@@ -634,16 +343,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
         </Stack>
       )}
 
-      <Dialog open={!!confirm} onClose={() => setConfirm(null)} slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, maxWidth: 420 } } }}>
-        <DialogTitle sx={{ pb: 1 }}>{confirm?.title}</DialogTitle>
-        <DialogContent>
-          <Typography color="text.secondary">{confirm?.text}</Typography>
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>
-            <Button onClick={() => setConfirm(null)}>No</Button>
-            <Button variant="contained" color={confirm?.danger ? 'error' : 'primary'} disableElevation onClick={() => { const a = confirm?.action; setConfirm(null); a?.(); }}>{confirm?.danger ?? 'Sí, reajustar'}</Button>
-          </Stack>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog ask={confirm} close={() => setConfirm(null)} />
 
       {/* resumen */}
       <Card sx={{ ...CARD_SX, mb: 2 }}>
@@ -660,8 +360,10 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
             <Typography variant="caption" color="text.secondary">{done.length} sesiones pasadas</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">Esta semana</Typography>
             <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{dec1(load.done)} / {dec1(load.plan)} {load.u}</Typography>
-            <LinearProgress variant="determinate" value={Math.min(100, (load.done / (load.plan || 1)) * 100)}
-              sx={{ mt: 1, height: 6, borderRadius: 999, bgcolor: alpha('#808080', 0.15), '& .MuiLinearProgress-bar': { borderRadius: 999 } }} /></Box>
+            <Box role="progressbar" aria-label="Hecho de esta semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, (load.done / (load.plan || 1)) * 100))}
+              sx={{ mt: 1, height: 6, borderRadius: 999, bgcolor: alpha('#808080', 0.15), overflow: 'hidden' }}>
+              <Box sx={{ height: '100%', borderRadius: 999, bgcolor: 'primary.main', width: `${Math.min(100, (load.done / (load.plan || 1)) * 100)}%` }} />
+            </Box></Box>
         </Box>
         <Box sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
           <Typography color="text.secondary" sx={{ fontSize: { xs: 14, sm: 16 }, ...(moreSummary ? {} : { display: '-webkit-box', WebkitLineClamp: { xs: 4, md: 'unset' }, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
@@ -687,7 +389,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
               <Typography sx={{ mt: 1, color: 'text.secondary', '& b': { color: 'text.primary' } }}><Rich>{t.session.description}</Rich></Typography>
               <WeatherNote s={t.session} sx={{ mt: 1, fontSize: 13 }} />
               {t.session.timeWarn && <Box sx={{ mt: 1 }}><TimeTag warn={t.session.timeWarn} /></Box>}
-              {t.session.redo_from && <Typography variant="caption" sx={{ display: 'block', mt: 1, fontWeight: 600, color: BRAND_INK }}>Retomado del {toDate(t.session.redo_from).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })} · <Box component="button" type="button" onClick={() => setSel(t.session)} sx={{ font: 'inherit', color: 'inherit', p: 0, border: 0, bgcolor: 'transparent', textDecoration: 'underline', cursor: 'pointer' }}>deshacer</Box></Typography>}
+              {t.session.redo_from && <Typography variant="caption" sx={{ display: 'block', mt: 1, fontWeight: 600, color: BRAND_INK }}>Retomado del {dateFmt(toDate(t.session.redo_from), { weekday: 'long', day: 'numeric' })} · <Box component="button" type="button" onClick={() => setSel(t.session)} sx={{ font: 'inherit', color: 'inherit', p: 0, border: 0, bgcolor: 'transparent', textDecoration: 'underline', cursor: 'pointer' }}>deshacer</Box></Typography>}
               <WorkoutView s={t.session} refs={refs} />
             </Box>
             {(t.tip || t.weatherTip || t.bestWindow) && (
@@ -742,153 +444,14 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
         </Box>
       )}
 
-      {/* tu tiempo y el tiempo que hará */}
-      {online && (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, mt: 2, alignItems: 'start' }}>
-          <TimeEditor value={avail} busy={busy} warnings={timeWarnings}
-            onSaved={(a, c) => { setAvail(a); if (c) setView((v) => ({ ...c, job: v?.job })); }}
-            onReplan={() => ask('¿Reajustar el plan con tu tiempo?', 'El coach rehace las semanas que quedan para que cada sesión quepa en el tiempo que tienes (y mira la previsión del tiempo). Tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : ''), () => run('./api/plan/adapt'))} />
-          <WeatherCard value={wx} lastRun={data.lastRunArea}
-            onSaved={(w, c) => { setWx(w); if (c) setView((v) => ({ ...c, job: v?.job })); }} />
-        </Box>
-      )}
-
-      {/* planificado vs real */}
-      <SectionTitle>Planificado frente a hecho{tri ? ' (horas)' : ''}</SectionTitle>
-      <Card sx={{ ...CARD_SX }}>
-        <BarChart height={260} sx={chartSx} grid={{ horizontal: true }} borderRadius={6}
-          xAxis={[bandAxis(plan.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean }]}
-          series={[
-            { data: plan.weeks.map((w) => weekLoad(w, tri).plan), label: 'Planificado', color: alpha(TYPE.long[mode], 0.35), valueFormatter: (v) => `${dec1(v)} ${load.u}` },
-            { data: plan.weeks.map((w) => (w.start <= todayIso ? weekLoad(w, tri).done : null)), label: 'Hecho', color: TYPE.easy[mode], valueFormatter: (v) => (v == null ? '–' : `${dec1(v)} ${load.u}`) },
-          ]} />
-      </Card>
-
-      {/* coach */}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: last?.kind === 'adapt' ? '1fr 1fr' : '1fr' }, mt: 2 }}>
-        <Card sx={{ ...CARD_SX }}>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
-            <IconBubble color={TYPE.race[mode]}><PsychologyRounded /></IconBubble>
-            <Box><Typography variant="subtitle1">Lo que tu coach sabe de ti</Typography>
-              <Typography variant="caption" color="text.secondary">Se actualiza en cada ajuste con tus datos y valoraciones</Typography></Box>
-          </Stack>
-          <CoachMemory items={plan.memory} mode={mode} />
-        </Card>
-        {last && last.kind === 'adapt' && (
-          <Card sx={{ ...CARD_SX }}>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
-              <IconBubble color={TYPE.long[mode]}><FlagRounded /></IconBubble>
-              <Box><Typography variant="subtitle1">Último ajuste</Typography>
-                <Typography variant="caption" color="text.secondary">{dateShort(new Date(last.at))} · se reajusta solo cada lunes</Typography></Box>
-            </Stack>
-            {last.changes?.length ? (
-              <>
-                <Typography sx={{ fontWeight: 500, mb: 1.5 }}><Rich>{last.message}</Rich></Typography>
-                <Stack spacing={1}>
-                  {last.changes.map((c, i) => (
-                    <Typography key={i} variant="body2" component="div" sx={{ display: 'flex', gap: 1.5, color: 'text.secondary', '& b': { color: 'text.primary' } }}>
-                      <Box sx={{ height: '1lh', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
-                        <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: TYPE.long[mode] }} />
-                      </Box>
-                      <span><Rich>{c}</Rich></span>
-                    </Typography>
-                  ))}
-                </Stack>
-              </>
-            ) : (
-              <Typography variant="body2" color="text.secondary" sx={{ '& b': { color: 'text.primary' } }}><Rich>{last.message}</Rich></Typography>
-            )}
-          </Card>
-        )}
-      </Box>
-
-      {/* plan completo */}
-      <SectionTitle>Plan completo</SectionTitle>
-      <Card>
-      {plan.weeks.map((w, i) => (
-        <Accordion key={w.start} disableGutters square defaultExpanded={false} elevation={0}
-          sx={{ bgcolor: 'transparent', borderTop: i ? 1 : 0, borderColor: 'divider', '&::before': { display: 'none' } }}>
-          <AccordionSummary expandIcon={<ExpandMoreRounded />} sx={{ '& .MuiAccordionSummary-content': { minWidth: 0 } }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.25, sm: 2 }} sx={{ alignItems: { sm: 'center' }, width: '100%', minWidth: 0, pr: 1 }}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', minWidth: { sm: 92 }, gap: 1 }}>
-                <Typography sx={{ fontWeight: 600 }}>Semana {i + 1}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', display: { sm: 'none' } }}>
-                  {weekText(w)}
-                </Typography>
-              </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 0, textWrap: 'pretty', lineHeight: 1.4 }}>{dateShort(toDate(w.start))} · {focusText(w.focus)}</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', display: { xs: 'none', sm: 'block' } }}>
-                {weekText(w)}{w.compliance != null ? ` · ${w.compliance} %` : ''}
-              </Typography>
-            </Stack>
-          </AccordionSummary>
-          <AccordionDetails sx={{ pt: 0 }}>
-            <Stack spacing={1.5}>
-              {w.sessions.map((s) => (
-                <Stack key={`${s.date}-${s.type}`} direction="row" spacing={1.5} {...(s.type === 'rest' ? {} : press(() => setSel(s)))} data-t="sesion"
-                  sx={{ alignItems: 'flex-start', minWidth: 0, cursor: s.type === 'rest' ? 'default' : 'pointer', borderRadius: R.box, p: 1, mx: -1,
-                    '&:hover': s.type === 'rest' ? {} : { bgcolor: 'action.hover' } }}>
-                  <StatusIcon s={s.status} />
-                  <Typography variant="body2" sx={{ minWidth: { xs: 52, sm: 70 }, color: 'text.secondary', textTransform: 'capitalize' }}>
-                    {toDate(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}
-                  </Typography>
-                  <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{s.title}</Typography><SessionChip s={s} compact />
-                    </Stack>
-                    {s.type !== 'rest' && <Typography variant="caption" color="text.secondary">{[plannedText(s), s.target].filter(Boolean).join(' · ')}</Typography>}
-                    <Typography variant="body2" color="text.secondary">{s.description}</Typography>
-                    {s.timeWarn && <Box sx={{ mt: 0.5 }}><TimeTag warn={s.timeWarn} /></Box>}
-                    <WeatherNote s={s} sx={{ mt: 0.5 }} />
-                    {complianceText(s) && <Typography variant="caption" color={s.status === 'partial' ? 'warning.main' : 'success.main'} sx={{ display: 'block' }}>Hecho: {complianceText(s)}</Typography>}
-                    {(s.workout?.length || s.strength?.length) ? <Typography variant="caption" sx={{ color: TYPE[s.type][mode], fontWeight: 600 }}>Ver el entreno por partes ›</Typography> : null}
-                  </Box>
-                </Stack>
-              ))}
-            </Stack>
-          </AccordionDetails>
-        </Accordion>
-      ))}
-      </Card>
+      <PlanBelow data={data} plan={plan} tri={tri} todayIso={todayIso} busy={busy} avail={avail} wx={wx} onOpen={setSel}
+        onAvail={(a, c) => { setAvail(a); if (c) setView((v) => ({ ...c, job: v?.job })); }}
+        onWeather={(w, c) => { setWx(w); if (c) setView((v) => ({ ...c, job: v?.job })); }}
+        onReplan={() => ask('¿Reajustar el plan con tu tiempo?', 'El coach rehace las semanas que quedan para que cada sesión quepa en el tiempo que tienes (y mira la previsión del tiempo). Tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : ''), () => run('./api/plan/adapt'))} />
     </Box>
   );
 }
 
 /** El foco de la semana sin los kilómetros del final: ya salen a la derecha. */
-const focusText = (s: string) => s.replace(/\s*[·,(–-]?\s*\d+(?:[.,]\d+)?\s*km\)?\.?$/i, '') || s;
+export const focusText = (s: string) => s.replace(/\s*[·,(–-]?\s*\d+(?:[.,]\d+)?\s*km\)?\.?$/i, '') || s;
 
-/** Lo que el coach sabe de ti: una fila por dato (icono + título); el detalle se abre al tocar. */
-function CoachMemory({ items, mode }: { items: Plan['memory']; mode: 'light' | 'dark' }) {
-  const [open, setOpen] = useState<number | null>(null);
-  return (
-    <Box>
-      {items.map((m, i) => {
-        const it = typeof m === 'string' ? { topic: 'preferencias' as const, title: '', detail: m } : m;
-        const tc = TOPIC[it.topic] ?? TOPIC.preferencias;
-        const on = open === i;
-        if (!it.title) {
-          return (
-            <Typography key={i} variant="body2" color="text.secondary" sx={{ py: 1.5, borderTop: i ? '1px solid' : 'none', borderColor: 'divider', '& b': { color: 'text.primary' } }}>
-              <Rich>{it.detail}</Rich>
-            </Typography>
-          );
-        }
-        return (
-          <Box key={i} sx={{ borderTop: i ? '1px solid' : 'none', borderColor: 'divider' }}>
-            <ButtonBase onClick={() => setOpen(on ? null : i)} aria-expanded={on}
-              sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', gap: 1.5, py: 1.5, borderRadius: R.box }}>
-              <IconBubble color={tc.color[mode]} size={30}>{tc.icon}</IconBubble>
-              <Typography variant="body2" sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{it.title}</Typography>
-              <ExpandMoreRounded sx={{ color: 'text.secondary', transition: 'transform .2s', transform: on ? 'rotate(180deg)' : 'none' }} />
-            </ButtonBase>
-            <Collapse in={on} unmountOnExit>
-              <Typography variant="body2" color="text.secondary" sx={{ pl: '42px', pb: 1.5, '& b': { color: 'text.primary' } }}>
-                <Rich>{it.detail}</Rich>
-              </Typography>
-            </Collapse>
-          </Box>
-        );
-      })}
-    </Box>
-  );
-}

@@ -4,7 +4,7 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import { toDate, type GarminData } from './data';
-import { dec1, duration } from './format';
+import { dateFmt, dec1, duration } from './format';
 import { CATEGORY, useResolvedMode } from './theme';
 import { CARD_SX, press } from './ui';
 
@@ -54,7 +54,7 @@ export function GoalOddsCard({ data, go }: { data: GarminData; go: (k: string) =
   const weekAgo = hist.length > 1 ? hist[Math.max(0, hist.length - 8)] : null;
   const delta = weekAgo ? o.pct - weekAgo.pct : null;
   const verdict = o.pct >= 65 ? 'Vas bien encaminado' : o.pct >= 35 ? 'Posible, pero hay que cumplir' : 'Ahora mismo, difícil';
-  const raceDay = toDate(o.raceDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+  const raceDay = dateFmt(toDate(o.raceDate), { day: 'numeric', month: 'short' }).replace('.', '');
   return (
     <Card {...press(() => go('plan'))} sx={{ ...CARD_SX, mb: 2, cursor: 'pointer' }}>
       <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>

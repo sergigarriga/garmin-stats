@@ -4,6 +4,7 @@
 // o AAAA-MM-DD-2 si hay dos el mismo día), un título y 3-7 novedades. Cada novedad puede llevar `go` (la página a la
 // que lleva al tocarla). Quien se da de alta después de la fecha no la ve (para esa persona todo es nuevo).
 import { forwardRef, useCallback, useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { dateFmt } from './format';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
@@ -41,6 +42,7 @@ import SwapHorizRounded from '@mui/icons-material/SwapHorizRounded';
 import DashboardRounded from '@mui/icons-material/DashboardRounded';
 import TodayRounded from '@mui/icons-material/TodayRounded';
 import DateRangeRounded from '@mui/icons-material/DateRangeRounded';
+import BoltRounded from '@mui/icons-material/BoltRounded';
 import { call, type Me } from './api';
 import { inkOf, R, useResolvedMode } from './theme';
 import { spotlight } from './spotlight';
@@ -75,6 +77,8 @@ export const RELEASES: Release[] = [
         body: 'Las salidas en bici sin pulso ya cuentan (con tus vatios) y las sesiones grabadas dos veces cuentan una. Tu forma y tu fatiga pueden cambiar un poco.' },
       { icon: <DashboardRounded />, color: C.blue, title: 'Diseño más limpio y fluido',
         body: 'Mismas esquinas y mismos espacios en todas las pantallas. La cabecera y la barra de abajo son de cristal, y la barra se mueve como el agua: prueba a arrastrar el dedo por ella. Y si un texto de la IA te sirve (o no), díselo con 👍 o 👎.' },
+      { icon: <BoltRounded />, color: C.orange, title: 'Abre más rápido',
+        body: 'Todas las pantallas aparecen antes, también con mala cobertura. Puedes ampliar con dos dedos lo que quieras leer mejor, y el aviso de la mañana ya dice tu preparación en el título.' },
     ],
   },
   {
@@ -287,7 +291,7 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
           <AutoAwesomeRounded />
         </Box>
         <Typography variant="overline" sx={{ color: accent, fontWeight: 600, letterSpacing: '0.12em' }}>
-          {new Date(`${r.date}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
+          {dateFmt(new Date(`${r.date}T00:00:00`), { day: 'numeric', month: 'long', year: 'numeric' })}
         </Typography>
         <Typography id="whatsnew-title" component="h2" sx={{ fontSize: { xs: 28, sm: 32 }, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em' }}>{r.title}</Typography>
         <Typography color="text.secondary" sx={{ mt: 1 }}>{r.subtitle}</Typography>

@@ -4,10 +4,11 @@ import { call } from '../api';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
+import { Tip as Tooltip } from '../later';
+import { Below } from '../early';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
-import { BarChart } from '@mui/x-charts/BarChart';
+import { BarChart } from '../later';
 import Bedtime from '@mui/icons-material/Bedtime';
 import BatteryChargingFull from '@mui/icons-material/BatteryChargingFull';
 import MonitorHeart from '@mui/icons-material/MonitorHeart';
@@ -19,9 +20,10 @@ import Watch from '@mui/icons-material/WatchOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import { sliceRange, toDate, type GarminData, type Range } from '../data';
 import { computeRelations, type RelationResult } from '../relations';
-import { dateShort, int, monthShort } from '../format';
+import { dateFmt, dateShort, int, monthShort } from '../format';
 import { R, CATEGORY, useResolvedMode, type Category } from '../theme';
-import { AiBadge, CARD_SX, IconBubble, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx } from '../ui';
+import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
+import { AiBadge, InsightList, RangeToggle, chartSx } from '../cards';
 import { bandAxis } from '../charts';
 
 const ICON: Record<Category, ReactElement> = {
@@ -142,7 +144,7 @@ function AiUsageCard({ data }: { data: GarminData }) {
         <Box>
           <Typography variant="subtitle1">Claude Sonnet 5.5</Typography>
           <Typography variant="body2" color="text.secondary">
-            Escribe los textos de la app{u.last ? ` · última vez ${dateShort(new Date(u.last))} a las ${new Date(u.last).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : ''}
+            Escribe los textos de la app{u.last ? ` · última vez ${dateShort(new Date(u.last))} a las ${dateFmt(new Date(u.last), { hour: '2-digit', minute: '2-digit' })}` : ''}
           </Typography>
         </Box>
       </Stack>
@@ -219,7 +221,7 @@ function AiByUserCard() {
               <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{r.name || r.email.split('@')[0]}{r.role === 'owner' ? ' (tú)' : ''}</Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                 {AI_STATUS[r.status] ?? r.status} · {r.calls ?? 0} {(r.calls ?? 0) === 1 ? 'llamada' : 'llamadas'}
-                {r.lastAi ? ` · última ${new Date(r.lastAi).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}
+                {r.lastAi ? ` · última ${dateFmt(new Date(r.lastAi), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}
               </Typography>
             </Box>
             <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
@@ -254,6 +256,7 @@ export default function Insights({ data }: { data: GarminData }) {
         </>
       ) : null}
 
+      <Below ready={!data.partial} height={2600}>
       <SectionTitle help="relation">Lo que más te influye</SectionTitle>
       {clear.length ? (
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
@@ -288,6 +291,7 @@ export default function Insights({ data }: { data: GarminData }) {
         <AiUsageCard data={data} />
         <AiByUserCard />
       </Stack>
+      </Below>
     </Box>
   );
 }

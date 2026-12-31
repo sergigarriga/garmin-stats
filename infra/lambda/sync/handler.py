@@ -183,8 +183,9 @@ def _push(uid: str) -> None:
             s3.upload_file(str(p), BUCKET, sp + name)
             PULLED[name] = dg  # un segundo _push en la misma ejecución no lo vuelve a subir
     js = {"ContentType": "text/javascript; charset=utf-8", "CacheControl": "no-store"}
-    if (ROOT / "site" / "data.js").exists():
-        s3.upload_file(str(ROOT / "site" / "data.js"), BUCKET, site + "data.js", ExtraArgs=js)
+    for name in ("data.js", "first.js"):  # todo y lo justo para la primera pantalla (sitefile.py)
+        if (ROOT / "site" / name).exists():
+            s3.upload_file(str(ROOT / "site" / name), BUCKET, site + name, ExtraArgs=js)
     local_fits = list((ROOT / "data" / "fit").glob("*.fit"))
     if local_fits:
         existing = {Path(o["Key"]).name for p in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=sp + "fit/")

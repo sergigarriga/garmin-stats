@@ -1,6 +1,6 @@
 // Movimiento «de agua»: la ficha elegida se estira hacia donde va (el borde de delante corre, el de detrás llega después
 // con un pequeño rebote) y las barras son de cristal. Todo es CSS: el móvil no hace cuentas en cada fotograma.
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import ToggleButtonGroup, { type ToggleButtonGroupProps } from '@mui/material/ToggleButtonGroup';
 import { SEG_SX } from './theme';
 
@@ -43,14 +43,20 @@ export function Seg({ sx, ...props }: ToggleButtonGroupProps) {
     g.style.setProperty('--seg-r', `${g.clientWidth - l - on.offsetWidth}px`);
     g.style.setProperty('--seg-o', '1');
   };
-  useLayoutEffect(() => { place(true); });
-  useEffect(() => {
-    if (!ref.current || typeof ResizeObserver === 'undefined') return;
-    let w = ref.current.clientWidth;
-    const ro = new ResizeObserver(() => { if (ref.current && ref.current.clientWidth !== w) { w = ref.current.clientWidth; place(false); } });
-    ro.observe(ref.current);
-    void document.fonts?.ready.then(() => place(false));
-    return () => ro.disconnect();
+  const first = useRef(true);
+  // Medir obliga a recolocar la página. Al aparecer no hace falta: el ResizeObserver avisa en cuanto el navegador la ha colocado,
+  // antes de pintarla. Después, solo al cambiar la elección.
+  useLayoutEffect(() => {
+    const g = ref.current;
+    if (!g || typeof ResizeObserver === 'undefined') { place(false); return; }
+    let w = -1;
+    const ro = new ResizeObserver(() => { if (g.clientWidth !== w) { w = g.clientWidth; place(false); } });
+    ro.observe(g);
+    // Con la letra puesta cambian los anchos. Por evento: leer `document.fonts.ready` obliga a recalcular la página entera ahí mismo.
+    const again = () => place(false);
+    document.fonts?.addEventListener('loadingdone', again);
+    return () => { ro.disconnect(); document.fonts?.removeEventListener('loadingdone', again); };
   }, []);
+  useLayoutEffect(() => { if (first.current) first.current = false; else place(true); }, [props.value]);
   return <ToggleButtonGroup ref={ref} exclusive size="small" {...props} sx={{ ...SEG_SX, ...(sx as object) }} />;
 }

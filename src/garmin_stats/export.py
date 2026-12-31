@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import math
 import re
@@ -14,6 +13,7 @@ from . import metrics as M
 from . import tables as T
 from .analysis import insights
 from . import extras as E
+from . import sitefile
 
 log = logging.getLogger(__name__)
 # Secciones que fallaron en este informe: la web sale igual (sin esa parte) y la sincronización avisa a la dueña.
@@ -189,12 +189,11 @@ def write_site(data: dict, site_dir) -> object:
             data["appBuild"] = m.group(1)
     except OSError:
         pass
-    out = site_dir / "data.js"
-    tmp = out.with_suffix(".js.tmp")
-    tmp.write_text("window.__GARMIN__=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n",
-                   encoding="utf-8")
-    tmp.replace(out)  # escritura atómica: la página nunca lee un archivo a medias
-    return out
+    for name, text in sitefile.files(data).items():
+        tmp = site_dir / f"{name}.tmp"
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(site_dir / name)  # escritura atómica: la página nunca lee un archivo a medias
+    return site_dir / "data.js"
 
 
 def write_markdown(data: dict, out_dir) -> object:

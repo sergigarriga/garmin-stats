@@ -1,15 +1,11 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
@@ -24,8 +20,9 @@ import EditNoteRounded from '@mui/icons-material/EditNoteRounded';
 import { call } from '../api';
 import { isoLocal, refreshData, toDate, type GarminData, type Injury, type Wellness } from '../data';
 import { dateShort } from '../format';
-import { R, useCat } from '../theme';
+import { useCat } from '../theme';
 import { CARD_SX, IconBubble } from '../ui';
+import { pillGroup, SEVERITY } from './wellnessParts';
 
 const online = window.location.protocol.startsWith('http');
 const MOOD = [
@@ -36,10 +33,11 @@ const MOOD = [
   { v: 5, label: 'Genial', icon: <SentimentVerySatisfiedRounded /> },
 ];
 const SORE = ['Nada', 'Leves', 'Moderadas', 'Fuertes', 'Muy fuertes'];
-export const SEVERITY = ['Leve', 'Molesta', 'Moderada', 'Fuerte', 'Muy fuerte'];
+// Los campos de texto y la ventana de molestias pesan más que toda la tarjeta: se bajan al usarlos.
+const InjuryDialog = lazy(() => import('./injury'));
+const NoteField = lazy(() => import('./injury').then((m) => ({ default: m.NoteField })));
 const sevColor = (n: number) => (n >= 4 ? 'error' : n >= 3 ? 'warning' : 'default') as 'error' | 'warning' | 'default';
 
-const pillGroup = { '& .MuiToggleButton-root': { gap: 0.5 } } as const;
 
 /** Tarjeta de la portada: cómo te encuentras hoy (ánimo y agujetas) y tus molestias. El coach lo tiene en cuenta. */
 export function CheckIn({ data }: { data: GarminData }) {
@@ -54,6 +52,7 @@ export function CheckIn({ data }: { data: GarminData }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [injDialog, setInjDialog] = useState<Injury | 'new' | null>(null);
+  const [injUsed, setInjUsed] = useState(false);  // ya se ha abierto alguna vez: sigue puesta para que se cierre con su animación
   // "Molestia" desde los atajos de la portada: abre el diálogo de molestia nueva
   useEffect(() => {
     const on = () => setInjDialog('new');
@@ -107,8 +106,7 @@ export function CheckIn({ data }: { data: GarminData }) {
         </Box>
         {showNote ? (
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
-            <TextField size="small" fullWidth label="Nota (opcional)" placeholder="Dormí mal, mucho trabajo, piernas cargadas…"
-              value={note} onChange={(e) => setNote(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />
+            <Suspense fallback={<Box sx={{ height: 40, width: '100%' }} />}><NoteField value={note} onChange={setNote} /></Suspense>
             <Button variant="outlined" disabled={!online || busy} onClick={() => save(mood, sore, note)} sx={{ flexShrink: 0 }}>Guardar nota</Button>
           </Stack>
         ) : (
@@ -132,57 +130,7 @@ export function CheckIn({ data }: { data: GarminData }) {
           </Stack>
         </Box>
       </Stack>
-      <InjuryDialog value={injDialog} onClose={() => setInjDialog(null)} />
+      {(injDialog || injUsed) && <Suspense fallback={null}><InjuryDialog value={injDialog} onClose={() => { setInjUsed(true); setInjDialog(null); }} /></Suspense>}
     </Card>
-  );
-}
-
-function InjuryDialog({ value, onClose }: { value: Injury | 'new' | null; onClose: () => void }) {
-  const isNew = value === 'new';
-  const inj = value && value !== 'new' ? value : null;
-  const [area, setArea] = useState('');
-  const [sev, setSev] = useState(2);
-  const [start, setStart] = useState(isoLocal(new Date()));
-  const [notes, setNotes] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    setErr(null);
-    setArea(inj?.area ?? ''); setSev(inj?.severity ?? 2); setStart(inj?.start ?? isoLocal(new Date())); setNotes(inj?.notes ?? '');
-  }, [value]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const act = async (body: Record<string, unknown>) => {
-    setBusy(true); setErr(null);
-    try { await call('./api/injury', body); refreshData(); onClose(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
-  };
-  return (
-    <Dialog open={!!value} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
-      <DialogTitle sx={{ pb: 1 }}>{isNew ? 'Nueva molestia o lesión' : inj?.area}</DialogTitle>
-      <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
-          {isNew && <TextField label="Zona" placeholder="Rodilla derecha, gemelo, espalda baja…" value={area} onChange={(e) => setArea(e.target.value)}
-            slotProps={{ htmlInput: { maxLength: 60 } }} autoFocus />}
-          <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Intensidad</Typography>
-            <ToggleButtonGroup exclusive size="small" value={sev} onChange={(_, v) => v && setSev(v)} sx={pillGroup}>
-              {SEVERITY.map((l, i) => <ToggleButton key={l} value={i + 1}>{l}</ToggleButton>)}
-            </ToggleButtonGroup>
-          </Box>
-          {isNew && <TextField label="Desde" type="date" value={start} onChange={(e) => setStart(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
-          <TextField label="Notas (opcional)" placeholder="Cuándo duele, qué la empeora…" value={notes} onChange={(e) => setNotes(e.target.value)}
-            multiline minRows={2} slotProps={{ htmlInput: { maxLength: 500 } }} />
-          {inj?.end && <Alert severity="success">Recuperada el {dateShort(toDate(inj.end))}.</Alert>}
-          {err && <Alert severity="error">{err}</Alert>}
-          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end' }}>
-            {inj && <Button color="error" disabled={busy} onClick={() => act({ action: 'delete', id: inj.id })} sx={{ mr: 'auto' }}>Borrar</Button>}
-            {inj && !inj.end && <Button variant="outlined" color="success" disabled={busy} onClick={() => act({ action: 'close', id: inj.id })}>Ya estoy bien</Button>}
-            {inj?.end && <Button variant="outlined" disabled={busy} onClick={() => act({ action: 'reopen', id: inj.id })}>Ha vuelto</Button>}
-            <Button variant="contained" disableElevation disabled={busy || (isNew && !area.trim())}
-              onClick={() => act(isNew ? { action: 'add', area, severity: sev, start, notes } : { action: 'update', id: inj!.id, severity: sev, notes })}>
-              {busy ? 'Guardando…' : 'Guardar'}
-            </Button>
-          </Stack>
-        </Stack>
-      </DialogContent>
-    </Dialog>
   );
 }

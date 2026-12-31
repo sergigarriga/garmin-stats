@@ -2,15 +2,16 @@ import { useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
+import { Tip as Tooltip } from '../later';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined';
 import { isoLocal, toDate, type Activity, type Day, type GarminData, type RecordItem } from '../data';
-import { dateLong, dateShort, dec1, duration, int } from '../format';
+import { dateFmt, dateLong, dateShort, dec1, duration, int } from '../format';
 import { CATEGORY, SPORTS, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, PillTabs, SectionTitle, chartSx, press } from '../ui';
-import { LineChart } from '@mui/x-charts/LineChart';
+import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
+import { PillTabs, chartSx } from '../cards';
+import { LineChart } from '../later';
 import { timeAxis } from '../charts';
 import MonitorWeightOutlined from '@mui/icons-material/MonitorWeightOutlined';
 
@@ -45,7 +46,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
       const col = [];
       for (let k = 0; k < 7; k++) {
         const iso = isoLocal(cur);
-        if (cur.getDate() === 1) months.push({ i: w, label: cur.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '') });
+        if (cur.getDate() === 1) months.push({ i: w, label: dateFmt(cur, { month: 'short' }).replace('.', '') });
         col.push({ d: iso, day: byDay.get(iso), acts: actsBy.get(iso) ?? [], future: cur > end });
         cur.setDate(cur.getDate() + 1);
       }
@@ -60,6 +61,8 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
   };
   const shade = (l: number) => (l < 0 ? alpha('#808080', 0.1) : alpha(color, [0.12, 0.3, 0.5, 0.75, 1][l]));
   const CELL = 13, GAP = 3;
+  const [tip, setTip] = useState<{ el: HTMLElement; text: string } | null>(null);
+  const show = (t: EventTarget) => { const el = t as HTMLElement, text = el.getAttribute('aria-label'); setTip(el.tagName === 'I' && text ? { el, text } : null); };
   return (
     <Card sx={{ ...CARD_SX }}>
       <Box sx={{ overflowX: 'auto', pb: 1 }}>
@@ -69,31 +72,29 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
               sx={{ position: 'absolute', left: m.i * (CELL + GAP) + 26 }}>{m.label}</Typography>
           ))}
         </Box>
-        <Stack direction="row" sx={{ gap: `${GAP}px` }}>
-          <Stack sx={{ gap: `${GAP}px`, mr: 0.5, width: 22 }}>
-            {['L', '', 'X', '', 'V', '', 'D'].map((l, i) => (
-              <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: 11 }}>{l}</Typography>
+        {/* Un solo globo para todas las casillas (son cientos) y casillas sin componentes: así la página no se para al pintarlas. */}
+        <Tooltip open={!!tip} title={tip?.text ?? ''} describeChild disableInteractive slotProps={{ popper: { anchorEl: tip?.el } }}>
+          <Stack direction="row" role="group" aria-label="Tus días" sx={{ gap: `${GAP}px`,
+            '& i': { display: 'block', width: CELL, height: CELL, borderRadius: '4px', position: 'relative' },
+            '& i[data-act]': { cursor: 'pointer', '&::after': { content: '""', position: 'absolute', inset: 4, borderRadius: '50%', bgcolor: mode === 'dark' ? '#0E0E0F' : '#fff' } } }}
+            onPointerOver={(e) => { if (e.pointerType === 'mouse') show(e.target); }} onPointerLeave={() => setTip(null)}
+            onClick={(e) => { const id = (e.target as HTMLElement).dataset?.act; if (id) go(`act-${id}`); else show(e.target); }}>
+            <Stack sx={{ gap: `${GAP}px`, mr: 0.5, width: 22 }}>
+              {['L', '', 'X', '', 'V', '', 'D'].map((l, i) => (
+                <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: 11 }}>{l}</Typography>
+              ))}
+            </Stack>
+            {weeks.map((col, w) => (
+              <div key={w} style={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
+                {col.map((c) => (c.future ? <i key={c.d} /> : (
+                  <i key={c.d} role="img" data-act={c.acts[0]?.id} style={{ backgroundColor: shade(level(c)) }}
+                    aria-label={`${dateLong(toDate(c.d))}: ${c.day?.steps != null ? `${int(c.day.steps)} pasos` : 'sin datos'}`
+                      + (c.acts.length ? ` · ${c.acts.map((a) => `${a.group}${a.km ? ` ${dec1(a.km)} km` : ''}`).join(', ')}` : '')} />
+                )))}
+              </div>
             ))}
           </Stack>
-          {weeks.map((col, w) => (
-            <Stack key={w} sx={{ gap: `${GAP}px` }}>
-              {col.map((c) => {
-                const l = level(c);
-                const tip = `${dateLong(toDate(c.d))}: ${c.day?.steps != null ? `${int(c.day.steps)} pasos` : 'sin datos'}`
-                  + (c.acts.length ? ` · ${c.acts.map((a) => `${a.group}${a.km ? ` ${dec1(a.km)} km` : ''}`).join(', ')}` : '');
-                return (
-                  <Tooltip key={c.d} title={tip} disableInteractive>
-                    <Box role="img" onClick={() => c.acts[0] && go(`act-${c.acts[0].id}`)}
-                      sx={{ width: CELL, height: CELL, borderRadius: '4px', bgcolor: c.future ? 'transparent' : shade(l),
-                        cursor: c.acts.length ? 'pointer' : 'default', position: 'relative',
-                        '&::after': c.acts.length ? { content: '""', position: 'absolute', inset: 4, borderRadius: '50%',
-                          bgcolor: mode === 'dark' ? '#0E0E0F' : '#fff' } : undefined }} />
-                  </Tooltip>
-                );
-              })}
-            </Stack>
-          ))}
-        </Stack>
+        </Tooltip>
       </Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
         <Typography variant="caption" color="text.secondary">Pasos frente a tu objetivo:</Typography>

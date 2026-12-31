@@ -14,7 +14,8 @@ import { call } from './api';
 import { isoLocal, type GarminData } from './data';
 import { hm, int } from './format';
 import { R, useCat } from './theme';
-import { IconBubble, Useful } from './ui';
+import { IconBubble } from './ui';
+import { Useful } from './useful';
 
 export interface BriefText {
   tone: 'positive' | 'neutral' | 'attention';

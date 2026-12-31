@@ -4,15 +4,15 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Bedtime from '@mui/icons-material/Bedtime';
-import { BarChart } from '@mui/x-charts/BarChart';
-import { LineChart } from '@mui/x-charts/LineChart';
-import { ChartsReferenceLine } from '@mui/x-charts/ChartsReferenceLine';
+import { BarChart, LineChart, ChartsReferenceLine } from '../later';
+import { Below } from '../early';
 import { lastWith, mean, rolling, sliceRange, toDate, weekly, type GarminData, type Range } from '../data';
 import { clockFromNoon, dateLong, hm, hmShort, int } from '../format';
 import { SLEEP_STAGES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
 import { KeyFacts, sleepFacts } from '../highlights';
-import { CARD_SX, ChartCard, EmptyState, IconBubble, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx, AiBadge } from '../ui';
+import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
+import { ChartCard, EmptyState, InsightList, RangeToggle, chartSx, AiBadge } from '../cards';
 
 const STAGES = [
   { key: 'deepH', label: 'Profundo' },
@@ -97,6 +97,7 @@ export default function Sleep({ data }: { data: GarminData }) {
         </Card>
       )}
 
+      <Below height={1600}>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' } }}>
         <ChartCard help="sleepStages" title="Duración y fases" subtitle={useWeeks ? 'Media por semana' : 'Cada noche'}>
           <BarChart
@@ -146,6 +147,7 @@ export default function Sleep({ data }: { data: GarminData }) {
       <SectionTitle>Qué dicen tus datos</SectionTitle>
       {data.ai && <Box sx={{ mt: -1, mb: 2 }}><AiBadge at={data.ai.generatedAt} /></Box>}
       <InsightList items={data.ai?.sleep?.length ? data.ai.sleep : data.insights.sueno} color={cat('sleep')} />
+      </Below>
     </Box>
   );
 }

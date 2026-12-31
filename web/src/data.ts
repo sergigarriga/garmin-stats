@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 
 export interface Day {
   d: string;
@@ -215,6 +215,10 @@ export interface Wellness { today?: WellnessDay | null; recent: WellnessDay[]; i
 
 export interface GarminData {
   generatedAt: string;
+  /** Viene de first.js: solo los últimos meses de `days` y `activities`; el resto está al llegar data.js. */
+  partial?: boolean;
+  /** Solo en first.js: lo que Entreno y Gimnasio suman de todo el último año (o de siempre, las series sin peso). */
+  whole?: { sessions: number; min: number; km: Record<string, number>; noKg: number };
   lastSync?: string;
   period: { start: string; end: string };
   profile: { max_hr?: number; rest_hr?: number; age?: number; fitness_age?: number;
@@ -308,7 +312,7 @@ export function stepPace(st: WorkoutStep, refs?: Partial<Record<PaceRef, number>
 }
 
 declare global {
-  interface Window { __GARMIN__?: GarminData; __ACTS__?: Record<number, ActivityDetail> }
+  interface Window { __READY__?: Promise<unknown>; __API__?: { path: string; answer: Promise<Response | void> }; __GARMIN__?: GarminData; __ACTS__?: Record<number, ActivityDetail> }
 }
 
 /** Versión de esta página (la pone vite.config.ts). Se lee del HTML para que los demás archivos no cambien si el código no cambia. */
@@ -329,7 +333,7 @@ export function useGarminData(intervalMs = 60_000) {
   const etag = useRef<string | null>(null);
 
   const check = useCallback(async () => {
-    setChecking(true);
+    startTransition(() => setChecking(true));
     const tag = await fetch('./data.js', { method: 'HEAD', cache: 'no-store' })
       .then((r) => (r.ok ? r.headers.get('etag') : null)).catch(() => null);
     const same = !!tag && tag === etag.current && !!window.__GARMIN__;
@@ -338,8 +342,7 @@ export function useGarminData(intervalMs = 60_000) {
       s.src = `./data.js?t=${Date.now()}`;
       const done = () => {
         s.remove();
-        setChecking(false);
-        setLastCheck(new Date());
+        startTransition(() => { setChecking(false); setLastCheck(new Date()); });
         const d = window.__GARMIN__;
         // Hay una versión MÁS NUEVA de la página: recargar para usarla. Nunca hacia atrás y como mucho una
         // vez cada 5 minutos, para que no pueda entrar en bucle si los datos aún no conocen la versión nueva.
@@ -358,7 +361,7 @@ export function useGarminData(intervalMs = 60_000) {
           current.current = d.generatedAt;
           setData(d);
           if (!first) setFresh(true);
-        }
+        } else if (d) startTransition(() => setData(d));  // los mismos datos, ya con todo el historial (o nada nuevo)
         resolve(d);
       };
       if (same) { done(); return; }

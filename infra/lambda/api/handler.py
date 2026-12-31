@@ -159,15 +159,15 @@ def _refresh_site(coach) -> None:
     """Recalcula en su data.js lo que depende de lo que acaba de cambiar (plan, ritmos, natación, cómo se
     encuentra) para que la web lo vea al momento, sin esperar a la próxima sincronización."""
     from datetime import datetime
-    from garmin_stats import training
+    from garmin_stats import sitefile, training
     data = _read_data()
     training.enrich(data)
     data["coach"] = coach.view(data)
     data["generatedAt"] = datetime.now().astimezone().isoformat(timespec="seconds")
-    body = "window.__GARMIN__=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n"
-    (ROOT / "site" / "data.js").write_text(body, encoding="utf-8")  # la respuesta de esta petición ya lo ve
-    s3.put_object(Bucket=BUCKET, Key=_site("data.js"), Body=body.encode(), ContentType="text/javascript; charset=utf-8",
-                  CacheControl="no-store")
+    for name, body in sitefile.files(data).items():
+        (ROOT / "site" / name).write_text(body, encoding="utf-8")  # la respuesta de esta petición ya lo ve
+        s3.put_object(Bucket=BUCKET, Key=_site(name), Body=body.encode(), ContentType="text/javascript; charset=utf-8",
+                      CacheControl="no-store")
 
 
 def _usage_stats(uid: str) -> dict:
@@ -469,8 +469,7 @@ def _handle(event):
         return _json(200, {"ok": True, "devices": len(subs[-10:])})
     if path == "/api/push/test":
         _lambda.invoke(FunctionName=os.environ["NOTIFY_FUNCTION"], InvocationType="Event",
-                       Payload=json.dumps({"uid": user["uid"], "message": {"title": "Runch", "body": "¡Listo! Así te llegará el aviso de cada mañana.",
-                                                                           "url": "/#hoy", "tag": "test"}}).encode())
+                       Payload=json.dumps({"uid": user["uid"]}).encode())
         return _json(200, {"ok": True})
 
     # --- chat y plan (necesitan sus datos)
@@ -1140,7 +1139,8 @@ def _google_forget(uid: str) -> bool | None:
 def _wipe_health_data(uid: str) -> None:
     """Borra los datos descargados (no el plan, la comida ni el chat) para empezar de cero con otra fuente."""
     sp, site = U.state_prefix(uid), U.site_prefix(uid)
-    for prefix in (sp + "garmin.sqlite", sp + "sync_status.json", sp + "fit/", site + "data.js", site + "acts/"):
+    for prefix in (sp + "garmin.sqlite", sp + "sync_status.json", sp + "fit/", site + "data.js", site + "first.js",
+                   site + "acts/"):
         _delete_prefix(prefix)
 
 

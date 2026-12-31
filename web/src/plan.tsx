@@ -1,6 +1,7 @@
 // «Tu plan»: qué plan tienes, qué incluye Runch Plus y el pago (Stripe Checkout) o la gestión de la suscripción
 // (portal de Stripe). Se abre desde el menú y sola cuando una función es de pago (la API responde 402).
 import { useCallback, useEffect, useState } from 'react';
+import { dateFmt } from './format';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -35,7 +36,7 @@ export interface Billing {
 }
 
 const eur = (v: number) => `${v.toFixed(2).replace('.', ',').replace(',00', '')} €`;
-const day = (epoch: number) => new Date(epoch * 1000).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+const day = (epoch: number) => dateFmt(new Date(epoch * 1000), { day: 'numeric', month: 'long', year: 'numeric' });
 const FEATURES: { label: string; free: boolean | string }[] = [
   { label: 'Tus datos, gráficas, récords y detalle de cada entreno', free: true },
   { label: 'Textos del día', free: 'Básicos' },

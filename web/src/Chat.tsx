@@ -21,7 +21,7 @@ import { haptic } from './haptics';
 import { ChatGrow } from './chatGrow';
 import { BRAND, BRAND_DARK } from './brand/colors';
 import { R } from './theme';
-import { Useful } from './ui';
+import { Useful } from './useful';
 
 type Msg = { role: 'user' | 'assistant'; content: string; error?: boolean; retry?: boolean };
 

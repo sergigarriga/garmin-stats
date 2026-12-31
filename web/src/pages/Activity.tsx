@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import { BarChart } from '@mui/x-charts/BarChart';
-import { LineChart } from '@mui/x-charts/LineChart';
-import { ChartsReferenceLine } from '@mui/x-charts/ChartsReferenceLine';
+import { BarChart, LineChart, ChartsReferenceLine } from '../later';
+import { Below } from '../early';
 import { mean, rolling, sliceRange, toDate, weekly, type GarminData, type Range } from '../data';
 import { int } from '../format';
 import { useCat } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
 import { KeyFacts, activityFacts } from '../highlights';
 import DirectionsWalkRounded from '@mui/icons-material/DirectionsWalkRounded';
-import { AiBadge, ChartCard, EmptyState, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx } from '../ui';
+import { PageHeader, SectionTitle } from '../ui';
+import { AiBadge, ChartCard, EmptyState, InsightList, RangeToggle, chartSx } from '../cards';
 import { Weight, YearInActivity } from './Progress';
 
 export default function Activity({ data, go }: { data: GarminData; go: (k: string) => void }) {
@@ -40,6 +40,7 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
         subtitle={`Media ${int(mean(rows.map((r) => r.steps)))} pasos al día · ${int(mean(rows.map((r) => r.floors)))} pisos`}
         action={<RangeToggle value={range} onChange={setRange} />} />
       <KeyFacts facts={activityFacts(data)} />
+      <Below height={1800}>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' } }}>
         <Box sx={{ gridColumn: { lg: '1 / -1' } }}>
           <ChartCard help="steps" title="Pasos" subtitle={useWeeks ? 'Media diaria por semana' : 'Cada día'}>
@@ -73,8 +74,11 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
           <InsightList items={data.ai.activity} color={cat('activity')} />
         </>
       ) : null}
+      </Below>
+      <Below ready={!data.partial}>
       <YearInActivity data={data} go={go} />
       <Weight data={data} />
+      </Below>
     </Box>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import { LineChart } from '@mui/x-charts/LineChart';
+import { LineChart } from '../later';
+import { Below } from '../early';
 import { mean, rolling, sliceRange, toDate, type GarminData, type Range } from '../data';
 import { int } from '../format';
 import { alpha } from '@mui/material/styles';
@@ -8,7 +9,8 @@ import { useCat, useResolvedMode } from '../theme';
 import { timeAxis, yClean } from '../charts';
 import { KeyFacts, heartFacts } from '../highlights';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
-import { ChartCard, EmptyState, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx, AiBadge } from '../ui';
+import { PageHeader, SectionTitle } from '../ui';
+import { ChartCard, EmptyState, InsightList, RangeToggle, chartSx, AiBadge } from '../cards';
 
 export default function Heart({ data }: { data: GarminData }) {
   const cat = useCat();
@@ -41,6 +43,7 @@ export default function Heart({ data }: { data: GarminData }) {
         action={<RangeToggle value={range} onChange={setRange} />} />
       <KeyFacts facts={heartFacts(data)} />
 
+      <Below height={1900}>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' } }}>
         <ChartCard help="rhr" title="FC en reposo" subtitle="Más baja suele indicar mejor forma y recuperación">
           <LineChart height={280} sx={chartSx} grid={{ horizontal: true }}
@@ -83,6 +86,7 @@ export default function Heart({ data }: { data: GarminData }) {
       <SectionTitle>Qué dicen tus datos</SectionTitle>
       {data.ai && <Box sx={{ mt: -1, mb: 2 }}><AiBadge at={data.ai.generatedAt} /></Box>}
       <InsightList items={data.ai?.heart?.length ? data.ai.heart : data.insights.corazon} color={cat('heart')} />
+      </Below>
     </Box>
   );
 }

@@ -39,7 +39,7 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
-  const title = d.title || 'Runch';
+  const title = d.title || 'Mira cómo vas hoy';  // nunca «Runch»: el iPhone ya añade «from Runch»
   const url = d.url || '/#hoy';
   const opts = {
     body: d.body || '',

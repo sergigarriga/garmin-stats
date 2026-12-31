@@ -13,13 +13,14 @@ import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import SyncRounded from '@mui/icons-material/SyncRounded';
-import { LineChart } from '@mui/x-charts/LineChart';
+import { LineChart } from '../later';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { loadActivity, type Activity, type ActivityDetail as Detail, type GarminData, type LegKind } from '../data';
 import { dateLong, dec1, distOf, distText, duration, int, pace, speedOf, speedText, time } from '../format';
 import { R, POWER_ZONES, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
-import { CARD_SX, ChartCard, IconBubble, InfoTip, SectionTitle, TABLE_SX, chartSx } from '../ui';
+import { CARD_SX, IconBubble, InfoTip, SectionTitle } from '../ui';
+import { ChartCard, TABLE_SX, chartSx } from '../cards';
 import { yClean } from '../charts';
 import { SportIcon } from './sport';
 

@@ -1,6 +1,6 @@
 // Comida, la parte que necesita «Hoy»: los tipos, los datos que se comparten con la página de Comida y la tarjeta pequeña.
 // Va en su propio archivo para que al abrir la app no haya que bajar la página de Comida entera.
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -10,7 +10,9 @@ import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
 import { call } from '../api';
 import { dec1, int } from '../format';
 import { useResolvedMode } from '../theme';
-import { ABOVE_COVER, CARD_SX, Cover, IconBubble, press } from '../ui';
+import { CARD_SX, IconBubble, press } from '../ui';
+import { ABOVE_COVER, Cover } from '../useful';
+import { waitFor } from '../early';
 
 // ------------------------------------------------------------------ tipos (los manda /api/food)
 export type Meal = 'desayuno' | 'comida' | 'merienda' | 'cena' | 'picoteo';
@@ -82,9 +84,9 @@ export function useFood() {
   const [view, setView] = useState<FoodView | null>(lastView);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
-    try { setView(await fetchFood()); setError(null); } catch (e) { setError((e as Error).message); }
+    try { const v = await fetchFood(); startTransition(() => { setView(v); setError(null); }); } catch (e) { setError((e as Error).message); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { waitFor(load()); }, [load]);
   /** POST a /api/food/...: la respuesta trae la vista completa. Lanza el Error del servidor. */
   const act = useCallback(async (path: string, body: unknown) => {
     const v = await call<FoodView>(`./api/food/${path}`, body);
