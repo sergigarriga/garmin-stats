@@ -494,8 +494,8 @@ Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes n
   `partial: true` faltan datos: un total «de siempre» sale de `whole` o espera al completo.
 - **Pintar por partes:** al abrir sale primero el marco (cabecera y barra) y, en la tarea siguiente, la página (`framed` en `App.tsx`). Lo de más
   abajo (`Below`, `Steps`, `after` con hueco) hace cola y sale de uno en uno (`turn` en `early.tsx`): el móvil no se queda parado.
-- **Peticiones adelantadas:** `index.html` pide `./api/me` (y la comida o la compra en su página) mientras baja la app; `request()` recoge esa
-  respuesta de `window.__API__` en vez de pedirla otra vez.
+- **Peticiones adelantadas:** `index.html` pide mientras baja la app lo primero que usa cada página (`./api/me`, la comida o la compra; en «Hoy»,
+  también el resumen del día). `request()` recoge esa respuesta de `window.__API__` en vez de pedirla otra vez.
 - **Primera pantalla ligera** (`early.tsx`, `later.tsx`): lo que no se ve al abrir va en su archivo con `after(...)` (ventanas, avisos), en
   `<Below>` (más abajo) o en `<Steps>` (listas largas), y las gráficas se dibujan de una en una: hasta que la persona empieza a bajar, solo
   las que están casi a la vista. Lo que llega de la API se

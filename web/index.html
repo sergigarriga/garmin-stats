@@ -99,13 +99,17 @@
     <script>
       (function () {
         var k = location.hash.slice(1), pages = {/*paginas*/}, all = k.indexOf('act-') === 0,
-          api = ['./api/me'].concat({ comida: './api/food', compra: './api/shopping' }[k] || []);
+          api = [{ comida: './api/food', compra: './api/shopping' }[k] || './api/me'], vio = 0;
         (pages[k.indexOf('act-') ? k : 'act'] || []).forEach(function (f) {
           var l = document.createElement('link'); l.rel = 'modulepreload'; l.crossOrigin = ''; l.href = f; document.head.appendChild(l);
         });
-        // Quién soy y lo que esa página pide a la API, también ya (api.ts lo recoge)
+        // Lo primero que esa página pide a la API, también ya (api.ts lo recoge)
         window.__API__ = {};
         api.forEach(function (p) { window.__API__[p] = fetch(p, { credentials: 'same-origin' }).catch(function () {}); });
+        // En «Hoy», también el resumen del día, si no lo acaba de ver (brief.tsx)
+        try { vio = JSON.parse(localStorage.getItem('gs-brief') || '{}').at || 0; } catch (e) { /* sin almacenamiento */ }
+        if ((!k || k === 'hoy') && Date.now() - vio > 27e5) window.__API__['./api/brief'] = fetch('./api/brief', { method: 'POST',
+          credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Garmin-Stats': '1' }, body: '{}' }).catch(function () {});
         function get(src) {
           return new Promise(function (ok, no) {
             var s = document.createElement('script'); s.src = src; s.fetchPriority = 'high'; s.onload = ok; s.onerror = no; document.head.appendChild(s);

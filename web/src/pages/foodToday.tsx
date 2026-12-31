@@ -62,6 +62,7 @@ const stored = (): FoodView | null => {
   try { const v = JSON.parse(localStorage.getItem(FOOD_VIEW) ?? 'null') as FoodView | null; return v?.prefs && v.entries ? v : null; } catch { return null; }
 };
 let lastView: FoodView | null = stored();
+let got = false;
 let inflight: Promise<FoodView> | null = null;
 const remember = (x: FoodView) => {
   lastView = x;
@@ -71,11 +72,12 @@ const remember = (x: FoodView) => {
   } catch { /* sin almacenamiento */ }
 };
 function fetchFood(): Promise<FoodView> {
-  inflight ??= call<FoodView>('./api/food').then((x) => { remember(x); return x; }).finally(() => { inflight = null; });
+  inflight ??= call<FoodView>('./api/food').then((x) => { got = true; remember(x); return x; }).finally(() => { inflight = null; });
   return inflight;
 }
 /** Trae Comida por adelantado (al abrir la app) para que la página salga ya pintada. */
 export function prefetchFood() {
+  if (got) return;  // se ha abierto la app en Comida: ya está
   try { if (localStorage.getItem(FOOD_ON) !== '1') return; } catch { return; }
   fetchFood().catch(() => { /* ya se reintentará al entrar */ });
 }
