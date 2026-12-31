@@ -213,7 +213,7 @@ Resources:
       Code: api
       Role: !GetAtt ApiRole.Arn
       Timeout: 900
-      MemorySize: 512
+      MemorySize: 1024  # la CPU va con la memoria: con 512 MB los arranques en frío se notaban
       Environment:
         Variables:
           BUCKET: !Ref SiteBucket
@@ -627,7 +627,7 @@ Resources:
           var req = event.request;
           var u = req.uri;
           // Archivos públicos sin datos: instalar la app e icono de la pantalla de inicio
-          if (u === '/manifest.webmanifest' || u === '/sw.js' || u.indexOf('/icons/') === 0 || u.indexOf('/fonts/') === 0 || u === '/favicon.ico'
+          if (u === '/manifest.webmanifest' || u === '/sw.js' || u.indexOf('/icons/') === 0 || u.indexOf('/fonts/') === 0 || u.indexOf('/assets/') === 0 || u === '/favicon.ico'
               || u === '/apple-touch-icon.png' || u === '/apple-touch-icon-precomposed.png'
               || u === '/robots.txt' || u === '/sitemap.xml') return req;
           // Calendario del plan: las apps de calendario no mandan cookie. La dirección lleva un código secreto
@@ -681,6 +681,24 @@ Resources:
           return req;
         }
 
+  # Con la política «CachingDisabled» CloudFront NO comprime nada, aunque ponga Compress. Esta sí: admite gzip y brotli y respeta
+  # la cabecera de cada archivo (MinTTL 0: lo que va con no-store o no-cache no se reutiliza sin preguntar). La clave es la ruta ya
+  # reescrita por GuardFunction (/u/<persona>/data.js), así que los datos de una persona nunca salen para otra.
+  SiteCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub garmin-stats-site-${AWS::StackName}
+        MinTTL: 0
+        DefaultTTL: 0
+        MaxTTL: 31536000
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingGzip: true
+          EnableAcceptEncodingBrotli: true
+          CookiesConfig: { CookieBehavior: none }
+          HeadersConfig: { HeaderBehavior: none }
+          QueryStringsConfig: { QueryStringBehavior: none }
+
   Distribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -711,7 +729,7 @@ Resources:
           TargetOriginId: site
           ViewerProtocolPolicy: redirect-to-https
           Compress: true
-          CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad            # CachingDisabled
+          CachePolicyId: !Ref SiteCachePolicy
           ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03  # SecurityHeadersPolicy
           FunctionAssociations:
             - { EventType: viewer-request, FunctionARN: !GetAtt GuardFunction.FunctionMetadata.FunctionARN }

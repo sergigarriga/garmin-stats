@@ -83,7 +83,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
                   + (c.acts.length ? ` · ${c.acts.map((a) => `${a.group}${a.km ? ` ${dec1(a.km)} km` : ''}`).join(', ')}` : '');
                 return (
                   <Tooltip key={c.d} title={tip} disableInteractive>
-                    <Box onClick={() => c.acts[0] && go(`act-${c.acts[0].id}`)}
+                    <Box role="img" onClick={() => c.acts[0] && go(`act-${c.acts[0].id}`)}
                       sx={{ width: CELL, height: CELL, borderRadius: '4px', bgcolor: c.future ? 'transparent' : shade(l),
                         cursor: c.acts.length ? 'pointer' : 'default', position: 'relative',
                         '&::after': c.acts.length ? { content: '""', position: 'absolute', inset: 4, borderRadius: '50%',

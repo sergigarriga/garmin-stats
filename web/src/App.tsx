@@ -1,8 +1,7 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { PullToRefresh, useManualSync } from './sync';
 import { startTracking, track } from './track';
 import { DailyBrief } from './brief';
-import { PlanDialog, readBillingReturn } from './plan';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import Alert from '@mui/material/Alert';
@@ -12,8 +11,9 @@ import FavoriteBorderRounded from '@mui/icons-material/FavoriteBorderRounded';
 import KeyOutlined from '@mui/icons-material/KeyOutlined';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import { OwnerCtx } from './owner';
-import { AdminDialog, DeleteAccountDialog, GarminKeyDialog, useMe, type Me } from './account';
-import Onboarding from './pages/Onboarding';
+import { readBillingReturn, useGoogleReturn, useMe, type Me } from './api';
+import { hold, Replay } from './early';
+import type { DialogKey } from './extras';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
@@ -55,30 +55,52 @@ import { IosPushHelpDialog, MorningPushCard } from './morningPush';
 import { emptyGarminData, useGarminData, useNow, type GarminData } from './data';
 import { relative, time } from './format';
 import Today, { TodayDetail, TodayWeek } from './pages/Today';
-import Sleep from './pages/Sleep';
-import Heart from './pages/Heart';
-import Activity from './pages/Activity';
-import Training from './pages/Training';
-import Insights from './pages/Insights';
-import PlanPage from './pages/PlanPage';
-import Paces from './pages/Paces';
-import Gym from './pages/Gym';
-import Food, { prefetchFood } from './pages/Food';
-import Shopping from './pages/Shopping';
+import { prefetchFood } from './pages/foodToday';
 import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
-import ActivityDetail from './pages/ActivityDetail';
-import Chat from './Chat';
 import { press } from './ui';
 import { GLASS, slide, slot, useDir } from './liquid';
-import { GoogleHealthAlert, GoogleHealthDialog, useGoogleReturn } from './googleHealth';
 import { LATEST, WhatsNew } from './whatsnew';
 import { Spotlight } from './spotlight';
-import { WelcomeTour } from './tour';
 import NewReleasesOutlined from '@mui/icons-material/NewReleasesOutlined';
 import LockRounded from '@mui/icons-material/LockRounded';
 import { BRAND, BRAND_INK, brandTint, sectionInk } from './brand/colors';
 import { R, SEG_CHIP } from './theme';
+
+// Cada pantalla es un archivo aparte: al abrir la app solo baja «Hoy». El resto se descarga solo, por detrás, en cuanto
+// la primera pantalla está puesta (`warmUp`), así que al cambiar de pestaña ya está ahí y también sin conexión.
+const LOAD = {
+  Sleep: () => import('./pages/Sleep'),
+  Heart: () => import('./pages/Heart'),
+  Activity: () => import('./pages/Activity'),
+  Food: () => import('./pages/Food'),
+  Shopping: () => import('./pages/Shopping'),
+  Training: () => import('./pages/Training'),
+  PlanPage: () => import('./pages/PlanPage'),
+  Paces: () => import('./pages/Paces'),
+  Gym: () => import('./pages/Gym'),
+  Insights: () => import('./pages/Insights'),
+  ActivityDetail: () => import('./pages/ActivityDetail'),
+  Chat: () => import('./Chat'),
+};
+const Sleep = lazy(LOAD.Sleep), Heart = lazy(LOAD.Heart), Activity = lazy(LOAD.Activity), Food = lazy(LOAD.Food);
+const Shopping = lazy(LOAD.Shopping), Training = lazy(LOAD.Training), PlanPage = lazy(LOAD.PlanPage), Paces = lazy(LOAD.Paces);
+const Gym = lazy(LOAD.Gym), Insights = lazy(LOAD.Insights), ActivityDetail = lazy(LOAD.ActivityDetail), Chat = lazy(LOAD.Chat);
+const Onboarding = lazy(() => import('./pages/Onboarding'));
+/** Descarga las demás pantallas de una en una, en ratos libres, para no estorbar a la que se está viendo. */
+async function warmUp() {
+  if ((navigator as unknown as { connection?: { saveData?: boolean } }).connection?.saveData) return;  // ahorro de datos: solo lo que se abra
+  const idle = () => new Promise<void>((ok) => { if ('requestIdleCallback' in window) requestIdleCallback(() => ok(), { timeout: 4000 }); else setTimeout(ok, 300); });
+  for (const load of Object.values(LOAD)) {
+    await idle();
+    await load().catch(() => { /* sin red: se pedirá al entrar */ });
+  }
+}
+
+// El chat y las ventanas de la cuenta también llegan un instante después de la primera pantalla.
+hold('open-chat', 'open-plan');
+const Extras = lazy(() => import('./extras'));
+const GoogleHealthAlert = lazy(() => import('./googleHealth').then((m) => ({ default: m.GoogleHealthAlert })));
 
 type Page = { key: string; label: string; icon: ReactElement; render: (d: GarminData, go: (k: string) => void) => ReactElement };
 
@@ -513,7 +535,7 @@ export default function App() {
   const signedIn = !!me;
   useEffect(() => { if (signedIn) startTracking(); }, [signedIn]);
   useEffect(() => { if (signedIn) track('view', page.startsWith('act-') ? 'entreno-detalle' : page); }, [signedIn, page]);
-  const [dialog, setDialog] = useState<null | 'admin' | 'key' | 'delete' | 'google'>(null);
+  const [dialog, setDialog] = useState<DialogKey | null>(null);
   // Vuelta de Google Health (reconectar desde la app): se avisa una vez.
   const googleReturn = useGoogleReturn();
   const hasData = !!data;
@@ -555,6 +577,9 @@ export default function App() {
   // Ya hay datos en el servidor pero esta página se cargó antes: traerlos
   useEffect(() => { if (me?.hasData && !data) check(); }, [me?.hasData, data, check]);
   const { syncing, sync } = useManualSync(viewData, check, onSynced);
+  // Con la primera pantalla puesta, se van trayendo las demás.
+  const started = !!viewData;
+  useEffect(() => { if (!started) return; const t = window.setTimeout(warmUp, 2500); return () => window.clearTimeout(t); }, [started]);
   // Tras guardar algo (marca, test, cómo estás…) la API ya ha reescrito data.js: se vuelve a leer
   useEffect(() => { const on = () => { check(); }; window.addEventListener('gs-refresh', on); return () => window.removeEventListener('gs-refresh', on); }, [check]);
 
@@ -586,7 +611,7 @@ export default function App() {
   useEffect(() => { if (actId == null) setLast((l) => ({ ...l, [section.key]: pageKey })); }, [pageKey, section.key, actId]);
 
   if (!viewData) {
-    if (me && !me.hasData) return <Onboarding me={me} refresh={refreshMe} onData={() => { check(); }} onSkip={enterWithoutData} />;
+    if (me && !me.hasData) return <Suspense fallback={null}><Onboarding me={me} refresh={refreshMe} onData={() => { check(); }} onSkip={enterWithoutData} /></Suspense>;
     return (
       <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3, textAlign: 'center' }}>
         {meError
@@ -642,7 +667,7 @@ export default function App() {
               </Tabs>
             )}
             {!mobile && (
-              <Tooltip title={syncing ? `Conectando con ${srcName}…` : hasData ? `Datos de las ${time(generated)}. Se actualizan solos cada hora; pulsa para traerlos ahora.` : 'Aún no hay datos sincronizados.'}>
+              <Tooltip title={syncing ? `Conectando con ${srcName}…` : hasData ? `Datos de las ${time(generated)}. Se actualizan solos cada dos horas, de 7 a 23 h; pulsa para traerlos ahora.` : 'Aún no hay datos sincronizados.'}>
                 <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary' }}>
                   <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{statusLabel}</Typography>
                   <IconButton size="small" onClick={() => { sync(); }} disabled={syncing} aria-label="Actualizar datos ahora"
@@ -667,14 +692,14 @@ export default function App() {
       {/* Hueco del mismo alto que la cabecera fija */}
       <Box aria-hidden sx={{ pt: { xs: 'calc(env(safe-area-inset-top) + 10px)', sm: 'env(safe-area-inset-top)' } }}><Toolbar sx={{ minHeight: { xs: 56, sm: 68 } }} /></Box>
 
-      <Container maxWidth="lg" sx={{ pt: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}>
+      <Container component="main" maxWidth="lg" sx={{ pt: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}>
         {me?.status === 'key_invalid' && (
           <Alert severity="warning" sx={{ mb: 2 }}
             action={<Button color="inherit" size="small" onClick={() => setDialog('key')}>Poner clave nueva</Button>}>
             Garmin ya no acepta tu clave (puede haber caducado): tus datos no se actualizan.
           </Alert>
         )}
-        {me && <GoogleHealthAlert me={me} onSynced={setInfo} />}
+        {me && (me.source === 'google' || me.status.startsWith('google')) && <Suspense fallback={null}><GoogleHealthAlert me={me} onSynced={setInfo} /></Suspense>}
         {!hasData && me && (
           <Alert severity="info" sx={{ mb: 2 }}
             action={<Button color="inherit" size="small" onClick={openOnboarding}>{me.status === 'active' ? 'Ver estado' : 'Conectar datos'}</Button>}>
@@ -699,23 +724,19 @@ export default function App() {
         {shownAct == null && shownKey === 'hoy' && remote && vapid && me && pushState === 'inactive' && (mobile || !me.pushEnabled) && (
           <MorningPushCard vapid={vapid} onActivated={onPushActivated} onInfo={setInfo} />
         )}
-        {content}
+        {/* Fuera de la clave de cada página: al cambiar de pestaña se sigue viendo la anterior hasta que la nueva está lista. */}
+        <Suspense fallback={<Box sx={{ minHeight: '100vh' }} />}>{content}</Suspense>
         <Typography variant="caption" color="text.disabled" sx={{ display: 'block', textAlign: 'center', textWrap: 'balance', mt: 6 }}>
           {me?.source === 'google' ? 'Datos de Google Health' : 'Datos de Garmin Connect'} · No es consejo médico · {hasData ? `actualizado ${relative(generated, now)}` : 'sin datos todavía'}
         </Typography>
       </Container>
 
       {mobile && <GlassNav current={section} go={go} last={last} sections={sections} />}
-      <AdminDialog open={dialog === 'admin'} onClose={() => setDialog(null)} />
-      <GarminKeyDialog open={dialog === 'key'} onClose={() => setDialog(null)} onDone={() => { refreshMe(); setInfo('Clave guardada: actualizando tus datos de Garmin…'); }} />
-      <DeleteAccountDialog open={dialog === 'delete'} onClose={() => setDialog(null)} />
-      <GoogleHealthDialog open={dialog === 'google'} onClose={() => setDialog(null)} me={me} onChanged={setInfo} />
       {mobile && <PullToRefresh onRefresh={() => { sync(); }} busy={syncing} />}
 
-      <Chat showFab={!mobile} showCost={isOwner} />
+      <ErrorBoundary silent><Suspense fallback={null}><Chat showFab={!mobile} showCost={isOwner} /><Replay name="open-chat" /></Suspense></ErrorBoundary>
       <WhatsNew me={me} go={go} ready={!!me} />
-      <WelcomeTour me={me} />
-      <PlanDialog />
+      <ErrorBoundary silent><Suspense fallback={null}><Extras dialog={dialog} close={() => setDialog(null)} me={me} refreshMe={refreshMe} onInfo={setInfo} /></Suspense></ErrorBoundary>
       <DailyBrief name={me?.name} ready={hasData && me?.status === 'active'} hasData={hasData} entitled={me?.entitled ?? true} data={viewData} go={go} />
       <Spotlight />
       {/* Avisos abajo, por encima de la barra de navegación del móvil: arriba quedaban tapados por la cabecera y la hora. */}

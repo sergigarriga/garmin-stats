@@ -16,7 +16,7 @@ Navegador ──HTTPS──> CloudFront (xxxx.cloudfront.net)
                       │              → pone la cookie de sesión gs_session (HMAC, 30 días)
                       ├─ /api/*    → Lambda "api" (chat, plan)       [CloudFront Function comprueba la sesión]
                       └─ /*        → S3 privado (web + data.js + acts/)  [CloudFront Function + OAC]
-EventBridge Scheduler (cada hora) → Lambda garmin-stats-sync → Garmin API → S3 (state/ + site/)
+EventBridge Scheduler (cada 2 h, de 7 a 23 h) → Lambda garmin-stats-sync → Garmin API → S3 (state/ + site/)
 ```
 
 - **Sin Cognito y sin Lambda@Edge:** una CloudFront Function (viewer-request) comprueba la cookie `gs_session`
@@ -77,7 +77,7 @@ Para personas sin Garmin. Flujo y contrato de la API en el README ("Google Healt
 ```
 Web ── GET /api/google/connect ──> Lambda api ──302──> Google (OAuth + PKCE, solo lectura)
 Google ──302──> /api/google/callback ──> Lambda api: código → refresh token → SSM users/<uid>/google-token
-EventBridge (cada hora) → Lambda sync → refresh token → access token → health.googleapis.com/v4 → S3 (state/ + site/)
+EventBridge (cada 2 h, de 7 a 23 h) → Lambda sync → refresh token → access token → health.googleapis.com/v4 → S3 (state/ + site/)
 ```
 
 - La CloudFront Function de la sesión copia el dominio público en `x-viewer-host` para `/api/*`: la dirección de vuelta

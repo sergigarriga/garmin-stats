@@ -14,9 +14,9 @@ import UndoRounded from '@mui/icons-material/UndoRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { mmss, stepPace, stepWatts, toDate, type Refs, type PlanSession, type SessionType, type WorkoutStep } from './data';
 import { dec1, distText, speedText } from './format';
-import { R, useResolvedMode } from './theme';
+import { inkOf, R, useResolvedMode } from './theme';
 import { Rich } from './rich';
-import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
+import { BRAND_INK, brandTint } from './brand/colors';
 
 export type { Refs };
 
@@ -103,7 +103,7 @@ function Profile({ flat, color }: { flat: Flat[]; color: string }) {
   const total = flat.reduce((a, f) => a + f.sec, 0) || 1;
   return (
     <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: 72, px: 0.5, py: 1, borderRadius: R.box, bgcolor: alpha(color, 0.06) }}
-      aria-label="Perfil de intensidad del entreno">
+      role="img" aria-label="Perfil de intensidad del entreno">
       {flat.map((f, i) => {
         const hard = f.st.kind === 'active';
         return (
@@ -232,7 +232,7 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
             </Typography>
             <Typography sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, mt: 0.25 }}>{s.title}</Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
-              <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 12, fontWeight: 600, color, bgcolor: alpha(color, 0.14) }}>{SESSION_TYPE[s.type].label}</Box>
+              <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 12, fontWeight: 600, color: inkOf(color, mode), bgcolor: alpha(color, 0.14) }}>{SESSION_TYPE[s.type].label}</Box>
               <Typography variant="body2" color="text.secondary">
                 {[s.distance_km ? `${dec1(s.distance_km)} km` : null, s.duration_min ? `${s.duration_min} min` : null, s.target].filter(Boolean).join(' · ')}
               </Typography>
@@ -265,12 +265,12 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
               <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
                 <Button onClick={() => setConfirm(false)} sx={{ flex: 1 }}>Cancelar</Button>
                 <Button variant="contained" disableElevation disabled={busy} onClick={() => act(() => onRedo(s))}
-                  sx={{ flex: 2, bgcolor: BRAND, '&:hover': { bgcolor: BRAND_DARK } }}>{busy ? 'Guardando…' : 'Sí, lo hago hoy'}</Button>
+                  sx={{ flex: 2 }}>{busy ? 'Guardando…' : 'Sí, lo hago hoy'}</Button>
               </Stack>
             </Box>
           ) : (
             <Button fullWidth variant="contained" disableElevation startIcon={<ReplayRounded />} onClick={() => setConfirm(true)}
-              sx={{ mt: 2.5, py: 1.5, bgcolor: BRAND, '&:hover': { bgcolor: BRAND_DARK } }}>
+              sx={{ mt: 2.5, py: 1.5 }}>
               {canRepeat ? 'Repetirlo hoy' : 'Hacerlo hoy'}
             </Button>
           )

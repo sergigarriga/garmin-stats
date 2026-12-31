@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light dark" />
     <title>Runch</title>
+    <meta name="description" content="Tu entrenador de carrera, bici, natación y triatlón: plan a tu medida, tus datos del reloj explicados y qué hacer hoy." />
     <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
     <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)" />
@@ -14,18 +15,42 @@
     <!-- App instalada en iPhone: "default" usa theme-color sólido arriba y evita que iOS 26 pinte su blur encima del logo. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Runch" />
+    <!-- La letra se pide ya, junto con la página (el paquete completo pesa 8,8 MB: solo latín y latín extendido). -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2" />
     <style>
+      @font-face {
+        font-family: 'Google Sans Flex Variable';
+        font-style: normal;
+        font-display: swap;
+        font-weight: 1 1000;
+        src: url('./node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-ext-wght-normal.woff2') format('woff2-variations');
+        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Google Sans Flex Variable';
+        font-style: normal;
+        font-display: swap;
+        font-weight: 1 1000;
+        src: url('./node_modules/@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2') format('woff2-variations');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+      }
+      body { font-feature-settings: 'tnum' 0; -webkit-font-smoothing: antialiased; }
       /* La web se pinta también bajo la barra de estado (hora, batería): el fondo acompaña al tema. */
       html { background: #F6F4EE; }
       @media (prefers-color-scheme: dark) { html { background: #0E0E0F; } }
       html[data-theme="light"] { background: #F6F4EE; }
       html[data-theme="dark"] { background: #0E0E0F; }
+      /* Logo mientras baja la app (lo quita React al pintar la primera pantalla). */
+      .gs-splash { position: fixed; inset: 0; display: grid; place-items: center; color: #5A6B32; }
+      .gs-splash svg { width: 148px; height: auto; }
+      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .gs-splash { color: #F7F3EC; } }
+      html[data-theme="dark"] .gs-splash { color: #F7F3EC; }
       /* Color de marca: cambiarlo aquí cambia toda la app (ver src/brand/colors.ts). */
       /* Marca «Olivo» + acentos: cada sección tiene su color (barra de abajo y pestañas). *-ink = el que se lee sobre el fondo. */
       :root {
         --brand: #5A6B32; --brand-dark: #46542A; --brand-light: #B4C784; --brand-cream: #F7F3EC; --brand-ink: var(--brand);
         --lavanda: #8B6FD6; --lavanda-ink: #6B4FC0;
-        --pistacho: #9DB43A; --pistacho-ink: #5F7414;
+        --pistacho: #9DB43A; --pistacho-ink: #55680F;
         --mar: #24496D; --mar-ink: #24496D;
       }
       [data-mui-color-scheme="dark"] {
@@ -54,11 +79,13 @@
     </style>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192-v2.png" />
-    <!-- Datos generados por `garmin-stats report`. Se recargan solos cada minuto. -->
-    <script src="./data.js"></script>
+    <!-- Tema elegido en la app: se aplica antes de pintar nada, para que no haya un destello claro. -->
+    <script>try { var m = localStorage.getItem('mui-mode'); if (m === 'light' || m === 'dark') document.documentElement.dataset.theme = m; } catch (e) {}</script>
+    <!-- Datos generados por `garmin-stats report`. `defer`: el logo sale ya y la app espera a tenerlos (se ejecutan en orden). -->
+    <script defer fetchpriority="high" src="./data.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="gs-splash" role="img" aria-label="Runch, cargando"><!--logo--></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

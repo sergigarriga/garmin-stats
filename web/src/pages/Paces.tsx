@@ -15,7 +15,7 @@ import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import PoolRounded from '@mui/icons-material/PoolRounded';
 import FlagRounded from '@mui/icons-material/FlagRounded';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
-import { call } from '../account';
+import { call } from '../api';
 import { isoLocal, mmss, refreshData, toDate, type GarminData, type PaceZone } from '../data';
 import { dateShort, dec1, duration, int, monthShort } from '../format';
 import { ZONES, useCat, useResolvedMode } from '../theme';

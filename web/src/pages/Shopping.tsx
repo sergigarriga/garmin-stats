@@ -37,7 +37,7 @@ import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import SwapHorizRounded from '@mui/icons-material/SwapHorizRounded';
 import BoltRounded from '@mui/icons-material/BoltRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
-import { call } from '../account';
+import { call } from '../api';
 import { toDate } from '../data';
 import { dateLong, int } from '../format';
 import { R, useResolvedMode } from '../theme';
@@ -206,7 +206,7 @@ function LineRow({ l, onOpen, onCheck }: { l: Line; onOpen: () => void; onCheck:
   const p = l.product;
   const off = l.removed || l.skip;
   return (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start', py: 1, opacity: off ? 0.55 : 1 }}>
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start', py: 1, opacity: off ? 0.78 : 1 }}>
       <Checkbox checked={l.checked} disabled={off || !p} onChange={(e) => onCheck(e.target.checked)} sx={{ mt: -0.5, ml: -1 }}
         slotProps={{ input: { 'aria-label': `Ya lo tengo: ${l.name}` } }} />
       <ButtonBase onClick={onOpen} sx={{ flex: 1, minWidth: 0, textAlign: 'left', display: 'block', borderRadius: R.box }}>
@@ -448,7 +448,7 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
   const lines = useMemo(() => (v?.list?.groups ?? []).flatMap((g) => g.items), [v]);
   const line = lines.find((l) => l.key === open) ?? null;
   if (error && !v) return <Alert severity="warning">{error}</Alert>;
-  if (!v) return <Box sx={{ py: 6, display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
+  if (!v) return <Box sx={{ py: 6, minHeight: '100vh', display: 'grid', justifyItems: 'center', alignContent: 'start' }}><CircularProgress /></Box>;
   const back = (
     <Button size="small" startIcon={<ChevronLeftRounded />} onClick={() => go('comida')} sx={{ mb: 1, ml: -1 }}>Comida</Button>
   );

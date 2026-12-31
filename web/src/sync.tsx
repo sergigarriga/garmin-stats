@@ -1,3 +1,4 @@
+import { request } from './api';
 import { haptic } from './haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
@@ -11,7 +12,7 @@ type Status = { status?: 'running' | 'done' | 'error'; at?: number; finished?: n
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function call(method: 'GET' | 'POST', activity?: number): Promise<Status> {
-  const r = await fetch('./api/sync', { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+  const r = await request('./api/sync', { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
     body: method === 'POST' ? JSON.stringify(activity ? { activity } : {}) : undefined });
   if (r.status === 401) { window.location.href = './auth/login'; throw new Error('login'); }
   if (!r.ok) throw new Error(String(r.status));

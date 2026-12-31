@@ -1,15 +1,30 @@
 // Service worker de "Runch": abre al instante (guarda la última versión de la página) y recibe los avisos.
-const CACHE = 'runch-v3';
+const CACHE = 'runch-v4';
+const ASSETS = 'runch-assets';  // archivos de la app: el nombre cambia con el contenido, así que una copia guardada nunca está vieja
 
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== ASSETS).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
+
+// Primero la copia guardada; si no está, se descarga y se guarda. Con muchas versiones acumuladas se van las más viejas.
+async function asset(req) {
+  const c = await caches.open(ASSETS);
+  const hit = await c.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) {
+    c.put(req, res.clone()).then(() => c.keys()).then((ks) => Promise.all(ks.slice(0, Math.max(0, ks.length - 150)).map((k) => c.delete(k))))
+      .catch(() => { /* sin espacio: funciona igual con la red */ });
+  }
+  return res;
+}
 
 // Navegación: red primero (datos siempre frescos); sin red, la última copia guardada.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
+  if (req.method === 'GET' && req.url.startsWith(self.location.origin + '/assets/')) { e.respondWith(asset(req)); return; }
   if (req.mode !== 'navigate') return;  // data.js, API, etc.: siempre a la red
   e.respondWith(fetch(req).then((res) => {
     // Sin sesión, '/' es la portada pública: no se guarda como si fuera la app.

@@ -13,7 +13,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '@mui/x-charts/BarChart';
 import DirectionsBikeRounded from '@mui/icons-material/DirectionsBikeRounded';
-import { call } from '../account';
+import { call } from '../api';
 import { isoLocal, refreshData, toDate, type Bike, type GarminData } from '../data';
 import { dateShort, dec1, int, monthShort } from '../format';
 import { POWER_ZONES, SPORTS, useResolvedMode } from '../theme';

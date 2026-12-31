@@ -311,10 +311,13 @@ declare global {
   interface Window { __GARMIN__?: GarminData; __ACTS__?: Record<number, ActivityDetail> }
 }
 
+/** Versión de esta página (la pone vite.config.ts). Se lee del HTML para que los demás archivos no cambien si el código no cambia. */
+const BUILD_ID = Number(document.querySelector<HTMLMetaElement>('meta[name="app-build"]')?.content ?? 0);
+
 /**
- * Lee window.__GARMIN__ (cargado por data.js) y vuelve a cargar data.js cada `intervalMs`
- * y al volver a la pestaña. Funciona también abriendo el HTML como archivo (file://),
- * porque usa <script> y no fetch.
+ * Lee window.__GARMIN__ (cargado por data.js) y mira cada `intervalMs`, y al volver a la pestaña, si hay datos nuevos.
+ * Primero pregunta solo por la versión del archivo (HEAD, unos bytes) y lo descarga si ha cambiado: medio mega por minuto
+ * con la app abierta gastaba datos y batería para nada. Si no se puede preguntar (file://, sin ETag) lo descarga siempre.
  */
 export function useGarminData(intervalMs = 60_000) {
   const [data, setData] = useState<GarminData | undefined>(() => window.__GARMIN__);
@@ -323,39 +326,48 @@ export function useGarminData(intervalMs = 60_000) {
   const [lastCheck, setLastCheck] = useState(() => new Date());
   const current = useRef(data?.generatedAt);
 
-  const check = useCallback(() => new Promise<GarminData | undefined>((resolve) => {
+  const etag = useRef<string | null>(null);
+
+  const check = useCallback(async () => {
     setChecking(true);
-    const s = document.createElement('script');
-    s.src = `./data.js?t=${Date.now()}`;
-    const done = () => {
-      s.remove();
-      setChecking(false);
-      setLastCheck(new Date());
-      const d = window.__GARMIN__;
-      // Hay una versión MÁS NUEVA de la página: recargar para usarla. Nunca hacia atrás y como mucho una
-      // vez cada 5 minutos, para que no pueda entrar en bucle si los datos aún no conocen la versión nueva.
-      if (d?.appBuild && Number(d.appBuild) > Number(__BUILD_ID__)) {
-        let last = 0;
-        try { last = Number(sessionStorage.getItem('gs-reload') ?? 0); } catch { /* sin almacenamiento */ }
-        if (Date.now() - last > 5 * 60_000) {
-          try { sessionStorage.setItem('gs-reload', String(Date.now())); } catch { /* sin almacenamiento */ }
-          window.location.reload();
-          resolve(d);
-          return;
+    const tag = await fetch('./data.js', { method: 'HEAD', cache: 'no-store' })
+      .then((r) => (r.ok ? r.headers.get('etag') : null)).catch(() => null);
+    const same = !!tag && tag === etag.current && !!window.__GARMIN__;
+    return new Promise<GarminData | undefined>((resolve) => {
+      const s = document.createElement('script');
+      s.src = `./data.js?t=${Date.now()}`;
+      const done = () => {
+        s.remove();
+        setChecking(false);
+        setLastCheck(new Date());
+        const d = window.__GARMIN__;
+        // Hay una versión MÁS NUEVA de la página: recargar para usarla. Nunca hacia atrás y como mucho una
+        // vez cada 5 minutos, para que no pueda entrar en bucle si los datos aún no conocen la versión nueva.
+        if (d?.appBuild && Number(d.appBuild) > BUILD_ID) {
+          let last = 0;
+          try { last = Number(sessionStorage.getItem('gs-reload') ?? 0); } catch { /* sin almacenamiento */ }
+          if (Date.now() - last > 5 * 60_000) {
+            try { sessionStorage.setItem('gs-reload', String(Date.now())); } catch { /* sin almacenamiento */ }
+            window.location.reload();
+            resolve(d);
+            return;
+          }
         }
-      }
-      if (d && d.generatedAt !== current.current) {
-        const first = current.current === undefined;
-        current.current = d.generatedAt;
-        setData(d);
-        if (!first) setFresh(true);
-      }
-      resolve(d);
-    };
-    s.onload = done;
-    s.onerror = done;
-    document.head.appendChild(s);
-  }), []);
+        if (d && d.generatedAt !== current.current) {
+          const first = current.current === undefined;
+          current.current = d.generatedAt;
+          setData(d);
+          if (!first) setFresh(true);
+        }
+        resolve(d);
+      };
+      if (same) { done(); return; }
+      // La versión se apunta solo si la descarga ha ido bien: si falla, a la siguiente se vuelve a intentar.
+      s.onload = () => { etag.current = tag; done(); };
+      s.onerror = done;
+      document.head.appendChild(s);
+    });
+  }, []);
 
   useEffect(() => {
     const id = window.setInterval(check, intervalMs);

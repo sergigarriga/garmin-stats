@@ -25,9 +25,10 @@ import Accordion from '@mui/material/Accordion';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import { canPromptInstall, isIos, isStandalone, onInstallChange, promptInstall } from '../pwa';
-import { call, GarminKeyForm, GarminKeySteps, type Me } from '../account';
+import { GarminKeyForm, GarminKeySteps } from '../account';
+import { call, useGoogleReturn, type Me } from '../api';
 import { CARD_SX, IconBubble } from '../ui';
-import { GoogleHealthConnect, useGoogleReturn } from '../googleHealth';
+import { GoogleHealthConnect } from '../googleHealth';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { CreateForm } from './PlanPage';
 import { BRAND, BRAND_DARK } from '../brand/colors';
@@ -243,7 +244,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
             {disconnectErr && <Alert severity="error">{disconnectErr}</Alert>}
             <RetryButton label="Ya lo he hecho" sync={me.sync} onRefresh={refresh}
               notReadyMsg="Google sigue indicando que esta cuenta aún no tiene Google Health enlazado. Pulsa «Abrir Google Health», completa el enlace con esta misma cuenta de Google y vuelve a probar." />
-            <Typography variant="body2" color="text.secondary">En cuanto esté enlazado seguimos solos (lo comprobamos también cada hora).</Typography>
+            <Typography variant="body2" color="text.secondary">En cuanto esté enlazado seguimos solos (lo comprobamos también cada dos horas).</Typography>
           </Stack>
         )}
 
@@ -374,13 +375,13 @@ function Download({ me, skippedGoal, refresh, onSkip }: { me: Me; skippedGoal: b
           <Stack spacing={1.5}>
             <Alert severity="info">
               Google Health todavía no tiene datos tuyos. Abre la app Google Health y comprueba que recibe datos de Apple Salud
-              (iPhone) o Health Connect (Android). Lo volvemos a mirar cada hora.
+              (iPhone) o Health Connect (Android). Lo volvemos a mirar cada dos horas.
             </Alert>
             <RetryButton label="Volver a mirar" sync={me.sync} onRefresh={refresh}
               notReadyMsg="Google Health sigue sin tener datos todavía. Comprueba que sincroniza con Apple Salud o Health Connect y prueba en unos minutos." />
           </Stack>
         ) : failed ? (
-          <Alert severity="error">{src} ha dado un error. Lo volvemos a intentar solos cada hora; también puedes recargar esta página en un rato.</Alert>
+          <Alert severity="error">{src} ha dado un error. Lo volvemos a intentar solos cada dos horas; también puedes recargar esta página en un rato.</Alert>
         ) : (
           <Stack spacing={1.5}>
             <Typography sx={{ fontWeight: 500 }}>{s.part && s.part > 1 ? `Bajando tu historial (parte ${s.part})…` : `Conectando con ${src}…`}</Typography>

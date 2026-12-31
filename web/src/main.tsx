@@ -1,8 +1,7 @@
-import { StrictMode } from 'react';
+import { startTransition, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider } from '@mui/material/styles';
-import './fonts.css';
 import { useEffect } from 'react';
 import { theme, useResolvedMode } from './theme';
 import App from './App';
@@ -24,7 +23,8 @@ function ThemeChrome() {
   return null;
 }
 
-createRoot(document.getElementById('root')!).render(
+// Como transición: React prepara la primera pantalla a trocitos y el móvil no se queda bloqueado mientras tanto.
+startTransition(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider theme={theme} defaultMode="system" disableTransitionOnChange>
       <CssBaseline enableColorScheme />
@@ -32,4 +32,4 @@ createRoot(document.getElementById('root')!).render(
       <ErrorBoundary full><App /></ErrorBoundary>
     </ThemeProvider>
   </StrictMode>,
-);
+));

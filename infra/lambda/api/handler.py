@@ -17,6 +17,7 @@ Crear y reajustar el plan tarda minutos y CloudFront corta a los 60 s, así que 
 """
 
 import base64
+import gzip
 import hashlib
 import hmac
 import json
@@ -314,9 +315,19 @@ def _run_job(event):
 
 
 # ------------------------------------------------------------------ entrada
+def _gz(event, r):
+    """Comprime la respuesta si el navegador lo admite. CloudFront solo comprime lo que puede guardar en caché, y la API nunca se guarda."""
+    accept = {k.lower(): v for k, v in (event.get("headers") or {}).items()}.get("accept-encoding", "")
+    body = r.get("body") if isinstance(r, dict) else None
+    if not isinstance(body, str) or len(body) < 1400 or r.get("isBase64Encoded") or "gzip" not in accept:
+        return r
+    return {**r, "headers": {**r.get("headers", {}), "content-encoding": "gzip", "vary": "accept-encoding"},
+            "body": base64.b64encode(gzip.compress(body.encode(), 6)).decode(), "isBase64Encoded": True}
+
+
 def handler(event, _ctx):
     try:
-        return _handle(event)
+        return _gz(event, _handle(event))
     except Exception:  # noqa: BLE001 - un fallo inesperado: la web recibe un aviso claro y el detalle queda en el log
         import traceback
         traceback.print_exc()
@@ -352,7 +363,8 @@ def _warm() -> dict:
     """Latido cada pocos minutos (EventBridge): deja la Lambda caliente, con los módulos pesados ya importados y la
     clave de IA descargada, para que la primera petición de una persona (p. ej. Comida) no pague el arranque en frío."""
     _setup_key()
-    from garmin_stats import ai, coach, food, training, weather, wellness  # noqa: F401
+    from garmin_stats import ai, coach, food, shopping, training, weather, wellness  # noqa: F401
+    ai.anthropic.Anthropic  # la librería de IA se carga al usarla: aquí se deja ya cargada
     return {"warm": True}
 
 

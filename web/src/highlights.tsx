@@ -11,7 +11,7 @@ import { CARD_SX } from './ui';
 type Tone = 'good' | 'watch' | 'neutral';
 export interface Fact { cat: Category; label: string; value: string; unit?: string; note: string; tone: Tone }
 
-const TONE = { good: { light: '#146C2E', dark: '#6DD58C' }, watch: { light: '#D4542F', dark: '#F08A66' } };
+const TONE = { good: { light: '#146C2E', dark: '#6DD58C' }, watch: { light: '#BF4522', dark: '#F08A66' } };
 const ORDER: Record<Tone, number> = { watch: 0, good: 1, neutral: 2 };
 
 export function KeyFacts({ facts }: { facts: (Fact | null)[] }) {

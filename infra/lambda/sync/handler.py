@@ -237,7 +237,7 @@ def _alert(uid: str, kind: str, detail: str) -> None:
         boto3.client("sns").publish(
             TopicArn=ALERTS_TOPIC, Subject=f"Runch: {kind} ({who})"[:99],
             Message=(f"Persona: {who} (uid {uid})\nQué: {kind}\n\n{detail[-3000:]}\n\n"
-                     "Lo descargado ya está guardado; la sincronización lo reintenta sola cada hora. "
+                     "Lo descargado ya está guardado; la sincronización lo reintenta sola cada dos horas. "
                      "Logs: CloudWatch /aws/lambda/garmin-stats-sync"))
         sent = {k: v for k, v in sent.items() if now - v < 7 * 86400}
         sent[sig] = now

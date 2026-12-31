@@ -85,6 +85,9 @@ uv pip install --quiet --target infra/build/api --python-version 3.12 --python-p
   --only-binary :all: "anthropic>=2.3" "pydantic>=2" "garmin-connect-personal-api-python>=1.0"
 cp -r src/garmin_stats infra/build/api/ && find infra/build/api -name __pycache__ -prune -exec rm -rf {} +
 cp infra/lambda/api/handler.py infra/lambda/catalog/catalog_job.py infra/build/api/
+# Código ya compilado: la Lambda no puede guardarlo y lo compilaría entero en cada arranque (la primera petición tardaba 17 s).
+# `unchecked-hash` porque el zip cambia las fechas de los archivos. Tiene que ser la misma versión de Python que la Lambda.
+uv run --quiet --no-project --python 3.12 python -m compileall -q -j 0 --invalidation-mode unchecked-hash infra/build/api
 # Paquete de la sincronización: todas las dependencias del proyecto (pandas, fitdecode, cliente de Garmin...)
 mkdir -p infra/build/sync
 # Binarios para Linux siempre que existan; los paquetes de Python puro sin binario (http-ece) se compilan.
@@ -122,8 +125,11 @@ BUCKET=$(out Bucket); URL=$(out Url)
 # 6) Si hay una versión nueva de la web compilada (web → site/index.html), se publica. Los datos (data.js,
 #    detalles, estado) solo los escribe la Lambda de sincronización: nunca se suben desde el PC.
 if [ -f site/index.html ]; then
+  # Primero los archivos de la app y después la página que los pide. Los de versiones anteriores NO se borran: quien tenga la
+  # app abierta con la versión vieja aún los necesita (son 2 MB por versión).
+  aws s3 sync site/assets "s3://$BUCKET/site/assets/" --cache-control "public,max-age=31536000,immutable" --only-show-errors
   aws s3 cp site/index.html "s3://$BUCKET/site/index.html" --content-type "text/html; charset=utf-8" \
-    --cache-control no-store --only-show-errors
+    --cache-control no-cache --only-show-errors
   # Archivos de la app instalable (manifiesto, service worker, iconos)
   [ -f site/manifest.webmanifest ] && aws s3 cp site/manifest.webmanifest "s3://$BUCKET/site/manifest.webmanifest" \
     --content-type application/manifest+json --cache-control no-cache --only-show-errors

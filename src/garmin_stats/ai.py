@@ -18,10 +18,12 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
-import anthropic
 from pydantic import BaseModel, Field, ValidationError
 
 from . import DATA_DIR
+from .lazy import lazy_import
+
+anthropic = lazy_import("anthropic")  # solo se carga al hablar con la IA
 
 log = logging.getLogger(__name__)
 

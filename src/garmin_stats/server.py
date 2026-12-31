@@ -15,11 +15,13 @@ from datetime import date, datetime, timedelta
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-import anthropic
 
 from . import SITE_DIR
 from . import ai
 from . import coach
+from .lazy import lazy_import
+
+anthropic = lazy_import("anthropic")  # solo se carga al hablar con la IA
 
 log = logging.getLogger(__name__)
 

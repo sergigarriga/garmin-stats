@@ -78,6 +78,15 @@ export function useResolvedMode(): 'light' | 'dark' {
   return prefersDark ? 'dark' : 'light';
 }
 
+/** Texto de un color sobre ese mismo color aclarado (etiquetas): en claro se oscurece un poco para que se lea bien. */
+export const inkOf = (color: string, mode: 'light' | 'dark') => (mode === 'light' ? `color-mix(in srgb, ${color} 68%, #1F1F1F)` : color);
+
+/** Texto encima de un color liso: negro o blanco, el que más contraste tenga. */
+export function textOn(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? '#1F1F1F' : '#FFFFFF';
+}
+
 export function useCat() {
   const mode = useResolvedMode();
   return (c: Category) => CATEGORY[c][mode];
@@ -141,6 +150,10 @@ export const theme = createTheme({
       '[data-mui-color-scheme="dark"]': { '--seg-chip': '#3A3C3F',
         '--glass-edge': 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -10px 16px -12px rgba(255,255,255,.10), 0 0 0 0.5px rgba(0,0,0,.5)' },
     } },
+    // Los títulos de tarjeta son títulos de verdad para un lector de pantalla (y sin saltarse niveles); lo demás, texto.
+    MuiTypography: { defaultProps: { variantMapping: { h5: 'h2', h6: 'h2', subtitle1: 'h2', subtitle2: 'p' } } },
+    MuiCircularProgress: { defaultProps: { 'aria-label': 'Cargando' } },
+    MuiLinearProgress: { defaultProps: { 'aria-label': 'Progreso' } },
     // Separación con `gap`: así lo que salta de línea o va tras un campo oculto no queda sangrado
     MuiStack: { defaultProps: { useFlexGap: true } },
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },

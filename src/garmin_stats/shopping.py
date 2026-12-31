@@ -24,11 +24,13 @@ import urllib.parse
 from datetime import date, timedelta
 from typing import Literal
 
-import anthropic
 from pydantic import BaseModel, Field, ValidationError
 
 from . import DATA_DIR, ai, catalog as C, food
 from .ingredients import BY_KEY, ITEMS, Ingredient
+from .lazy import lazy_import
+
+anthropic = lazy_import("anthropic")  # solo se carga al hablar con la IA
 
 log = logging.getLogger(__name__)
 

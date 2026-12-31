@@ -9,8 +9,6 @@ import Typography from '@mui/material/Typography';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { alpha } from '@mui/material/styles';
-import { Gauge, gaugeClasses } from '@mui/x-charts/Gauge';
-import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
 import ThumbDownOutlined from '@mui/icons-material/ThumbDownOutlined';
 import ThumbUpOutlined from '@mui/icons-material/ThumbUpOutlined';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
@@ -30,6 +28,7 @@ import { haptic } from './haptics';
 import { track } from './track';
 import { SEG_SX, R, CATEGORY, useResolvedMode } from './theme';
 import { Seg } from './liquid';
+import { Ring, Spark } from './miniCharts';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 export const CARD_SX = { p: { xs: 2, sm: 3 }, bgcolor: 'background.paper' } as const;
@@ -39,6 +38,15 @@ export const press = (fn: () => void, role: string | null = 'button') => ({
   role: role ?? undefined, tabIndex: 0, onClick: fn,
   onKeyDown: (e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fn(); } },
 });
+
+/** Hace que toda una tarjeta (`position: relative`) se pueda pulsar cuando lleva otros botones dentro: un botón no puede contener
+ *  otro. Se pone lo primero en la tarjeta; los de dentro van por encima con `ABOVE_COVER`. */
+export function Cover({ label, onClick }: { label: string; onClick: () => void }) {
+  return <Box component="button" type="button" aria-label={label} onClick={onClick}
+    sx={{ position: 'absolute', inset: 0, zIndex: 0, p: 0, border: 0, bgcolor: 'transparent', borderRadius: 'inherit', cursor: 'pointer',
+      '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 } }} />;
+}
+export const ABOVE_COVER = { position: 'relative', zIndex: 1 } as const;
 
 /** Tabla que ocupa la tarjeta entera: los extremos quedan a la misma distancia del borde que el resto de tarjetas. */
 export const TABLE_SX = {
@@ -137,19 +145,19 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
   delta?: Delta; spark?: number[]; onClick?: () => void; help?: HelpKey;
 }) {
   return (
-    <Card {...(onClick ? press(onClick) : {})} data-t={onClick ? 'tarjeta-metrica' : undefined} sx={{
-      ...CARD_SX, p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 },
-      cursor: onClick ? 'pointer' : 'default',
+    <Card data-t={onClick ? 'tarjeta-metrica' : undefined} sx={{
+      ...CARD_SX, position: 'relative', p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 },
       transition: 'box-shadow .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1)',
       '@media (hover: hover)': onClick ? {
         '&:hover': { transform: 'translateY(-2px)', boxShadow: (t) => `0 2px 6px ${alpha(t.palette.text.primary, 0.08)}, 0 8px 20px ${alpha(t.palette.text.primary, 0.05)}` },
       } : undefined,
       '&:active': onClick ? { transform: 'scale(0.985)' } : undefined,
     }}>
+      {onClick && <Cover label={`${label}: ${value}${unit ? ` ${unit}` : ''}`} onClick={onClick} />}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconBubble color={color} size={32}>{icon}</IconBubble>
         <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, flex: 1, minWidth: 0 }}>{label}</Typography>
-        {help && <Box sx={{ display: { xs: 'none', sm: 'block' } }}><InfoTip k={help} /></Box>}
+        {help && <Box sx={{ ...ABOVE_COVER, display: { xs: 'none', sm: 'block' } }}><InfoTip k={help} /></Box>}
       </Stack>
       <Box>
         <Typography component="div" sx={{ fontSize: { xs: 24, sm: 32 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em',
@@ -162,9 +170,7 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
       </Box>
       {spark && spark.length > 2 && (
         <Box sx={{ mt: 'auto', mx: -0.5 }}>
-          <SparkLineChart data={spark} height={40} color={color} curve="monotoneX"
-            margin={{ top: 6, bottom: 6, left: 4, right: 4 }}
-            sx={{ '& .MuiLineElement-root': { strokeWidth: 2 } }} />
+          <Spark data={spark} color={color} />
         </Box>
       )}
     </Card>
@@ -187,14 +193,7 @@ export function RingCard({ icon, color, label, value, max, center, sub, caption,
         {help && !small && <InfoTip k={help} />}
       </Stack>
       <Box sx={{ position: 'relative', width: size, height: size, my: 1 }}>
-        <Gauge
-          width={size} height={size} value={Math.min(value, max)} valueMax={max}
-          innerRadius="80%" outerRadius="100%" cornerRadius="50%" text=""
-          sx={{
-            [`& .${gaugeClasses.valueArc}`]: { fill: color, transition: 'd .55s cubic-bezier(.22, 1, .36, 1), fill .3s ease' },
-            [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, mode === 'dark' ? 0.2 : 0.12) },
-          }}
-        />
+        <Ring size={size} value={value} max={max} color={color} track={alpha(color, mode === 'dark' ? 0.2 : 0.12)} />
         <Box sx={{ position: 'absolute', inset: 0, px: small ? 1.5 : 3, display: 'grid', placeContent: 'center' }}>
           <Typography sx={{ fontSize: small ? 17 : 32, fontWeight: 500, lineHeight: 1.05, letterSpacing: '-0.02em',
             fontVariantNumeric: 'tabular-nums', color: empty ? 'text.disabled' : 'text.primary' }}>{center}</Typography>

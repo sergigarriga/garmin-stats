@@ -4,7 +4,7 @@ Mi web privada de salud con los datos de mi Garmin. **Todo corre en AWS** (cuent
 eu-west-1, stack de CloudFormation `garmin-stats`); en el PC solo queda el código.
 
 - Web: https://xxxxxxxxxxxx.cloudfront.net. Solo entra el email del dueño (`OWNER_EMAIL` en `~/.config/garmin/deploy.env`) (login de Google).
-- Cada hora (minuto 5, hora de Madrid) la Lambda `garmin-stats-sync` descarga lo nuevo de Garmin, recalcula,
+- Cada dos horas (de 07:05 a 23:05, hora de Madrid) la Lambda `garmin-stats-sync` descarga lo nuevo de Garmin, recalcula,
   escribe los textos con IA (y los lunes reajusta el plan) y publica la web en S3.
 - El chat y el plan: Lambda `garmin-stats-api`. Login: Lambda `garmin-stats-auth`.
 - Datos: bucket privado `garmin-stats-site-<cuenta>` (`state/` con la base de datos, el plan, la
@@ -24,7 +24,8 @@ informe HTML con análisis de sueño, recuperación, entrenamiento y carrera.
 
 ## La web
 
-Abre `site/index.html` en el navegador (doble clic; no hace falta servidor). Es una app React +
+En local se abre con `uv run garmin-stats serve` (o con `npm run build:archivo`, que lo mete todo en un `site/index.html`
+que se abre con doble clic, sin servidor). Es una app React +
 Material UI con estilo Google Health, con pestañas Hoy, Sueño, Corazón, Actividad, Entreno y
 Análisis, y modo automático, claro u oscuro.
 
@@ -32,8 +33,8 @@ Se actualiza sola:
 
 1. Cron ejecuta `bin/update.sh` en el minuto 5 de cada hora. El script sincroniza con Garmin y
    reescribe `site/data.js`. El log está en `data/update.log`.
-2. La página vuelve a leer `data.js` cada minuto y al volver a la pestaña. Si hay datos nuevos,
-   avisa con "Datos actualizados".
+2. La página pregunta cada minuto, y al volver a la pestaña, si `data.js` ha cambiado (unos bytes) y solo entonces lo
+   descarga. Si hay datos nuevos, avisa con "Datos actualizados".
 
 Cron solo funciona mientras WSL está encendido. Si WSL está apagado, la siguiente hora en la que
 esté encendido recupera todo lo pendiente.
@@ -41,7 +42,7 @@ esté encendido recupera todo lo pendiente.
 Si cambias el código de la web (`web/src`), reinstala las dependencias (se borraron para ahorrar espacio) y recompila:
 
 ```bash
-cd web && npm install && npm run build   # genera site/index.html (un solo archivo)
+cd web && npm install && npm run build   # genera site/index.html y site/assets/
 npm run dev                               # desarrollo con recarga en caliente
 ```
 
@@ -241,7 +242,7 @@ La API personal de Garmin es de solo lectura (no se pueden crear entrenos ni pon
 
 - Botón de actualizar en la barra (móvil y escritorio) y gesto de deslizar hacia abajo en el móvil.
 - `POST /api/sync` lanza la Lambda `garmin-stats-sync` en el momento (~30-40 s); `GET /api/sync` da el estado.
-- `state/sync_status.json` hace de candado: nunca corren dos sincronizaciones a la vez (botón y la de cada hora),
+- `state/sync_status.json` hace de candado: nunca corren dos sincronizaciones a la vez (botón y la automática),
   una pulsación repetida espera a la que ya está en marcha y en los 45 s siguientes a terminar no se vuelve a llamar a Garmin.
 - La IA solo reescribe los textos si hay datos nuevos y con límite diario, así que actualizar a menudo no gasta más.
 - Ojo: trae lo que ya está en Garmin Connect. Si el reloj no se ha sincronizado con la app del móvil, no hay nada nuevo.
@@ -469,6 +470,26 @@ Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes n
 - `robots.txt`, `sitemap.xml` y la portada llevan el dominio de `PUBLIC_HOST`, que pone `infra/deploy.sh`: al cambiar de dominio, solo eso.
 - Imagen al compartir: `web/public/icons/og-v1.png` (si se cambia, nombre nuevo: las redes la guardan). Letra propia en `web/public/fonts/`.
 
+## Velocidad de la web (31-12-2026)
+
+- **Compresión:** con la política `CachingDisabled` CloudFront no comprime nada aunque ponga `Compress: true`. La web usa una política propia
+  (`SiteCachePolicy`) que sí comprime; la API y el login se comprimen en su Lambda (`_gz`), porque sus respuestas no pasan por la caché.
+- **Por trozos:** al abrir baja solo «Hoy»; las demás pantallas llegan por detrás en ratos libres (`warmUp` en `App.tsx`). Una pantalla nueva
+  se añade a `LOAD`. Lo que use «Hoy» no debe importar una página entera ni `@mui/x-charts` (por eso existen `foodToday.tsx`, `weather.tsx`
+  y `miniCharts.tsx`): son 80 kB comprimidos en cada apertura.
+- **Caché:** `site/assets/*` cambia de nombre con su contenido y se guarda para siempre; `index.html` va con `no-cache`; los datos, `no-store`.
+  Al desplegar no se borran los archivos viejos: quien tenga la app abierta aún los pide.
+- **Arranque de la API:** la primera llamada tras un rato sin uso tardaba unos 17 s. Ahora 1-3 s: las librerías pesadas (la de IA) solo se
+  cargan al usarlas (`lazy_import`, `src/garmin_stats/lazy.py`), el paquete va ya compilado (`compileall` en `infra/deploy.sh`) y la Lambda
+  tiene 1024 MB (más memoria = más procesador).
+- **Límite de AWS:** la cuenta admite 10 ejecuciones de Lambda a la vez. Si se llena responde 429 y `request()` (`web/src/api.ts`) lo repite
+  solo. Toda llamada nueva a la API va por `call()` o `request()`, no por `fetch`. Sin red, el mensaje sale en español y la app se
+  recupera sola al volver.
+- **Mientras carga una página** la espera ocupa la pantalla entera (`minHeight: '100vh'`): si no, el pie aparece a media pantalla y salta.
+- **Ventanas del menú** (cuenta, administración, plan, visita guiada…): van en `extras.tsx`, que se baja después de «Hoy».
+- **Accesibilidad:** una tarjeta que se pulsa entera y lleva botones dentro usa `Cover` (`ui.tsx`), no `press`. El zoom sigue bloqueado a
+  propósito (la app se ampliaba sola): es el único punto que Lighthouse resta por dentro.
+
 ## Qué gusta más (31-12-2026)
 
 - Menú → **Administración → Qué gusta más**: pantallas y funciones ordenadas por **días de uso** (volver cada mañana vale más que veinte
@@ -499,7 +520,7 @@ distancia, calorías totales y activas, minutos en zona activa, pulso en reposo,
 VO2max y el pulso a lo largo del día de la última semana. Se guarda en el mismo SQLite y con la misma forma que los datos
 de Garmin (`src/garmin_stats/google_health.py`), así el informe, el coach y la web no cambian. Lo que Google no da
 (Body Battery, estrés, FIT con series de fuerza y ruta, pico de pulso del entreno) se queda vacío, como con un reloj que no lo mide.
-La primera vez se bajan 2 años; luego, cada hora, lo nuevo y los últimos 3 días.
+La primera vez se bajan 2 años; luego, cada dos horas, lo nuevo y los últimos 3 días.
 
 **Cómo se conecta** (todo en la Lambda de la API, detrás de la cookie de sesión):
 - `GET /api/google/connect?back=<pestaña>&consent=1` → Google (OAuth con PKCE, `access_type=offline`, `prompt=consent`).
@@ -522,7 +543,7 @@ La primera vez se bajan 2 años; luego, cada hora, lo nuevo y los últimos 3 dí
 
 **Estados** (`admin/users.json`): `active` (con datos), `google_reauth` (retiró el permiso o caducó: tiene que volver a
 conectar; no salta ninguna alarma) y `google_not_linked` (tiene que abrir la app de Google Health y enlazar su cuenta;
-la sincronización lo reintenta cada hora y pasa sola a `active`). El permiso (refresh token) se guarda en SSM
+la sincronización lo reintenta cada dos horas y pasa sola a `active`). El permiso (refresh token) se guarda en SSM
 SecureString `/garmin-stats/users/<uid>/google-token`; al borrar la cuenta se retira en Google y se borra.
 Si alguien cambia de fuente, lo descargado de la anterior se borra para no mezclar datos.
 

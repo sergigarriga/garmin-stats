@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
-import { call } from './account';
+import { call } from './api';
 import { isoLocal, type GarminData } from './data';
 import { hm, int } from './format';
 import { R, useCat } from './theme';

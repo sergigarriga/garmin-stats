@@ -19,7 +19,7 @@ import Typography from '@mui/material/Typography';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
-import { call, type Me } from './account';
+import { call, type Me } from './api';
 import { relative } from './format';
 import { BRAND, BRAND_DARK } from './brand/colors';
 import { R } from './theme';
@@ -34,43 +34,6 @@ export function googleConnectUrl(back: string, consent = false): string {
   return `./api/google/connect?${q}`;
 }
 
-const REASONS: Record<string, string> = {
-  unavailable: 'Google Health todavía no está disponible en Runch.',
-  garmin: 'Tu cuenta ya usa Garmin: tus datos salen de ahí.',
-  consent: 'Antes tienes que aceptar la privacidad.',
-  state: 'El enlace ha caducado. Vuelve a pulsar «Conectar Google Health».',
-  denied: 'Has cancelado en Google. Puedes volver a intentarlo cuando quieras.',
-  scopes: 'Hace falta marcar al menos un permiso de salud en Google. Vuelve a intentarlo y deja marcadas las casillas.',
-  token: 'Google no ha aceptado la conexión. Vuelve a intentarlo.',
-  not_linked: 'Conectado, pero falta un paso: abre la app Google Health en tu móvil e inicia sesión con esta misma cuenta de Google.',
-  busy: 'Hay una descarga en marcha. Prueba otra vez en un par de minutos.',
-  error: 'Algo ha fallado al conectar con Google Health. Vuelve a intentarlo.',
-};
-
-export interface GoogleReturn { ok: boolean; reason?: string; message: string }
-
-/** Lee una vez el resultado de volver de Google (?google=…) y lo quita de la URL para que no se repita al recargar. */
-export function readGoogleReturn(): GoogleReturn | null {
-  const q = new URLSearchParams(window.location.search);
-  const g = q.get('google');
-  if (!g) return null;
-  const reason = q.get('reason') ?? undefined;
-  q.delete('google'); q.delete('reason');
-  const rest = q.toString();
-  try { window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`); } catch { /* sin history */ }
-  if (g === 'ok') return { ok: true, message: 'Google Health conectado. Estamos bajando tus datos.' };
-  return { ok: false, reason, message: REASONS[reason ?? 'error'] ?? REASONS.error };
-}
-
-/** El resultado de volver de Google, leído una sola vez al cargar. */
-let pending: GoogleReturn | null | undefined;
-export function useGoogleReturn(): GoogleReturn | null {
-  const [r] = useState(() => {
-    if (pending === undefined) pending = readGoogleReturn();
-    return pending;
-  });
-  return r;
-}
 
 /** Qué lee la app y para qué. Google exige enseñarlo antes de su pantalla de permisos. */
 export function GoogleHealthDisclosure() {

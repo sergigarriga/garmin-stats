@@ -6,7 +6,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { alpha, useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { Gauge, gaugeClasses } from '@mui/x-charts/Gauge';
+import { Ring } from '../miniCharts';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import TrendingDownRounded from '@mui/icons-material/TrendingDownRounded';
@@ -79,7 +79,7 @@ export function ReadinessCard({ data }: { data: GarminData }) {
             <InfoTip k="readiness" />
           </Stack>
           <Typography sx={{ fontWeight: 500 }}>Aún no hay datos de esta noche</Typography>
-          <Typography variant="body2" color="text.secondary">Sincroniza el reloj con la app de Garmin y se calculará solo (en menos de una hora).</Typography>
+          <Typography variant="body2" color="text.secondary">Sincroniza el reloj con la app de Garmin y pulsa actualizar. Si no, se calcula solo: los datos llegan cada dos horas durante el día.</Typography>
         </Box>
       </Card>
     );
@@ -89,8 +89,7 @@ export function ReadinessCard({ data }: { data: GarminData }) {
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2, md: 5 }} sx={{ alignItems: { md: 'center' } }}>
         <Stack direction="row" spacing={3} sx={{ alignItems: 'center' }}>
           <Box sx={{ position: 'relative', width: 150, height: 150, flexShrink: 0 }}>
-            <Gauge width={150} height={150} value={r.score} valueMax={100} innerRadius="80%" outerRadius="100%" cornerRadius="50%" text=""
-              sx={{ [`& .${gaugeClasses.valueArc}`]: { fill: color, transition: 'd .55s cubic-bezier(.22, 1, .36, 1)' }, [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, 0.16) } }} />
+            <Ring size={150} value={r.score} max={100} color={color} track={alpha(color, 0.16)} />
             <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center' }}>
               <Typography sx={{ fontSize: 36, fontWeight: 500, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{r.score}</Typography>
               <Typography variant="caption" color="text.secondary">de 100</Typography>
@@ -134,8 +133,7 @@ function MiniRing({ value, max, color, center, sub }: { value: number; max: numb
   const size = narrow ? 100 : 116;
   return (
     <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <Gauge width={size} height={size} value={Math.min(value, max)} valueMax={max} innerRadius="84%" outerRadius="100%" cornerRadius="50%" text=""
-        sx={{ [`& .${gaugeClasses.valueArc}`]: { fill: color, transition: 'd .55s cubic-bezier(.22, 1, .36, 1)' }, [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, 0.16) } }} />
+      <Ring size={size} value={value} max={max} color={color} track={alpha(color, 0.16)} thick={0.16} />
       <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', px: 2.5 }}>
         <Typography sx={{ fontSize: center.length > 5 ? 17 : center.length > 3 ? 20 : 22, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{center}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>{sub}</Typography>

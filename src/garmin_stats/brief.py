@@ -12,10 +12,12 @@ import logging
 from datetime import date, datetime
 from typing import Literal
 
-import anthropic
 from pydantic import BaseModel, Field, ValidationError
 
 from . import ai
+from .lazy import lazy_import
+
+anthropic = lazy_import("anthropic")  # solo se carga al hablar con la IA
 
 log = logging.getLogger(__name__)
 

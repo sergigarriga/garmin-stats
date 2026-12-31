@@ -23,7 +23,7 @@ import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import RemoveRounded from '@mui/icons-material/RemoveRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
-import { call } from './account';
+import { call } from './api';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
 import { R } from './theme';
 
@@ -280,16 +280,4 @@ function ComparisonTable() {
       ))}
     </Box>
   );
-}
-
-/** Vuelta del pago de Stripe (/?billing=ok|cancel): limpia la URL y dice qué ha pasado. Se llama una vez al arrancar. */
-export function readBillingReturn(): 'ok' | 'cancel' | null {
-  try {
-    const q = new URLSearchParams(window.location.search);
-    const v = q.get('billing');
-    if (v !== 'ok' && v !== 'cancel') return null;
-    q.delete('billing');
-    window.history.replaceState(null, '', window.location.pathname + (q.toString() ? `?${q}` : '') + window.location.hash);
-    return v;
-  } catch { return null; }
 }

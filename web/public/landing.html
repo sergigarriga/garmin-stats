@@ -108,7 +108,7 @@ footer .w{display:grid;gap:12px}footer nav{display:flex;flex-wrap:wrap;gap:4px 2
  .up{animation:up .7s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--t,0s)}@keyframes up{from{opacity:0;transform:translateY(14px)}}
  .arc{animation:arc 1.3s cubic-bezier(.22,1,.36,1) .35s both}@keyframes arc{from{stroke-dashoffset:245}}
  .sl i{animation:sl .8s cubic-bezier(.22,1,.36,1) .5s both;transform-origin:left}@keyframes sl{from{transform:scaleX(0)}}
- @supports (animation-timeline:view()){.rv{animation:up linear both;animation-timeline:view();animation-range:entry 0 entry 70%}}}
+ @supports (animation-timeline:view()){@keyframes rise{from{transform:translateY(28px)}}.rv{animation:rise linear both;animation-timeline:view();animation-range:entry 0 entry 70%}}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.b,summary::after{transition:none}}
 @media (prefers-reduced-transparency:reduce){.bar{background:var(--card)}}
 </style>
@@ -154,7 +154,7 @@ footer .w{display:grid;gap:12px}footer nav{display:flex;flex-wrap:wrap;gap:4px 2
   <ol class="g g3 st">
    <li class="c rv"><h3>Entra con tu cuenta de Google</h3><p>Con invitación pasas directamente. Sin ella, quedas en la lista de espera.</p></li>
    <li class="c rv"><h3>Conecta tu reloj</h3><p>Garmin Connect, o Google Health si usas otro reloj que guarde ahí sus datos, como Pixel Watch o Fitbit.</p></li>
-   <li class="c rv"><h3>Ábrela por la mañana</h3><p>Los datos se actualizan solos cada hora. Puedes añadir Runch a la pantalla de inicio, como una app más.</p></li>
+   <li class="c rv"><h3>Ábrela por la mañana</h3><p>Los datos se actualizan solos cada dos horas, de 7 a 23 h. Puedes añadir Runch a la pantalla de inicio, como una app más.</p></li>
   </ol></section>
 
  <section><div class="tr rv"><div><h2>Tus datos son tuyos</h2></div>

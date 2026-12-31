@@ -55,7 +55,7 @@ export function Shortcuts({ data, go }: { data: GarminData; go: (k: string) => v
       sx={{ mb: 2, px: { xs: 0.5, sm: 1.5 }, py: { xs: 1, sm: 1.5 }, bgcolor: 'background.paper', width: { sm: 'fit-content' }, maxWidth: '100%',
         display: 'grid', gridTemplateColumns: { xs: `repeat(${items.length}, minmax(0, 1fr))`, sm: `repeat(${items.length}, 92px)` } }}>
       {items.map((s) => (
-        <ButtonBase key={s.key} data-shortcut={s.key} data-t={`atajo-${s.key}`} aria-label={s.hint} title={s.hint} onClick={() => { haptic('tap'); s.run(); }}
+        <ButtonBase key={s.key} data-shortcut={s.key} data-t={`atajo-${s.key}`} aria-label={`${s.label}: ${s.hint}`} title={s.hint} onClick={() => { haptic('tap'); s.run(); }}
           sx={{ minWidth: 0, minHeight: 68, py: 1, borderRadius: R.card, display: 'flex', flexDirection: 'column', gap: 1,
             alignItems: 'center', justifyContent: 'center', font: 'inherit', color: 'text.primary',
             transition: 'transform .25s cubic-bezier(.34,1.4,.64,1), background-color .15s',

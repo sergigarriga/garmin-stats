@@ -39,7 +39,6 @@ import WatchRounded from '@mui/icons-material/WatchRounded';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import { downloadWeek } from '../workouts';
 import { Rich } from '../rich';
 import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import TimerOutlined from '@mui/icons-material/TimerOutlined';
@@ -71,13 +70,13 @@ import ThermostatRounded from '@mui/icons-material/ThermostatRounded';
 import ThunderstormRounded from '@mui/icons-material/ThunderstormRounded';
 import UmbrellaRounded from '@mui/icons-material/UmbrellaRounded';
 import AcUnitRounded from '@mui/icons-material/AcUnitRounded';
-import { call } from '../account';
+import { call, request } from '../api';
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import EventRepeatRounded from '@mui/icons-material/EventRepeatRounded';
 import { dateLong, dateShort, dec1, distText, duration, speedText } from '../format';
-import { R, useCat, useResolvedMode } from '../theme';
+import { inkOf, R, useCat, useResolvedMode } from '../theme';
 import { Seg } from '../liquid';
-import { CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx, press, Useful } from '../ui';
+import { ABOVE_COVER, Cover, CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx, press, Useful } from '../ui';
 import { bandAxis, yClean } from '../charts';
 import { SESSION_TYPE, SessionDialog, WorkoutView } from '../sessionDetail';
 import { BRAND_INK } from '../brand/colors';
@@ -99,7 +98,7 @@ const weekLoad = (w: { plannedKm: number; actualKm: number; plannedMin?: number;
   tri ? { plan: (w.plannedMin ?? 0) / 60, done: (w.actualMin ?? 0) / 60, u: 'h' } : { plan: w.plannedKm, done: w.actualKm, u: 'km' };
 
 async function api(path: string, body?: unknown): Promise<CoachView> {
-  const r = await fetch(path, body === undefined ? undefined : {
+  const r = await request(path, body === undefined ? undefined : {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Garmin-Stats': '1' }, body: JSON.stringify(body),
   });
   if (r.status === 401) { window.location.href = '/auth/login?next=%2F%23plan'; throw new Error('Sesión caducada'); }
@@ -366,7 +365,7 @@ function SessionChip({ s, compact }: { s: PlanSession; compact?: boolean }) {
   const mode = useResolvedMode();
   const c = TYPE[s.type][mode];
   return (
-    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1, py: 0.25, borderRadius: R.control, bgcolor: alpha(c, 0.14), color: c,
+    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1, py: 0.25, borderRadius: R.control, bgcolor: alpha(c, 0.14), color: inkOf(c, mode),
       fontSize: compact ? 11 : 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
       <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: c }} />{TYPE[s.type].label}
     </Box>
@@ -393,10 +392,12 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
   const c = TYPE[s.type][mode];
   const today = s.status === 'today';
   return (
-    <Card {...(s.type === 'rest' ? {} : press(onOpen))} data-t="sesion" sx={{ ...CARD_SX, p: 2, display: 'flex', flexDirection: 'column', gap: 1, minHeight: 150, position: 'relative',
-      cursor: s.type === 'rest' ? 'default' : 'pointer', outline: today ? `2px solid ${c}` : 'none', opacity: s.status === 'missed' || s.status === 'moved' ? 0.7 : 1 }}>
+    <Card data-t="sesion" sx={{ ...CARD_SX, p: 2, display: 'flex', flexDirection: 'column', gap: 1, minHeight: 150, position: 'relative',
+      outline: today ? `2px solid ${c}` : 'none',
+      ...(s.status === 'missed' || s.status === 'moved' ? { bgcolor: 'transparent' } : {}) }}>
+      {s.type !== 'rest' && <Cover label={`${TYPE[s.type].label}: ${s.title}`} onClick={onOpen} />}
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="caption" sx={{ fontWeight: 600, color: today ? c : 'text.secondary', textTransform: 'capitalize' }}>
+        <Typography variant="caption" sx={{ fontWeight: 600, color: today ? inkOf(c, mode) : 'text.secondary', textTransform: 'capitalize' }}>
           {toDate(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}
         </Typography>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -412,14 +413,14 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
       )}
       {(s.status === 'today' || s.status === 'upcoming') && <WeatherNote s={s} />}
       {s.actual && (
-        <Typography component="button" type="button" variant="caption" onClick={(e: React.MouseEvent) => { e.stopPropagation(); go(`act-${s.actual!.id}`); }}
-          sx={{ p: 0, border: 0, bgcolor: 'transparent', textAlign: 'left', color: 'success.main', fontWeight: 500, cursor: 'pointer', mt: 'auto' }}>
+        <Typography component="button" type="button" variant="caption" onClick={() => go(`act-${s.actual!.id}`)}
+          sx={{ ...ABOVE_COVER, p: 0, border: 0, bgcolor: 'transparent', textAlign: 'left', color: 'success.main', fontWeight: 500, cursor: 'pointer', mt: 'auto' }}>
           Hecho: {actualText(s)}{s.actual.pace && speedText({ ...s.actual, group: s.actual.group ?? 'Correr' }) ? ` · ${speedText({ ...s.actual, group: s.actual.group ?? 'Correr' })}` : ''}
           {(() => { const st = sets?.(s.actual!.id); return st && st.length ? ` · ${new Set(st.map((x) => x.ex)).size} ejercicios, ${st.length} series` : ''; })()}
         </Typography>
       )}
       {complianceText(s) && <Typography variant="caption" color={s.status === 'partial' ? 'warning.main' : 'text.secondary'}>{complianceText(s)}</Typography>}
-      <Box onClick={(e) => e.stopPropagation()}><FeedbackStars s={s} onSaved={onSaved} /></Box>
+      <Box sx={ABOVE_COVER}><FeedbackStars s={s} onSaved={onSaved} /></Box>
     </Card>
   );
 }
@@ -434,7 +435,7 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
       borderTop: first ? 0 : 1, borderColor: 'divider', borderRadius: today ? '16px' : 0, cursor: s.type === 'rest' ? 'default' : 'pointer',
       bgcolor: today ? alpha(c, mode === 'dark' ? 0.16 : 0.09) : 'transparent' }}>
       <Box sx={{ width: 40, textAlign: 'center', flexShrink: 0 }}>
-        <Typography variant="caption" sx={{ display: 'block', color: today ? c : 'text.secondary', fontWeight: 600, textTransform: 'uppercase', lineHeight: 1.1 }}>
+        <Typography variant="caption" sx={{ display: 'block', color: today ? inkOf(c, mode) : 'text.secondary', fontWeight: 600, textTransform: 'uppercase', lineHeight: 1.1 }}>
           {toDate(s.date).toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '')}
         </Typography>
         <Typography sx={{ fontWeight: 600, fontSize: 18, lineHeight: 1.1 }}>{toDate(s.date).getDate()}</Typography>
@@ -477,6 +478,7 @@ function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, tri }: 
         onView(v);
         list = v.plan?.weeks.find((w) => w.start === weekStart)?.sessions ?? sessions;
       }
+      const { downloadWeek } = await import('../workouts');  // pesa bastante: solo baja al pedir los archivos
       const n = downloadWeek(list, weekStart, refs);
       setMsg(n ? `Descargados ${n} entrenos. Ahora cópialos al reloj (pasos de abajo).` : 'Esta semana no tiene sesiones para el reloj.');
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }

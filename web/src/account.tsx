@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -21,6 +21,7 @@ import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import ContentPasteRounded from '@mui/icons-material/ContentPasteRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
+import { call, type Me } from './api';
 import { relative } from './format';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
 import { R } from './theme';
@@ -28,65 +29,6 @@ import { FavouritesPanel, type UsageItem } from './usage';
 
 export const GARMIN_KEY_URL = 'https://connect.garmin.com/app/settings/personalApiToken';
 const DIALOG_SX = { paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 520 } } };
-
-export interface SyncState {
-  status?: 'running' | 'done' | 'error' | 'key_invalid' | 'google_reauth' | 'google_not_linked' | 'cancelled'; at?: number; finished?: number;
-  backfill?: boolean; part?: number; backfillDone?: boolean;
-  /** Google Health no tenía ningún dato todavía. */
-  empty?: boolean;
-}
-/** Conexión con Google Health (alternativa a Garmin para quien no tiene reloj Garmin). */
-export interface GoogleState {
-  /** El servidor tiene configurado Google Health (si no, no se ofrece). */
-  available: boolean; connected: boolean;
-  status?: 'ok' | 'reauth' | 'not_linked'; scopes?: string[]; connectedAt?: number;
-  /** Enlace para abrir la app Google Health y enlazar la cuenta (solo con status not_linked). */
-  linkUrl?: string;
-}
-export interface Me {
-  email: string; name: string; role: 'owner' | 'friend';
-  status: 'invited' | 'onboarding' | 'active' | 'key_invalid' | 'google_reauth' | 'google_not_linked';
-  /** De dónde salen sus datos. */
-  source?: 'garmin' | 'google' | null; google?: GoogleState;
-  budgetUsd: number; monthSpendUsd: number; consented?: boolean; hasData: boolean; hasGoal: boolean; hasPlan: boolean;
-  planJob?: { status: string; action: string } | null; sync: SyncState; owner: string;
-  /** Plan: cortesía (invitación), gratis o de pago; `entitled` = tiene las funciones de Plus ahora. */
-  plan?: 'comp' | 'free' | 'plus' | 'founder'; entitled?: boolean;
-  /** Última versión de novedades vista y desde cuándo tiene cuenta (epoch s). */
-  seenRelease?: string | null; since?: number | null;
-  /** Si ya tiene alguna suscripción push guardada y clave pública VAPID. */
-  pushEnabled?: boolean; vapidPublicKey?: string | null;
-}
-
-/** Llamada a la API de la web. Lanza un Error con el mensaje del servidor si algo falla. */
-export async function call<T = unknown>(path: string, body?: unknown): Promise<T> {
-  const r = await fetch(path, {
-    method: body === undefined ? 'GET' : 'POST', credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (r.status === 401) { try { localStorage.removeItem('gs-food-view'); } catch { /* sin almacenamiento */ } window.location.href = './auth/login'; throw new Error('Sesión caducada'); }
-  const j = await r.json().catch(() => ({}));
-  // Función de pago para alguien en el plan gratis: se abre «Tu plan» con el motivo.
-  if (r.status === 402) window.dispatchEvent(new CustomEvent('open-plan', { detail: (j as { error?: string }).error }));
-  if (!r.ok) throw new Error((j as { error?: string }).error ?? 'Algo ha fallado.');
-  return j as T;
-}
-
-/** Quién soy y en qué punto está mi cuenta. `pollMs` > 0 vuelve a preguntar cada X ms. */
-export function useMe(pollMs = 0) {
-  const [me, setMe] = useState<Me | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const refresh = useCallback(async () => {
-    try { const m = await call<Me>('./api/me'); setMe(m); setError(null); return m; } catch (e) { setError((e as Error).message); return null; }
-  }, []);
-  useEffect(() => {
-    refresh();
-    if (!pollMs) return;
-    const id = window.setInterval(refresh, pollMs);
-    return () => window.clearInterval(id);
-  }, [refresh, pollMs]);
-  return { me, error, refresh };
-}
 
 // ------------------------------------------------------------------ clave de Garmin
 export function GarminKeySteps() {
@@ -339,7 +281,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                   </Stack>
                   <Stack direction="row" spacing={2} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
                     <Typography variant="caption" color="text.secondary">IA este mes: <b>{money(u.monthSpendUsd)}</b> de</Typography>
-                    <TextField select size="small" value={u.budgetUsd} disabled={busy} variant="standard"
+                    <TextField select size="small" value={u.budgetUsd} disabled={busy} variant="standard" slotProps={{ select: { SelectDisplayProps: { 'aria-label': 'Tope de gasto en IA' } } }}
                       onChange={(e) => act({ action: 'budget', email: u.email, budgetUsd: Number(e.target.value) })}
                       sx={{ minWidth: 70, '& .MuiInputBase-input': { fontSize: 13, py: 0.25 } }}>
                       {[...new Set([2, 5, 10, 20, 50, u.budgetUsd])].sort((a, b) => a - b).map((v) => <MenuItem key={v} value={v}>{v} $</MenuItem>)}
@@ -348,7 +290,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                     {u.role !== 'owner' && (u.plan === 'plus' || u.plan === 'founder'
                       ? <Chip size="small" color="success" variant="outlined" label={`${PLAN_LABEL[u.plan]}${u.subStatus && u.subStatus !== 'active' ? ` · ${u.subStatus}` : ''}`} />
                       : (
-                        <TextField select size="small" value={u.plan ?? 'comp'} disabled={busy} variant="standard" aria-label="Plan"
+                        <TextField select size="small" value={u.plan ?? 'comp'} disabled={busy} variant="standard" slotProps={{ select: { SelectDisplayProps: { 'aria-label': 'Plan' } } }}
                           onChange={(e) => act({ action: 'plan', email: u.email, plan: e.target.value })}
                           sx={{ minWidth: 92, '& .MuiInputBase-input': { fontSize: 13, py: 0.25 } }}>
                           <MenuItem value="comp">Cortesía</MenuItem>

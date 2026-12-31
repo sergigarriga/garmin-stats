@@ -9,7 +9,7 @@ import HomeRounded from '@mui/icons-material/HomeRounded';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
 import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
-import type { Me } from './account';
+import type { Me } from './api';
 import { haptic } from './haptics';
 import { BRAND, BRAND_DARK } from './brand/colors';
 import { R } from './theme';

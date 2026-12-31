@@ -41,8 +41,8 @@ import SwapHorizRounded from '@mui/icons-material/SwapHorizRounded';
 import DashboardRounded from '@mui/icons-material/DashboardRounded';
 import TodayRounded from '@mui/icons-material/TodayRounded';
 import DateRangeRounded from '@mui/icons-material/DateRangeRounded';
-import { call, type Me } from './account';
-import { R, useResolvedMode } from './theme';
+import { call, type Me } from './api';
+import { inkOf, R, useResolvedMode } from './theme';
 import { spotlight } from './spotlight';
 
 type Color = { light: string; dark: string };
@@ -309,7 +309,7 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600, fontSize: 16, lineHeight: 1.3 }}>{f.title}</Typography>
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, lineHeight: 1.45 }}>{f.body}</Typography>
-                  {f.where && <Typography variant="caption" sx={{ color: c, fontWeight: 600, display: 'block', mt: 0.5 }}>{f.where}</Typography>}
+                  {f.where && <Typography variant="caption" sx={{ color: inkOf(c, mode), fontWeight: 600, display: 'block', mt: 0.5 }}>{f.where}</Typography>}
                 </Box>
                 {f.go && <ChevronRightRounded sx={{ color: 'text.disabled', alignSelf: 'center', flexShrink: 0 }} />}
               </ButtonBase>

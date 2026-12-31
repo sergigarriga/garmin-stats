@@ -21,7 +21,7 @@ import SentimentVerySatisfiedRounded from '@mui/icons-material/SentimentVerySati
 import HealingRounded from '@mui/icons-material/HealingRounded';
 import AddRounded from '@mui/icons-material/AddRounded';
 import EditNoteRounded from '@mui/icons-material/EditNoteRounded';
-import { call } from '../account';
+import { call } from '../api';
 import { isoLocal, refreshData, toDate, type GarminData, type Injury, type Wellness } from '../data';
 import { dateShort } from '../format';
 import { R, useCat } from '../theme';

@@ -18,7 +18,6 @@ import statistics
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-import anthropic
 from pydantic import BaseModel, Field, ValidationError
 
 from . import DATA_DIR
@@ -28,6 +27,9 @@ from . import settings
 from . import triathlon
 from . import weather
 from . import wellness
+from .lazy import lazy_import
+
+anthropic = lazy_import("anthropic")  # solo se carga al hablar con la IA
 
 log = logging.getLogger(__name__)
 

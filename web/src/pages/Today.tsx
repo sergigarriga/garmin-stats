@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import List from '@mui/material/List';
@@ -19,7 +20,7 @@ import { isoLocal, lastWith, mean, toDate, useNow, type Activity, type GarminDat
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import { dateLong, dateShort, distOf, distText, hm, hmShort, int, dec1, speedOf, speedText } from '../format';
 import { R, SPORTS, useCat, useResolvedMode } from '../theme';
-import { AiBadge, AiCards, CARD_SX, IconBubble, InsightList, MetricCard, PageHeader, RingCard, SectionTitle, Useful, chartSx, press } from '../ui';
+import { AiBadge, AiCards, CARD_SX, IconBubble, InsightList, MetricCard, PageHeader, RingCard, SectionTitle, Useful, press } from '../ui';
 import Stack from '@mui/material/Stack';
 import { SportIcon } from './sport';
 import { Rich } from '../rich';
@@ -27,40 +28,16 @@ import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
 import { Alerts, Goals, ReadinessCard, WeekCard } from './TodayExtras';
 import { GoalOddsCard } from '../goalOdds';
 import { CheckIn } from './Wellness';
-import { LineChart } from '@mui/x-charts/LineChart';
-import { WeatherIcon } from './PlanTime';
-import { FoodTodayCard } from './Food';
+import { WeatherIcon } from './weather';
+import { FoodTodayCard } from './foodToday';
 import { KeyFacts, activityFacts, heartFacts, sleepFacts, trainingFacts } from '../highlights';
 import { BRAND_INK, brandTint } from '../brand/colors';
 import { Shortcuts } from '../shortcuts';
 
 const minutes = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
-const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(Math.round(min % 60)).padStart(2, '0')}`;
 
-/** Tu energía y tu pulso de hoy, hora a hora (lo que el reloj ha mandado hasta ahora). */
-function TodayCurve({ bb, hr, asOf }: { bb?: [string, number][]; hr?: [string, number][]; asOf?: string }) {
-  const cat = useCat();
-  if (!bb?.length && !hr?.length) return null;
-  const xs = [...new Set([...(bb ?? []), ...(hr ?? [])].map((p) => minutes(p[0])))].sort((a, b) => a - b);
-  const pick = (s?: [string, number][]) => { const m = new Map((s ?? []).map((p) => [minutes(p[0]), p[1]])); return xs.map((x) => m.get(x) ?? null); };
-  return (
-    <Card sx={{ ...CARD_SX, mt: 2 }}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
-        <Typography variant="subtitle1">Tu día, hora a hora</Typography>
-        {asOf && <Typography variant="caption" color="text.secondary">hasta las {asOf}</Typography>}
-      </Stack>
-      <LineChart height={190} sx={chartSx} grid={{ horizontal: true }} margin={{ left: 0, right: 0, top: 16, bottom: 0 }}
-        xAxis={[{ data: xs, scaleType: 'linear', min: 0, max: Math.max(24 * 60, xs[xs.length - 1] ?? 0), disableLine: true, disableTicks: true,
-          tickInterval: [0, 360, 720, 1080, 1440], valueFormatter: (v: number) => hhmm(v) }]}
-        yAxis={[{ id: 'bb', min: 0, max: 100, disableLine: true, disableTicks: true, width: 32 },
-          { id: 'hr', position: 'right', disableLine: true, disableTicks: true, width: 36 }]}
-        series={[
-          ...(bb?.length ? [{ data: pick(bb), yAxisId: 'bb', label: 'Body Battery', color: cat('energy'), connectNulls: true, showMark: true, curve: 'linear' as const, valueFormatter: (v: number | null) => (v == null ? '–' : `${v}`) }] : []),
-          ...(hr?.length ? [{ data: pick(hr), yAxisId: 'hr', label: 'Pulso', color: cat('heart'), connectNulls: true, showMark: false, curve: 'monotoneX' as const, valueFormatter: (v: number | null) => (v == null ? '–' : `${v} lpm`) }] : []),
-        ]} />
-    </Card>
-  );
-}
+// La gráfica por horas solo sale en «Tu día»: se descarga aparte para que «Hoy» abra antes.
+const TodayCurve = lazy(() => import('./TodayCurve'));
 
 function series(days: Day[], pick: (d: Day) => number | undefined, n = 30) {
   return days.slice(-n).map(pick).filter((v): v is number => v != null);
@@ -279,7 +256,9 @@ export function TodayDetail({ data, go }: { data: GarminData; go: (tab: string) 
         ? <><AiCards cards={data.ai.today} /><Useful id="consejos" sx={{ mt: 1 }} /></>
         : <InsightList items={data.insights.acciones} color={cat('energy')} icon={<TipsAndUpdates />} />}
 
-      <TodayCurve bb={live?.bbSeries} hr={live?.hrSeries} asOf={live?.asOf} />
+      {(!!live?.bbSeries?.length || !!live?.hrSeries?.length) && (
+        <Suspense fallback={<Card sx={{ ...CARD_SX, mt: 2, height: 262 }} />}><TodayCurve bb={live?.bbSeries} hr={live?.hrSeries} asOf={live?.asOf} /></Suspense>
+      )}
 
       <SectionTitle>Tus métricas</SectionTitle>
       <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
@@ -334,7 +313,7 @@ export function TodayWeek({ data, go }: { data: GarminData; go: (tab: string) =>
 
       <SectionTitle>Actividades recientes</SectionTitle>
       <Card sx={{ ...CARD_SX, p: { xs: 0.5, sm: 1 } }}>
-        <List disablePadding>
+        <List component="div" disablePadding>
           {recent.map((a) => {
             const color = SPORTS[a.group]?.[mode] ?? cat('activity');
             const bits = [

@@ -9,6 +9,7 @@ Solo usa la librería estándar (y boto3, incluido en Lambda).
 """
 
 import base64
+import gzip
 import hashlib
 import hmac
 import html
@@ -384,7 +385,21 @@ def legal(kind: str, base: str = ""):
     return _resp(200, doc)
 
 
+def _gz(event, r):
+    """Comprime la respuesta si el navegador lo admite. CloudFront solo comprime lo que puede guardar en caché, y el login nunca se guarda."""
+    accept = {k.lower(): v for k, v in (event.get("headers") or {}).items()}.get("accept-encoding", "")
+    body = r.get("body") if isinstance(r, dict) else None
+    if not isinstance(body, str) or len(body) < 1400 or r.get("isBase64Encoded") or "gzip" not in accept:
+        return r
+    return {**r, "headers": {**r.get("headers", {}), "content-encoding": "gzip", "vary": "accept-encoding"},
+            "body": base64.b64encode(gzip.compress(body.encode(), 6)).decode(), "isBase64Encoded": True}
+
+
 def handler(event, _ctx):
+    return _gz(event, _handle(event))
+
+
+def _handle(event):
     headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
     if not hmac.compare_digest(headers.get("x-origin-verify", ""), ORIGIN_SECRET):
         return _resp(403, "Prohibido", ctype="text/plain")

@@ -16,6 +16,7 @@ import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 
 // Color de marca (terracota del logo) para todo lo del chat.
+import { request } from './api';
 import { haptic } from './haptics';
 import { ChatGrow } from './chatGrow';
 import { BRAND, BRAND_DARK } from './brand/colors';
@@ -163,7 +164,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
 
   // La conversación se guarda en el servidor: al abrir la app se recupera (también desde otro dispositivo)
   useEffect(() => {
-    fetch('./api/chat', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
+    request('./api/chat', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!j?.messages?.length) return;
         const server: Msg[] = j.messages.map(({ role, content }: Msg) => ({ role, content }));
@@ -220,7 +221,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
       const timer = setTimeout(() => ctl.abort(), WAIT_MS);
       let r: Response;
       try {
-        r = await fetch('./api/ask', {
+        r = await request('./api/ask', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Garmin-Stats': '1' }, signal: ctl.signal,
           body: JSON.stringify({ messages: next.filter((m) => !m.error).slice(-12).map(({ role, content }) => ({ role, content })) }),
         });
@@ -247,7 +248,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
 
   return (
     <>
-      {showFab && <Fab data-chat-btn data-t="chat" variant="extended" onClick={() => setOpen(true)} aria-label="Pregúntale a la IA"
+      {showFab && <Fab data-chat-btn data-t="chat" variant="extended" onClick={() => setOpen(true)} aria-label="Pregunta a la IA"
         sx={{ position: 'fixed', right: { xs: 16, md: 28 }, bottom: { xs: 88, md: 28 }, zIndex: 20, textTransform: 'none',
           bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK }, borderRadius: R.card, px: 2.5, height: 56, boxShadow: '0 2px 6px rgba(0,0,0,.2), 0 6px 18px rgba(0,0,0,.12)' }}>
         <AutoAwesomeRounded sx={{ mr: 1 }} /> Pregunta
