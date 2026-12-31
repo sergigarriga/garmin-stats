@@ -50,12 +50,22 @@ const STEPS: { key: Step; label: string }[] = [
 ];
 
 /** Primeros pasos de una persona invitada: aceptar, conectar Garmin, objetivo y primera descarga. */
-export default function Onboarding({ me, refresh, onData }: { me: Me; refresh: () => Promise<Me | null>; onData: () => void }) {
+export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; refresh: () => Promise<Me | null>; onData: () => void; onSkip: () => void }) {
   const [skippedGoal, setSkippedGoal] = useState(false);
   const [step, setStep] = useState<Step>(() => stepFor(me, false));
   const [consent, setConsent] = useState(false);
   const [later, setLater] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const [disconnectErr, setDisconnectErr] = useState<string | null>(null);
+  const disconnectGoogle = async () => {
+    setDisconnecting(true); setDisconnectErr(null);
+    try {
+      await call('./api/google/disconnect', { deleteData: false });
+      const m = await refresh();
+      if (m) setStep(stepFor(m, skippedGoal));
+    } catch (e) { setDisconnectErr((e as Error).message); } finally { setDisconnecting(false); }
+  };
   const start = async () => {
     try { await call('./api/onboarding/consent', {}); } catch { /* se vuelve a guardar al poner la clave */ }
     setStep('garmin');
@@ -188,7 +198,10 @@ export default function Onboarding({ me, refresh, onData }: { me: Me; refresh: (
                 {copied ? 'Copiado' : 'Copiar enlace'}
               </Button>
             </Card>
-            <Button onClick={() => setLater(false)} sx={{ borderRadius: 999, alignSelf: 'flex-start', color: BRAND }}>Conectar Garmin ahora</Button>
+            <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
+              <Button onClick={() => setLater(false)} sx={{ borderRadius: 999, color: BRAND }}>Conectar ahora</Button>
+              <Button variant="contained" disableElevation onClick={onSkip} sx={BTN}>Entrar en la app de momento</Button>
+            </Stack>
           </Stack>
         )}
 
@@ -215,12 +228,20 @@ export default function Onboarding({ me, refresh, onData }: { me: Me; refresh: (
                 ))}
               </Stack>
             </Card>
-            {me.google?.linkUrl && (
-              <Button variant="outlined" href={me.google.linkUrl} target="_blank" rel="noreferrer" endIcon={<OpenInNewRounded />} sx={{ borderRadius: 999, alignSelf: 'flex-start' }}>
-                Abrir Google Health
+            <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap', rowGap: 1.5, alignItems: 'center' }}>
+              {me.google?.linkUrl && (
+                <Button variant="outlined" href={me.google.linkUrl} target="_blank" rel="noreferrer" endIcon={<OpenInNewRounded />} sx={{ borderRadius: 999 }}>
+                  Abrir Google Health
+                </Button>
+              )}
+              <Button onClick={disconnectGoogle} disabled={disconnecting} sx={{ borderRadius: 999, color: 'text.secondary' }}>
+                {disconnecting ? 'Desconectando…' : 'Desconectar Google Health'}
               </Button>
-            )}
-            <RetryButton label="Ya lo he hecho" />
+              <Button onClick={onSkip} sx={{ borderRadius: 999, color: 'text.secondary' }}>Pasar e ir a la app</Button>
+            </Stack>
+            {disconnectErr && <Alert severity="error" sx={{ borderRadius: '14px' }}>{disconnectErr}</Alert>}
+            <RetryButton label="Ya lo he hecho" sync={me.sync} onRefresh={refresh}
+              notReadyMsg="Google sigue indicando que esta cuenta aún no tiene Google Health enlazado. Pulsa «Abrir Google Health», completa el enlace con esta misma cuenta de Google y vuelve a probar." />
             <Typography variant="body2" color="text.secondary">En cuanto esté enlazado seguimos solos (lo comprobamos también cada hora).</Typography>
           </Stack>
         )}
@@ -248,9 +269,12 @@ export default function Onboarding({ me, refresh, onData }: { me: Me; refresh: (
             <KeyFaq />
             <GarminKeyForm consent={consent || !!me.consented || me.status === 'key_invalid'} onDone={async () => { const m = await refresh(); if (m) setStep(stepFor(m, skippedGoal)); }} />
             {google && me.status !== 'key_invalid' && <GoogleHealthConnect back="onboarding" consent />}
-            {me.status !== 'key_invalid' && (
-              <Button onClick={() => setLater(true)} sx={{ borderRadius: 999, alignSelf: 'flex-start', color: BRAND }}>Ahora no, lo haré luego</Button>
-            )}
+            <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
+              {me.status !== 'key_invalid' && (
+                <Button onClick={() => setLater(true)} sx={{ borderRadius: 999, color: BRAND }}>Ahora no, lo haré luego</Button>
+              )}
+              <Button onClick={onSkip} sx={{ borderRadius: 999, color: 'text.secondary' }}>Entrar en la app sin datos</Button>
+            </Stack>
             </>}
           </Stack>
         )}
@@ -270,29 +294,66 @@ export default function Onboarding({ me, refresh, onData }: { me: Me; refresh: (
           </Stack>
         )}
 
-        {step === 'download' && <Download me={me} skippedGoal={skippedGoal} />}
+        {step === 'download' && <Download me={me} skippedGoal={skippedGoal} refresh={refresh} onSkip={onSkip} />}
       </Container>
     </Box>
   );
 }
 
 /** Volver a pedir una sincronización (p. ej. tras enlazar Google Health o si aún no había datos). */
-function RetryButton({ label }: { label: string }) {
+function RetryButton({ label, sync, onRefresh, notReadyMsg }: { label: string; sync?: Me['sync']; onRefresh: () => Promise<unknown>; notReadyMsg: string }) {
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ sinceFinished: number; startedAt: number } | null>(null);
+  const [result, setResult] = useState<{ severity: 'warning' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!pending) return;
+    const running = sync?.status === 'running';
+    const finished = (sync?.finished ?? 0) > pending.sinceFinished;
+    const timedOut = Date.now() - pending.startedAt > 15000 && !running;
+    if (!running && (finished || timedOut)) {
+      setPending(null);
+      setResult(sync?.status === 'error'
+        ? { severity: 'error', text: 'No se ha podido comprobar ahora mismo. Inténtalo de nuevo en un momento.' }
+        : { severity: 'warning', text: notReadyMsg });
+    }
+  }, [pending, sync?.status, sync?.finished, notReadyMsg]);
+
+  useEffect(() => {
+    if (!pending) return;
+    const t = window.setTimeout(() => { onRefresh(); }, 1500);
+    return () => window.clearTimeout(t);
+  }, [pending, onRefresh]);
+
   const retry = async () => {
-    setBusy(true); setMsg(null);
-    try { await call('./api/sync', {}); setMsg('Comprobando… tarda unos segundos.'); } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+    const sinceFinished = sync?.finished ?? 0;
+    setBusy(true); setResult(null);
+    try {
+      const r = await call<Me['sync']>('./api/sync', {});
+      if (r.status === 'running') {
+        setPending({ sinceFinished, startedAt: Date.now() });
+        onRefresh();
+      } else {
+        await onRefresh();
+        setResult({ severity: 'warning', text: notReadyMsg });
+      }
+    } catch (e) { setResult({ severity: 'error', text: (e as Error).message }); } finally { setBusy(false); }
   };
+
+  const checking = busy || !!pending || sync?.status === 'running';
   return (
-    <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
-      <Button variant="contained" disableElevation disabled={busy} onClick={retry} sx={BTN}>{label}</Button>
-      {msg && <Typography variant="body2" color="text.secondary">{msg}</Typography>}
+    <Stack spacing={1.25} sx={{ alignItems: 'flex-start' }}>
+      <Button variant="contained" disableElevation disabled={checking} onClick={retry}
+        startIcon={checking ? <CircularProgress size={16} color="inherit" /> : undefined} sx={BTN}>
+        {checking ? 'Comprobando…' : label}
+      </Button>
+      {checking && <Typography variant="body2" color="text.secondary">Comprobando con Google Health… tarda unos segundos.</Typography>}
+      {result && <Alert severity={result.severity} sx={{ borderRadius: '14px' }}>{result.text}</Alert>}
     </Stack>
   );
 }
 
-function Download({ me, skippedGoal }: { me: Me; skippedGoal: boolean }) {
+function Download({ me, skippedGoal, refresh, onSkip }: { me: Me; skippedGoal: boolean; refresh: () => Promise<Me | null>; onSkip: () => void }) {
   const s = me.sync ?? {};
   const failed = s.status === 'error';
   const src = me.source === 'google' ? 'Google Health' : 'Garmin';
@@ -314,7 +375,8 @@ function Download({ me, skippedGoal }: { me: Me; skippedGoal: boolean }) {
               Google Health todavía no tiene datos tuyos. Abre la app Google Health y comprueba que recibe datos de Apple Salud
               (iPhone) o Health Connect (Android). Lo volvemos a mirar cada hora.
             </Alert>
-            <RetryButton label="Volver a mirar" />
+            <RetryButton label="Volver a mirar" sync={me.sync} onRefresh={refresh}
+              notReadyMsg="Google Health sigue sin tener datos todavía. Comprueba que sincroniza con Apple Salud o Health Connect y prueba en unos minutos." />
           </Stack>
         ) : failed ? (
           <Alert severity="error" sx={{ borderRadius: '14px' }}>{src} ha dado un error. Lo volvemos a intentar solos cada hora; también puedes recargar esta página en un rato.</Alert>
@@ -328,6 +390,9 @@ function Download({ me, skippedGoal }: { me: Me; skippedGoal: boolean }) {
           </Stack>
         )}
       </Card>
+      <Button variant="outlined" onClick={onSkip} sx={{ borderRadius: 999, alignSelf: 'flex-start' }}>
+        Pasar e ir a la app sin esperar
+      </Button>
       {(me.hasGoal || !skippedGoal) && (
         <Typography variant="body2" color="text.secondary">
           Cuando termine la descarga, tu coach creará tu plan (1-3 minutos más). Lo verás en la pestaña Entreno → Plan.

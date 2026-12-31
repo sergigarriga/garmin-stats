@@ -94,7 +94,54 @@ export const theme = createTheme({
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
     MuiCard: {
       defaultProps: { elevation: 0 },
-      styleOverrides: { root: { borderRadius: 24 } },
+      styleOverrides: {
+        root: {
+          borderRadius: 24,
+          border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)',
+          transition: 'transform .22s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease, border-color .2s ease',
+        },
+      },
+    },
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          transition: 'transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s ease, border-color .18s ease, box-shadow .18s ease',
+          '&:active': { transform: 'scale(0.97)' },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          transition: 'transform .18s cubic-bezier(.22, 1, .36, 1), background-color .15s ease, color .15s ease',
+          '&:active': { transform: 'scale(0.91)' },
+        },
+      },
+    },
+    MuiAlert: {
+      styleOverrides: {
+        root: {
+          alignItems: 'center',
+          border: '1px solid color-mix(in srgb, currentColor 16%, transparent)',
+        },
+        action: {
+          paddingTop: 0,
+          marginRight: 0,
+          paddingLeft: 12,
+          alignSelf: 'center',
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
+        },
+      },
+    },
+    MuiDialog: {
+      styleOverrides: {
+        paper: ({ theme }) => ({
+          ...theme.applyStyles('dark', {
+            border: '1px solid rgba(255,255,255,0.08)',
+          }),
+        }),
+      },
     },
     MuiAppBar: { defaultProps: { elevation: 0, color: 'transparent' } },
     MuiTab: {

@@ -17,7 +17,7 @@ import { toDate, type GarminData } from '../data';
 import { dateShort, dec1, int } from '../format';
 import { useCat, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx } from '../ui';
+import { CARD_SX, EmptyState, IconBubble, PageHeader, SectionTitle, chartSx } from '../ui';
 import { KeyFacts, gymFacts } from '../highlights';
 
 /** Un color por grupo muscular (claro, oscuro). */
@@ -38,11 +38,10 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
   const color = cat('training');
   if (!g) {
     return (
-      <Box>
+      <Box data-new="gym">
         <PageHeader title="Gimnasio" subtitle="Tus series, tus récords y el volumen de cada músculo" />
-        <Card data-new="gym" sx={{ ...CARD_SX }}>
-          <Typography color="text.secondary">Aún no hay sesiones de fuerza. Graba el gimnasio en el reloj (actividad "Fuerza") y confirma repeticiones y peso al acabar cada serie.</Typography>
-        </Card>
+        <EmptyState icon={<FitnessCenterRounded />} color={color} title="Aún no hay sesiones de fuerza"
+          body="Graba el gimnasio en el reloj (actividad «Fuerza») y confirma repeticiones y peso al acabar cada serie para ver tus récords y tu progresión." />
       </Box>
     );
   }

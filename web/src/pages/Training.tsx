@@ -19,7 +19,8 @@ import { isoLocal, sliceRange, toDate, type Activity, type GarminData, type Rang
 import { dateShort, dec1, duration, int, monthShort, pace } from '../format';
 import { SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
-import { CARD_SX, ChartCard, IconBubble, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx , AiBadge } from '../ui';
+import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
+import { CARD_SX, ChartCard, EmptyState, IconBubble, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx, AiBadge } from '../ui';
 import { KeyFacts, trainingFacts } from '../highlights';
 import { SportIcon } from './sport';
 import { Records } from './Progress';
@@ -75,6 +76,16 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
   const list = [...acts].reverse().slice(0, showAll ? 200 : 12);
   const totKm = runs.reduce((s, a) => s + (a.km ?? 0), 0);
   const totH = acts.reduce((s, a) => s + (a.min ?? 0), 0) / 60;
+
+  if (!data.activities.length) {
+    return (
+      <Box>
+        <PageHeader title="Entreno" subtitle="Todavía no hay sesiones registradas" />
+        <EmptyState icon={<DirectionsRunRounded />} color={cat('training')} title="Aún no hay entrenos sincronizados"
+          body="En cuanto registres tu primera carrera, caminata, bici o sesión de gimnasio aparecerán aquí tu volumen semanal, tus zonas, tus récords y el detalle de cada actividad." />
+      </Box>
+    );
+  }
 
   return (
     <Box>

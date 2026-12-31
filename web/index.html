@@ -11,8 +11,8 @@
     <meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <!-- App instalada en iPhone: la hora y la batería van encima de la app (sin franja propia); la cabecera de cristal pinta debajo. -->
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- App instalada en iPhone: "default" usa theme-color sólido arriba y evita que iOS 26 pinte su blur encima del logo. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Runch" />
     <style>
       /* La web se pinta también bajo la barra de estado (hora, batería): el fondo acompaña al tema. */
@@ -38,6 +38,13 @@
       #root { overflow-x: clip; }
       /* iOS hace zoom al tocar un campo con letra menor de 16 px */
       @media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em) !important; } }
+      @keyframes gsPageIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: none; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .gs-page-enter { animation: gsPageIn 240ms cubic-bezier(.22, 1, .36, 1); }
+      }
     </style>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192-v2.png" />

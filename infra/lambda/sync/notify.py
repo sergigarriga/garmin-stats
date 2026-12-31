@@ -32,8 +32,11 @@ def _get_json(key, default):
 
 
 def message(uid: str) -> dict:
-    raw = s3.get_object(Bucket=BUCKET, Key=users.site_prefix(uid) + "data.js")["Body"].read().decode()
-    data = json.loads(raw[raw.index("=") + 1:].rstrip().rstrip(";"))
+    try:
+        raw = s3.get_object(Bucket=BUCKET, Key=users.site_prefix(uid) + "data.js")["Body"].read().decode()
+        data = json.loads(raw[raw.index("=") + 1:].rstrip().rstrip(";"))
+    except (s3.exceptions.NoSuchKey, ValueError):
+        return {"title": "Buenos días", "body": "Abre Runch para ver cómo vas hoy.", "url": "/#hoy", "tag": "morning"}
     r = data.get("readiness") or {}
     coach = data.get("coach") or {}
     today = (coach.get("today") or {})
@@ -46,7 +49,7 @@ def message(uid: str) -> dict:
         parts.append(f"Hoy: {s['title']}{km}")
     if today.get("tip"):
         parts.append(today["tip"])
-    elif r.get("message"):
+    elif r.get("date") == date.today().isoformat() and r.get("message"):
         parts.append(r["message"])
     return {"title": title, "body": " — ".join(parts) or "Mira cómo vas hoy.", "url": "/#hoy", "tag": "morning"}
 
@@ -76,14 +79,15 @@ def _notify(uid: str, msg: dict | None, private_key: str) -> int:
     for sub in subs:
         try:
             webpush(subscription_info=sub, data=payload, vapid_private_key=private_key,
-                    vapid_claims={"sub": f"mailto:{OWNER}"}, ttl=6 * 3600)
+                    vapid_claims={"sub": f"mailto:{OWNER}"}, headers={"Urgency": "high"}, ttl=6 * 3600)
             keep.append(sub)
             sent += 1
         except WebPushException as e:
             code = getattr(e.response, "status_code", None)
+            print("push error", uid, code, str(e)[:200])
             if code not in (404, 410):  # 404/410 = suscripción caducada: se descarta
                 keep.append(sub)
-                print("push error", code, str(e)[:200])
     if len(keep) != len(subs):
         s3.put_object(Bucket=BUCKET, Key=key, Body=json.dumps(keep).encode())
+    print(f"notify: {uid} sent={sent}/{len(subs)} kept={len(keep)}")
     return sent

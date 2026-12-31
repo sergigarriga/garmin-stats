@@ -5,8 +5,11 @@ import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
+import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
+import Collapse from '@mui/material/Collapse';
 import Dialog from '@mui/material/Dialog';
+import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -16,8 +19,10 @@ import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import CardGiftcardRounded from '@mui/icons-material/CardGiftcardRounded';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import RemoveRounded from '@mui/icons-material/RemoveRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
 import { call } from './account';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
 
@@ -49,6 +54,7 @@ export function PlanDialog() {
   const [offer, setOffer] = useState<Offer>('yearly');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [showCompare, setShowCompare] = useState(false);
 
   const load = useCallback(() => call<Billing>('./api/billing').then((x) => {
     setB(x);
@@ -56,7 +62,13 @@ export function PlanDialog() {
   }).catch((e) => setErr((e as Error).message)), []);
 
   useEffect(() => {
-    const on = (e: Event) => { setWhy((e as CustomEvent<string | undefined>).detail ?? null); setErr(null); setOpen(true); load(); };
+    const on = (e: Event) => {
+      setWhy((e as CustomEvent<string | undefined>).detail ?? null);
+      setErr(null);
+      setShowCompare(false);
+      setOpen(true);
+      load();
+    };
     window.addEventListener('open-plan', on);
     return () => window.removeEventListener('open-plan', on);
   }, [load]);
@@ -70,6 +82,7 @@ export function PlanDialog() {
   };
 
   const paid = !!b && (b.plan === 'plus' || b.plan === 'founder') && b.entitled;
+  const fullAccess = !!b && (paid || b.plan === 'comp');
   const showOffers = !!b && b.plan !== 'comp' && !paid;
   const perMonth = b ? b.prices.yearly / 12 : 0;
   const saving = b ? Math.round((1 - b.prices.yearly / (b.prices.monthly * 12)) * 100) : 0;
@@ -79,54 +92,97 @@ export function PlanDialog() {
     { key: 'monthly' as const, title: 'Mensual', price: `${eur(b.prices.monthly)}/mes`, sub: 'Sin permanencia' },
   ].filter((o) => (b.available ? b.offers.includes(o.key) : true) && (o.key !== 'founder' || b.foundersLeft > 0 || !b.available));
 
+  const badge = !b ? null
+    : b.plan === 'comp' ? { label: 'Invitación', color: 'success' as const }
+    : paid && b.status === 'past_due' ? { label: 'Pago pendiente', color: 'error' as const }
+    : paid && b.cancelAtEnd ? { label: 'Cancelada', color: 'warning' as const }
+    : paid ? { label: 'Activa', color: 'success' as const }
+    : b.trialEnd ? { label: 'Prueba gratis', color: 'success' as const }
+    : { label: 'Gratis', color: 'default' as const };
+
+  const activeRate = !b || !paid ? null
+    : b.plan === 'founder' ? `${eur(b.prices.founder)}/mes · para siempre`
+    : b.interval === 'year' ? `${eur(b.prices.yearly)}/año`
+    : `${eur(b.prices.monthly)}/mes`;
+
   return (
     <Dialog open={open} onClose={() => setOpen(false)} fullScreen={mobile}
-      slotProps={{ paper: { sx: mobile ? {} : { borderRadius: '28px', width: '100%', maxWidth: 520 } } }}>
-      <Box sx={{ p: { xs: 2.5, sm: 3.5 }, pt: { xs: 'calc(env(safe-area-inset-top) + 20px)', sm: 3.5 }, pb: { xs: 'calc(env(safe-area-inset-bottom) + 24px)', sm: 3.5 } }}>
-        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+      slotProps={{ paper: { sx: mobile ? {} : { borderRadius: '28px', width: '100%', maxWidth: 500 } } }}>
+      <Box sx={{ p: { xs: 2.5, sm: 3.5 }, pt: { xs: 'calc(env(safe-area-inset-top) + 20px)', sm: 3.5 }, pb: { xs: 'calc(env(safe-area-inset-bottom) + 28px)', sm: 3.5 } }}>
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
           <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>Tu plan</Typography>
           <IconButton onClick={() => setOpen(false)} aria-label="Cerrar"><CloseRounded /></IconButton>
         </Stack>
 
         {!b && !err && <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}><CircularProgress /></Box>}
         {why && showOffers && (
-          <Alert icon={<LockOutlined fontSize="small" />} severity="info" sx={{ borderRadius: '16px', mb: 2 }}>{why}</Alert>
+          <Alert icon={<LockOutlined fontSize="small" />} severity="info" sx={{ borderRadius: '16px', mb: 2.5 }}>{why}</Alert>
         )}
 
         {b && (
           <Stack spacing={2.5}>
-            {/* Plan actual */}
-            <Box sx={{ p: 2, borderRadius: '20px', bgcolor: brandTint(12), display: 'flex', gap: 1.5, alignItems: 'center' }}>
-              <Box sx={{ width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: BRAND, color: '#fff', flexShrink: 0 }}>
-                {b.plan === 'comp' ? <CardGiftcardRounded /> : <AutoAwesomeRounded />}
-              </Box>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 600 }}>
-                  {b.plan === 'comp' ? 'Invitación: todo incluido' : paid ? `Runch Plus${b.plan === 'founder' ? ' · Fundadores' : b.interval === 'year' ? ' · anual' : ' · mensual'}`
-                    : b.trialEnd ? 'Prueba de Runch Plus' : 'Plan gratis'}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {b.plan === 'comp' ? 'Tienes Runch completo, sin pagar nada.'
-                    : paid && b.status === 'past_due' ? 'No hemos podido cobrar la última cuota. Revisa tu tarjeta para no perder Plus.'
-                    : paid && b.periodEnd ? (b.cancelAtEnd ? `Cancelado: sigues con Plus hasta el ${day(b.periodEnd)}.` : `Se renueva el ${day(b.periodEnd)}.`)
-                    : b.trialEnd ? `Todo incluido hasta el ${day(b.trialEnd)}.`
-                    : 'Tus datos y gráficas, siempre gratis.'}
-                </Typography>
-              </Box>
+            {/* Tarjeta del plan actual */}
+            <Box sx={{ p: 2.25, borderRadius: '22px', border: '1px solid', borderColor: brandTint(24),
+              background: `linear-gradient(135deg, ${brandTint(14)} 0%, ${brandTint(5)} 100%)` }}>
+              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+                <Box sx={{ width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: BRAND, color: '#fff', flexShrink: 0 }}>
+                  {b.plan === 'comp' ? <CardGiftcardRounded /> : <AutoAwesomeRounded />}
+                </Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.5 }}>
+                    <Typography sx={{ fontWeight: 600, fontSize: 17 }}>
+                      {b.plan === 'comp' ? 'Invitación: todo incluido'
+                        : paid ? `Runch Plus${b.plan === 'founder' ? ' · Fundadores' : b.interval === 'year' ? ' · anual' : ' · mensual'}`
+                        : b.trialEnd ? 'Prueba de Runch Plus' : 'Plan gratis'}
+                    </Typography>
+                    {badge && <Chip label={badge.label} size="small" color={badge.color} variant="filled"
+                      sx={{ fontWeight: 600, height: 24, borderRadius: 999 }} />}
+                  </Stack>
+                  {!paid && (
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                      {b.plan === 'comp' ? 'Tienes Runch completo, sin pagar nada.'
+                        : b.trialEnd ? `Todo incluido hasta el ${day(b.trialEnd)}.`
+                        : 'Tus datos y gráficas, siempre gratis.'}
+                    </Typography>
+                  )}
+                </Box>
+              </Stack>
+
+              {paid && (
+                <>
+                  <Divider sx={{ my: 1.75, borderColor: brandTint(18) }} />
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1 }}>
+                    <Typography variant="body2" sx={{ fontWeight: 600, color: BRAND_INK }}>{activeRate}</Typography>
+                    {b.periodEnd && (
+                      <Typography variant="body2" color="text.secondary">
+                        {b.cancelAtEnd ? `Hasta el ${day(b.periodEnd)}` : `Renueva el ${day(b.periodEnd)}`}
+                      </Typography>
+                    )}
+                  </Stack>
+                </>
+              )}
             </Box>
 
-            {paid && b.canManage && (
-              <Button variant="outlined" disabled={busy} onClick={() => go('portal')} sx={{ borderRadius: 999, py: 1.2 }}>
-                {busy ? 'Abriendo…' : 'Gestionar suscripción'}
-              </Button>
-            )}
-            {paid && b.canManage && (
-              <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center', mt: '-12px !important' }}>
-                Cambia la tarjeta, descarga facturas o cancela cuando quieras.
-              </Typography>
+            {paid && b.status === 'past_due' && (
+              <Alert severity="warning" sx={{ borderRadius: '16px' }}>
+                No hemos podido cobrar la última cuota. Actualiza tu tarjeta desde «Gestionar suscripción» para no perder Plus.
+              </Alert>
             )}
 
-            {/* Ofertas */}
+            {paid && b.canManage && (
+              <Stack spacing={0.75}>
+                <Button variant="outlined" fullWidth disabled={busy} onClick={() => go('portal')} startIcon={<TuneRounded />}
+                  sx={{ borderRadius: 999, py: 1.25, fontWeight: 600, borderColor: brandTint(35), color: BRAND_INK,
+                    '&:hover': { borderColor: BRAND, bgcolor: brandTint(6) } }}>
+                  {busy ? 'Abriendo…' : 'Gestionar suscripción'}
+                </Button>
+                <Typography variant="caption" color="text.secondary" sx={{ textAlign: 'center' }}>
+                  Cambia la tarjeta, descarga facturas o cancela cuando quieras.
+                </Typography>
+              </Stack>
+            )}
+
+            {/* Ofertas (gratis o prueba) */}
             {showOffers && (
               <Stack spacing={1.25}>
                 {options.map((o) => {
@@ -159,30 +215,69 @@ export function PlanDialog() {
                 </Typography>
               </Stack>
             )}
-            {/* Qué incluye */}
-            <Box>
-              <Stack direction="row" sx={{ px: 0.5, mb: 0.5, alignItems: 'center' }}>
-                <Typography variant="overline" color="text.secondary" sx={{ flex: 1 }}>Qué incluye</Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ width: 76, textAlign: 'center' }}>Gratis</Typography>
-                <Typography variant="caption" sx={{ width: 56, textAlign: 'center', fontWeight: 700, color: BRAND_INK }}>Plus</Typography>
-              </Stack>
-              {FEATURES.map((f) => (
-                <Stack key={f.label} direction="row" sx={{ alignItems: 'center', py: 1, px: 0.5, borderTop: 1, borderColor: 'divider' }}>
-                  <Typography variant="body2" sx={{ flex: 1, pr: 1 }}>{f.label}</Typography>
-                  <Box sx={{ width: 76, display: 'grid', placeItems: 'center', color: 'text.disabled' }}>
-                    {f.free === true ? <CheckRounded fontSize="small" sx={{ color: 'text.secondary' }} />
-                      : f.free === false ? <RemoveRounded fontSize="small" /> : <Typography variant="caption" color="text.secondary">{f.free}</Typography>}
-                  </Box>
-                  <Box sx={{ width: 56, display: 'grid', placeItems: 'center', color: BRAND_INK }}><CheckRounded fontSize="small" /></Box>
-                </Stack>
-              ))}
-            </Box>
 
+            {/* Qué incluye: para quien ya tiene Plus/cortesía, lista limpia; para quien está en gratis/prueba, comparativa */}
+            {fullAccess ? (
+              <Box sx={{ borderRadius: '20px', border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+                <Stack direction="row" sx={{ px: 2, py: 1.25, bgcolor: 'action.hover', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, letterSpacing: 0.6 }}>Incluido en tu plan</Typography>
+                  <Button size="small" onClick={() => setShowCompare((v) => !v)}
+                    endIcon={<ExpandMoreRounded sx={{ transform: showCompare ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />}
+                    sx={{ borderRadius: 999, fontSize: 12, color: 'text.secondary', textTransform: 'none', minWidth: 0 }}>
+                    {showCompare ? 'Ocultar gratis' : 'Comparar con gratis'}
+                  </Button>
+                </Stack>
+                <Collapse in={!showCompare}>
+                  <Stack divider={<Divider />} sx={{ px: 2 }}>
+                    {FEATURES.map((f) => (
+                      <Stack key={f.label} direction="row" spacing={1.5} sx={{ alignItems: 'center', py: 1.15 }}>
+                        <Box sx={{ width: 22, height: 22, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: brandTint(14), color: BRAND_INK, flexShrink: 0 }}>
+                          <CheckRounded sx={{ fontSize: 15 }} />
+                        </Box>
+                        <Typography variant="body2" sx={{ flex: 1 }}>{f.label}</Typography>
+                      </Stack>
+                    ))}
+                  </Stack>
+                </Collapse>
+                <Collapse in={showCompare}>
+                  <ComparisonTable />
+                </Collapse>
+              </Box>
+            ) : (
+              <Box sx={{ borderRadius: '20px', border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
+                <ComparisonTable />
+              </Box>
+            )}
           </Stack>
         )}
         {err && <Alert severity="error" sx={{ borderRadius: '14px', mt: 2 }}>{err}</Alert>}
       </Box>
     </Dialog>
+  );
+}
+
+function ComparisonTable() {
+  return (
+    <Box>
+      <Stack direction="row" sx={{ alignItems: 'stretch', bgcolor: 'action.hover' }}>
+        <Typography variant="overline" color="text.secondary" sx={{ flex: 1, px: 2, py: 1.1, fontWeight: 700, letterSpacing: 0.6 }}>Qué incluye</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ width: 84, display: 'grid', placeItems: 'center', fontWeight: 600 }}>Gratis</Typography>
+        <Typography variant="caption" sx={{ width: 64, display: 'grid', placeItems: 'center', fontWeight: 700, color: BRAND_INK, bgcolor: brandTint(12) }}>Plus</Typography>
+      </Stack>
+      {FEATURES.map((f) => (
+        <Stack key={f.label} direction="row" sx={{ alignItems: 'stretch', borderTop: 1, borderColor: 'divider' }}>
+          <Typography variant="body2" sx={{ flex: 1, px: 2, py: 1.15, display: 'flex', alignItems: 'center' }}>{f.label}</Typography>
+          <Box sx={{ width: 84, display: 'grid', placeItems: 'center', px: 0.5, color: 'text.disabled', flexShrink: 0 }}>
+            {f.free === true ? <CheckRounded fontSize="small" sx={{ color: 'text.secondary' }} />
+              : f.free === false ? <RemoveRounded fontSize="small" />
+              : <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{f.free}</Typography>}
+          </Box>
+          <Box sx={{ width: 64, display: 'grid', placeItems: 'center', color: BRAND_INK, bgcolor: brandTint(6), flexShrink: 0 }}>
+            <CheckRounded fontSize="small" />
+          </Box>
+        </Stack>
+      ))}
+    </Box>
   );
 }
 

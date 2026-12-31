@@ -52,6 +52,8 @@ export interface Me {
   plan?: 'comp' | 'free' | 'plus' | 'founder'; entitled?: boolean;
   /** Última versión de novedades vista y desde cuándo tiene cuenta (epoch s). */
   seenRelease?: string | null; since?: number | null;
+  /** Si ya tiene alguna suscripción push guardada y clave pública VAPID. */
+  pushEnabled?: boolean; vapidPublicKey?: string | null;
 }
 
 /** Llamada a la API de la web. Lanza un Error con el mensaje del servidor si algo falla. */

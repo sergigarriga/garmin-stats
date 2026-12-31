@@ -1,7 +1,7 @@
 // Service worker de "Runch": abre al instante (guarda la última versión de la página) y recibe los avisos.
-const CACHE = 'runch-v1';
+const CACHE = 'runch-v3';
 
-self.addEventListener('install', (e) => { self.skipWaiting(); });
+self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
@@ -23,10 +23,19 @@ self.addEventListener('fetch', (e) => {
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Runch', {
-    body: d.body || '', icon: '/icons/icon-192-v2.png', badge: '/icons/badge-96.png',
-    tag: d.tag || 'runch', renotify: true, data: { url: d.url || '/#hoy' },
-  }));
+  const title = d.title || 'Runch';
+  const url = d.url || '/#hoy';
+  const opts = {
+    body: d.body || '',
+    icon: '/icons/icon-192-v2.png',
+    badge: '/icons/badge-96.png',
+    tag: String(d.tag || 'runch'),
+    data: { url },
+  };
+  e.waitUntil(
+    self.registration.showNotification(title, opts)
+      .catch(() => self.registration.showNotification(title, { body: d.body || '', data: { url } }))
+  );
 });
 
 self.addEventListener('notificationclick', (e) => {

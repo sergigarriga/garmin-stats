@@ -89,9 +89,9 @@ export function ReadinessCard({ data }: { data: GarminData }) {
         <Stack direction="row" spacing={3} sx={{ alignItems: 'center' }}>
           <Box sx={{ position: 'relative', width: 150, height: 150, flexShrink: 0 }}>
             <Gauge width={150} height={150} value={r.score} valueMax={100} innerRadius="80%" outerRadius="100%" cornerRadius="50%" text=""
-              sx={{ [`& .${gaugeClasses.valueArc}`]: { fill: color }, [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, 0.16) } }} />
+              sx={{ [`& .${gaugeClasses.valueArc}`]: { fill: color, transition: 'd .55s cubic-bezier(.22, 1, .36, 1)' }, [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, 0.16) } }} />
             <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center' }}>
-              <Typography sx={{ fontSize: 40, fontWeight: 500, lineHeight: 1 }}>{r.score}</Typography>
+              <Typography sx={{ fontSize: 40, fontWeight: 500, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{r.score}</Typography>
               <Typography variant="caption" color="text.secondary">de 100</Typography>
             </Box>
           </Box>
@@ -134,9 +134,9 @@ function MiniRing({ value, max, color, center, sub }: { value: number; max: numb
   return (
     <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <Gauge width={size} height={size} value={Math.min(value, max)} valueMax={max} innerRadius="84%" outerRadius="100%" cornerRadius="50%" text=""
-        sx={{ [`& .${gaugeClasses.valueArc}`]: { fill: color }, [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, 0.16) } }} />
+        sx={{ [`& .${gaugeClasses.valueArc}`]: { fill: color, transition: 'd .55s cubic-bezier(.22, 1, .36, 1)' }, [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, 0.16) } }} />
       <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', px: 2.5 }}>
-        <Typography sx={{ fontSize: center.length > 5 ? 17 : center.length > 3 ? 20 : 22, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em' }}>{center}</Typography>
+        <Typography sx={{ fontSize: center.length > 5 ? 17 : center.length > 3 ? 20 : 22, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{center}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>{sub}</Typography>
       </Box>
     </Box>

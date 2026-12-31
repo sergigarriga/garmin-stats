@@ -7,7 +7,8 @@ import { alpha } from '@mui/material/styles';
 import { useCat, useResolvedMode } from '../theme';
 import { timeAxis, yClean } from '../charts';
 import { KeyFacts, heartFacts } from '../highlights';
-import { ChartCard, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx , AiBadge } from '../ui';
+import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
+import { ChartCard, EmptyState, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx, AiBadge } from '../ui';
 
 export default function Heart({ data }: { data: GarminData }) {
   const cat = useCat();
@@ -21,6 +22,17 @@ export default function Heart({ data }: { data: GarminData }) {
   // Banda del rango normal de HRV: base transparente + alto del rango, apiladas.
   const low = rolling(rows.map((r) => r.hrvLow), 3, 1);
   const high = rolling(rows.map((r) => r.hrvHigh), 3, 1);
+
+  const hasHeart = data.days.some((d) => d.rhr != null || d.hrv != null || d.stress != null || d.bbMax != null);
+  if (!hasHeart) {
+    return (
+      <Box>
+        <PageHeader title="Corazón y recuperación" subtitle="Todavía no hay registros de pulso o recuperación" />
+        <EmptyState icon={<FavoriteRounded />} color={cat('heart')} title="Aún no hay datos de corazón"
+          body="En cuanto sincronices días con pulso en reposo, variabilidad (HRV), estrés o Body Battery aparecerán aquí tus gráficas y tendencias." />
+      </Box>
+    );
+  }
 
   return (
     <Box>

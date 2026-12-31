@@ -200,6 +200,20 @@ export interface GarminData {
   lastRunArea?: { lat: number; lon: number; date: string } | null;
 }
 
+export function emptyGarminData(): GarminData {
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    generatedAt: new Date().toISOString(),
+    period: { start: today, end: today },
+    profile: {},
+    days: [],
+    activities: [],
+    insights: { datos: [], sueno: [], corazon: [], entreno: [], carrera: [], relaciones: [], acciones: [] },
+    relations: [],
+    predictions: [],
+  };
+}
+
 /** Pide a la app que vuelva a leer data.js (la API ya lo ha actualizado tras un cambio). */
 export const refreshData = () => window.dispatchEvent(new Event('gs-refresh'));
 

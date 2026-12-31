@@ -201,6 +201,7 @@ Resources:
                   - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:garmin-stats-api
                   - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:garmin-stats-notify
                   - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:garmin-stats-sync
+                  - !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:garmin-stats-garmin-token
 
   ApiFunction:
     Type: AWS::Lambda::Function
@@ -222,9 +223,11 @@ Resources:
           ANTHROPIC_KEY_PARAM: /garmin-stats/anthropic-key
           NOTIFY_FUNCTION: garmin-stats-notify
           SYNC_FUNCTION: garmin-stats-sync
+          VAPID_PUBLIC_KEY: !Ref VapidPublicKey
           PUBLIC_HOST: !Ref PublicHost
           GOOGLE_HEALTH_CLIENT_ID_PARAM: /garmin-stats/google-health-client-id
           GOOGLE_HEALTH_CLIENT_SECRET_PARAM: /garmin-stats/google-health-client-secret
+          GARMIN_TOKEN_FALLBACK_ARN: !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:garmin-stats-garmin-token
 
   ApiLogs:
     Type: AWS::Logs::LogGroup
@@ -254,7 +257,7 @@ Resources:
       Principal: "*"
       InvokedViaFunctionUrl: true
 
-  # Latido: mantiene caliente la API (sin arranque en frío de varios segundos al abrir Comida, el plan…). ~8.600 llamadas/mes.
+  # Latido: mantiene caliente la API durante el día (07:00-23:55 Madrid, cada 5 min) sin quemar Free Tier de madrugada.
   ApiWarmRole:
     Type: AWS::IAM::Role
     Properties:
@@ -311,6 +314,7 @@ Resources:
                 Resource:
                   - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:garmin-stats-sync
                   - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:garmin-stats-api
+                  - !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:garmin-stats-garmin-token
               - Effect: Allow
                 Action: sns:Publish
                 Resource: !Ref AlertsTopic
@@ -335,6 +339,7 @@ Resources:
           ALERTS_TOPIC: !Ref AlertsTopic
           GOOGLE_HEALTH_CLIENT_ID_PARAM: /garmin-stats/google-health-client-id
           GOOGLE_HEALTH_CLIENT_SECRET_PARAM: /garmin-stats/google-health-client-secret
+          GARMIN_TOKEN_FALLBACK_ARN: !Sub arn:aws:lambda:us-east-1:${AWS::AccountId}:function:garmin-stats-garmin-token
 
   SyncLogs:
     Type: AWS::Logs::LogGroup
@@ -623,7 +628,8 @@ Resources:
           var u = req.uri;
           // Archivos públicos sin datos: instalar la app e icono de la pantalla de inicio
           if (u === '/manifest.webmanifest' || u === '/sw.js' || u.indexOf('/icons/') === 0 || u === '/favicon.ico'
-              || u === '/apple-touch-icon.png' || u === '/apple-touch-icon-precomposed.png') return req;
+              || u === '/apple-touch-icon.png' || u === '/apple-touch-icon-precomposed.png'
+              || u === '/robots.txt' || u === '/sitemap.xml') return req;
           // Calendario del plan: las apps de calendario no mandan cookie. La dirección lleva un código secreto
           // propio de cada persona que comprueba la API (solo lectura, solo el plan; se puede cambiar o desactivar).
           if (/^\/api\/cal\/[A-Za-z0-9_-]{24,64}\.ics$/.test(u)) return req;

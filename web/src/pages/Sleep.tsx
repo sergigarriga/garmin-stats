@@ -12,7 +12,7 @@ import { clockFromNoon, dateLong, hm, hmShort, int } from '../format';
 import { SLEEP_STAGES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
 import { KeyFacts, sleepFacts } from '../highlights';
-import { CARD_SX, ChartCard, IconBubble, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx , AiBadge } from '../ui';
+import { CARD_SX, ChartCard, EmptyState, IconBubble, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx, AiBadge } from '../ui';
 
 const STAGES = [
   { key: 'deepH', label: 'Profundo' },
@@ -47,13 +47,8 @@ export default function Sleep({ data }: { data: GarminData }) {
     return (
       <Box>
         <PageHeader title="Sueño" subtitle="Todavía no hay noches registradas" />
-        <Card sx={{ ...CARD_SX, maxWidth: 640 }}>
-          <Typography variant="h6">Aún no tenemos datos de tu sueño</Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
-            Duerme con el reloj puesto y, al sincronizar por la mañana, aquí verás cuánto duermes, las fases y tu horario.
-            Si tu reloj no mide el sueño, esta parte se quedará vacía; el resto de la app funciona igual.
-          </Typography>
-        </Card>
+        <EmptyState icon={<Bedtime />} color={cat('sleep')} title="Aún no tenemos datos de tu sueño"
+          body="Duerme con el reloj puesto y, al sincronizar por la mañana, aquí verás cuánto duermes, las fases y tu horario. Si tu reloj no mide el sueño, el resto de la app funciona igual." />
       </Box>
     );
   }

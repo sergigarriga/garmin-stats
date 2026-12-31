@@ -825,6 +825,8 @@ def _me(user: dict):
         "plan": BILL.plan_of(user), "entitled": BILL.entitled(user),
         "seenRelease": user.get("seenRelease"),
         "since": user.get("consentAt") or user.get("joinedAt") or user.get("invitedAt"),
+        "pushEnabled": bool(_get_json(_sp("push.json"), [])),
+        "vapidPublicKey": os.environ.get("VAPID_PUBLIC_KEY") or None,
     })
 
 
@@ -870,13 +872,16 @@ def _onboarding_key(user: dict, payload: dict):
         return _json(400, {"error": "Antes tienes que aceptar cómo se guardan tus datos."})
     if len(key) < 20 or len(key) > 400:
         return _json(400, {"error": "Esa clave no parece completa. Cópiala entera desde Garmin Connect."})
-    from garmin_personal_api import GarminPersonalApiClient, PersonalApiAuthenticator
+    from garmin_personal_api import GarminPersonalApiClient
     from garmin_personal_api.errors import HttpError
+    from garmin_stats.api import obtain_garmin_token
+    check_tok = ROOT / "check-token.json"
     try:
         (ROOT).mkdir(parents=True, exist_ok=True)
-        auth = PersonalApiAuthenticator(bearer_token_cache_file=str(ROOT / "check-token.json"))
-        token = auth.obtain_token(key).access_token
+        token = obtain_garmin_token(key, cache_file=check_tok)
         GarminPersonalApiClient(token).get_user_profile_settings()
+        if check_tok.exists():
+            s3.upload_file(str(check_tok), BUCKET, _sp("garmin_token.json"))
     except HttpError as e:
         if e.status_code in (400, 401, 403):
             return _json(400, {"error": "Garmin no acepta esta clave. Revisa que la has copiado entera y que no ha caducado."})
@@ -884,7 +889,7 @@ def _onboarding_key(user: dict, payload: dict):
     except Exception:  # noqa: BLE001
         return _json(502, {"error": "No he podido hablar con Garmin. Prueba en unos minutos."})
     finally:
-        (ROOT / "check-token.json").unlink(missing_ok=True)
+        check_tok.unlink(missing_ok=True)
     _ssm.put_parameter(Name=U.key_param(user["uid"]), Value=key, Type="SecureString", Overwrite=True)
     if user.get("dataSource") == "google":  # venía de Google Health: sus datos no se mezclan con los de Garmin
         _wipe_health_data(user["uid"])

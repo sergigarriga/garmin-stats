@@ -97,7 +97,9 @@ find infra/build/sync \( -name __pycache__ -o -name tests \) -prune -exec rm -rf
 echo "Tamaño del paquete de sincronización: $(du -sh infra/build/sync | cut -f1)"
 cp infra/stack.yaml infra/build/stack.yaml && cp -r infra/lambda infra/build/lambda
 
-# 5) Empaquetar y desplegar
+# 5) Relevo privado de token de Garmin en us-east-1 (por si el nodo europeo de Garmin devuelve HTTP 500) y stack principal
+aws cloudformation deploy --region us-east-1 --stack-name garmin-stats-token-us --template-file infra/token_us.yaml \
+  --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset
 aws cloudformation package --template-file infra/build/stack.yaml --s3-bucket "$ARTIFACTS" --s3-prefix lambda \
   --output-template-file infra/build/packaged.yaml >/dev/null
 # Dominio público (para la vuelta de Google Health). Sale de la distribución ya creada; con dominio propio, PUBLIC_HOST
@@ -129,6 +131,11 @@ if [ -f site/index.html ]; then
     --cache-control no-cache --only-show-errors
   [ -d site/icons ] && aws s3 sync site/icons "s3://$BUCKET/site/icons/" --cache-control "max-age=604800" --only-show-errors
 fi
+# SEO público de la landing (robots.txt y sitemap.xml sin sesión)
+[ -f web/public/robots.txt ] && aws s3 cp web/public/robots.txt "s3://$BUCKET/site/robots.txt" \
+  --content-type "text/plain; charset=utf-8" --cache-control "public,max-age=3600" --only-show-errors
+[ -f web/public/sitemap.xml ] && aws s3 cp web/public/sitemap.xml "s3://$BUCKET/site/sitemap.xml" \
+  --content-type "application/xml; charset=utf-8" --cache-control "public,max-age=3600" --only-show-errors
 # Icono de la pantalla de inicio en las rutas estándar (el iPhone las pide por su cuenta)
 for f in apple-touch-icon.png apple-touch-icon-precomposed.png favicon.ico; do
   aws s3 cp web/public/icons/apple-touch-icon.png "s3://$BUCKET/site/$f" --content-type image/png \

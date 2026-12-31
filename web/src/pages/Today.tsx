@@ -118,7 +118,11 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
     !a.km && a.sets?.length ? { v: String(a.sets.length), u: 'series' } : null,
   ].filter((x): x is { v: string; u: string } => !!x).slice(0, 3);
   return (
-    <Card onClick={() => go(`act-${a.id}`)} sx={{ ...CARD_SX, mt: 2, cursor: 'pointer' }}>
+    <Card onClick={() => go(`act-${a.id}`)} sx={{
+      ...CARD_SX, mt: 2, cursor: 'pointer',
+      '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px rgba(0,0,0,.06)' } },
+      '&:active': { transform: 'scale(0.99)' },
+    }}>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <IconBubble color={color}><SportIcon group={a.group} /></IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -186,7 +190,11 @@ export default function Today({ data, go }: { data: GarminData; go: (tab: string
       <ReadinessCard data={data} />
       <GoalOddsCard data={data} go={go} />
       {data.coach?.today && (
-        <Card onClick={() => go('plan')} sx={{ ...CARD_SX, mb: 2, py: 2, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center' }}>
+        <Card onClick={() => go('plan')} sx={{
+          ...CARD_SX, mb: 2, py: 2, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center',
+          '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px rgba(0,0,0,.06)' } },
+          '&:active': { transform: 'scale(0.99)' },
+        }}>
           <IconBubble color={cat('training')}><DirectionsRunRounded /></IconBubble>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>HOY EN TU PLAN</Typography>
@@ -211,16 +219,16 @@ export default function Today({ data, go }: { data: GarminData; go: (tab: string
       <Box sx={{ display: 'grid', gap: { xs: 1, sm: 2 }, gridTemplateColumns: 'repeat(3, 1fr)' }}>
         <RingCard icon={<DirectionsWalk />} color={cat('activity')} label="Pasos" help="steps"
           value={latest?.steps ?? 0} max={latest?.stepGoal ?? 10000}
-          center={latest?.steps != null ? int(latest.steps) : '—'} sub={latest ? `de ${int(latest.stepGoal ?? 10000)}` : 'sin datos de hoy'}
+          center={latest?.steps != null ? int(latest.steps) : '—'} sub={latest ? `de ${int(latest.stepGoal ?? 10000)}` : 'sin datos'}
           caption={latest ? 'Hoy' : 'Sincroniza el reloj'} />
         <RingCard icon={<Bedtime />} color={cat('sleep')} label="Sueño" help="sleepScore"
           value={night?.sleepScore ?? 0} max={100}
           center={night?.sleepH != null ? hm(night.sleepH).replace(' min', '') : '—'}
-          sub={night ? (night.sleepScore != null ? `Puntuación ${night.sleepScore}` : undefined) : 'sin datos de anoche'}
+          sub={night ? (night.sleepScore != null ? `Puntuación ${night.sleepScore}` : undefined) : 'sin datos'}
           caption={night ? 'Anoche' : 'Sin datos de anoche'} />
         <Box data-new="energy" sx={{ height: '100%', minWidth: 0 }}><RingCard icon={<BatteryChargingFull />} color={cat('energy')} label="Body Battery" help="bodyBattery"
           value={bbNow ?? 0} max={100}
-          center={bbNow != null ? int(bbNow) : '—'} sub={bbNow != null ? (live?.asOf ? `ahora · ${live.asOf}` : 'ahora') : 'sin datos de hoy'}
+          center={bbNow != null ? int(bbNow) : '—'} sub={bbNow != null ? (live?.asOf ? `ahora · ${live.asOf}` : 'ahora') : 'sin datos'}
           caption={latest?.bbMax != null ? `Máximo ${latest.bbMax} · mínimo ${latest.bbMin ?? '–'}` : 'Sin datos de hoy'} /></Box>
       </Box>
       {staleMin != null && staleMin > 90 && (

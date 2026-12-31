@@ -8,7 +8,8 @@ import { int } from '../format';
 import { useCat } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
 import { KeyFacts, activityFacts } from '../highlights';
-import { AiBadge, ChartCard, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx } from '../ui';
+import DirectionsWalkRounded from '@mui/icons-material/DirectionsWalkRounded';
+import { AiBadge, ChartCard, EmptyState, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx } from '../ui';
 import { Weight, YearInActivity } from './Progress';
 
 export default function Activity({ data, go }: { data: GarminData; go: (k: string) => void }) {
@@ -20,6 +21,18 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
   const im = weekly(rows.map((r) => ({ ...r, im: (r.imMod ?? 0) + 2 * (r.imVig ?? 0) })), ['im'], 'sum');
   const goal = mean(rows.map((r) => r.stepGoal)) ?? 10000;
   const ref = { strokeDasharray: '4 4', stroke: 'var(--mui-palette-text-secondary)' };
+
+  const hasActivity = data.days.some((d) => d.steps != null || d.calActive != null || d.imMod != null || d.imVig != null);
+  if (!hasActivity) {
+    return (
+      <Box>
+        <PageHeader title="Actividad diaria" subtitle="Todavía no hay días sincronizados" />
+        <EmptyState icon={<DirectionsWalkRounded />} color={cat('activity')} title="Aún no hay actividad diaria"
+          body="Cuando tu reloj o móvil sincronice tus primeros días verás aquí tus pasos, minutos de intensidad, calorías activas y evolución anual." />
+        <Weight data={data} />
+      </Box>
+    );
+  }
 
   return (
     <Box>

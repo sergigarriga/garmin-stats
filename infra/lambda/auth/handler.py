@@ -175,15 +175,32 @@ footer a{color:inherit;display:inline-block;padding:4px 2px}
 """
 
 
-def landing(message: str = "", button_href: str = "/auth/login?go=1", button_text: str = "Continuar con Google", status=200):
+def landing(message: str = "", button_href: str = "/auth/login?go=1", button_text: str = "Continuar con Google",
+            status=200, *, indexable: bool = False, base: str = ""):
     msg = f'<p class="msg" role="status">{message}</p>' if message else ""
-    html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
+    robots = "index,follow" if indexable else "noindex,nofollow"
+    desc = "El sueño, el corazón y los entrenos de tu reloj Garmin o Google Health en un solo sitio, con un plan que se adapta a ti cada semana."
+    meta = ""
+    if indexable and base:
+        safe_base = html.escape(base, quote=True)
+        meta = (
+            f'\n<link rel="canonical" href="{safe_base}/auth/login">'
+            '\n<meta property="og:type" content="website">'
+            '\n<meta property="og:site_name" content="Runch">'
+            '\n<meta property="og:locale" content="es_ES">'
+            '\n<meta property="og:title" content="Runch · Tu salud, clara y a tu medida">'
+            f'\n<meta property="og:description" content="{desc}">'
+            f'\n<meta property="og:url" content="{safe_base}/auth/login">'
+            f'\n<meta property="og:image" content="{safe_base}/icons/icon-512-v2.png">'
+        )
+    page_html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex,nofollow"><title>Runch</title>
+<meta name="robots" content="{robots}"><title>Runch · Tu salud, clara y a tu medida</title>
+<meta name="description" content="{desc}">{meta}
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Runch">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/icons/icon-192-v2.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..600&display=swap" rel="stylesheet">
@@ -199,7 +216,7 @@ def landing(message: str = "", button_href: str = "/auth/login?go=1", button_tex
  </section>
 </main>
 <footer>Datos de Garmin o Google Health · No es consejo médico<br><a href="/auth/privacidad">Privacidad</a> · <a href="/auth/condiciones">Condiciones</a></footer></body></html>"""
-    return _resp(status, html)
+    return _resp(status, page_html)
 
 
 def page(title, text, button=""):
@@ -354,11 +371,19 @@ footer a{color:inherit;display:inline-block;padding:4px 2px}
 """
 
 
-def legal(kind: str):
+def legal(kind: str, base: str = ""):
     body = (PRIVACY if kind == "privacidad" else TERMS).format(updated=LEGAL_UPDATED)
     title = "Política de privacidad" if kind == "privacidad" else "Condiciones del servicio"
+    desc = (
+        "Política de privacidad de Runch: qué datos de Google, Google Health o Garmin usamos y cómo protegemos tu información."
+        if kind == "privacidad"
+        else "Condiciones del servicio de Runch, la app de salud y entreno para datos de Garmin o Google Health."
+    )
+    canonical = f'\n<link rel="canonical" href="{html.escape(base, quote=True)}/auth/{kind}">' if base else ""
     doc = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
+<meta name="robots" content="index,follow">
+<meta name="description" content="{desc}">{canonical}
 <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)">
 <title>{title} · Runch</title><link rel="icon" href="/icons/icon-192-v2.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -388,7 +413,7 @@ def handler(event, _ctx):
     if path[1:] in GOOGLE_SITE_FILES:
         return _resp(200, f"google-site-verification: {path[1:]}", ctype="text/html; charset=utf-8")
     if path in ("/auth/privacidad", "/auth/condiciones"):
-        return legal(path.rsplit("/", 1)[1])
+        return legal(path.rsplit("/", 1)[1], base=base)
     if path == "/auth/logout":
         return _resp(302, headers={"location": "/auth/login?out=1"},
                      cookies=["gs_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax"])
@@ -400,7 +425,8 @@ def handler(event, _ctx):
             return landing("Has cerrado la sesión.")
         if "go" not in qs:
             nxt = qs.get("next", "/")
-            return landing(button_href="/auth/login?go=1&next=" + urllib.parse.quote(nxt, safe=""))
+            return landing(button_href="/auth/login?go=1&next=" + urllib.parse.quote(nxt, safe=""),
+                           indexable=True, base=base)
         verifier = _b64(secrets.token_bytes(32))
         state = _b64(secrets.token_bytes(16))
         nxt = qs.get("next", "/")

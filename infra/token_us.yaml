@@ -1,0 +1,57 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Relevo privado en us-east-1 para canjear claves personales de Garmin cuando el borde europeo de Garmin
+  (personalapitoken-service detrás de Cloudflare DUB) devuelve HTTP 500. Sin URL pública: solo invocable por IAM.
+
+Resources:
+  TokenRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement: [{ Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }]
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+
+  TokenLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/garmin-stats-garmin-token
+      RetentionInDays: 14
+
+  TokenFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: TokenLogs
+    Properties:
+      FunctionName: garmin-stats-garmin-token
+      Runtime: python3.12
+      Architectures: [x86_64]
+      Handler: index.handler
+      Role: !GetAtt TokenRole.Arn
+      Timeout: 25
+      MemorySize: 128
+      Code:
+        ZipFile: |
+          import urllib.error
+          import urllib.request
+
+          URL = "https://personal.connectapi.garmin.com/personalapitoken-service/personal-api/personal-api-key/token"
+
+          def handler(event, _ctx):
+              key = str((event or {}).get("key") or "").strip()
+              if not key:
+                  return {"status": 400, "body": "missing key"}
+              req = urllib.request.Request(
+                  URL,
+                  data=b"",
+                  method="POST",
+                  headers={"Accept": "*/*", "Authorization": f"ApiKey {key}", "User-Agent": "garmin-personal-api/1.1"},
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as resp:
+                      return {"status": resp.status, "body": resp.read().decode("utf-8", "replace")}
+              except urllib.error.HTTPError as e:
+                  return {"status": e.code, "body": e.read().decode("utf-8", "replace")[:500]}
+
+Outputs:
+  FunctionArn:
+    Value: !GetAtt TokenFunction.Arn

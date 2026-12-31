@@ -1,8 +1,9 @@
 // Mensaje de bienvenida con IA al abrir la app: cómo vas hoy, lo que has hecho y una valoración.
-// Una vez por franja del día (mañana / tarde / noche) y cuando hay algo nuevo; el menú lo vuelve a abrir.
+// Una vez por franja del día (mañana / tarde / noche) y cuando hay algo nuevo; el menú lo vuelve a abrir siempre.
 import { useCallback, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 import Dialog from '@mui/material/Dialog';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -10,10 +11,20 @@ import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
 import { call } from './account';
+import { isoLocal, type GarminData } from './data';
+import { hm, int } from './format';
 import { useCat } from './theme';
 import { IconBubble } from './ui';
 
-export interface BriefText { tone: 'positive' | 'neutral' | 'attention'; title: string; body: string; next_step: string; slot: 'morning' | 'afternoon' | 'evening'; at?: string }
+export interface BriefText {
+  tone: 'positive' | 'neutral' | 'attention';
+  title: string;
+  body: string;
+  next_step: string;
+  slot: 'morning' | 'afternoon' | 'evening';
+  at?: string;
+  local?: boolean;
+}
 interface BriefResp { brief: BriefText | null; key?: string | null; cached?: boolean }
 
 const STORE = 'gs-brief';
@@ -21,10 +32,52 @@ const GREETING = { morning: 'Buenos días', afternoon: 'Buenas tardes', evening:
 const seen = (): { key?: string; at?: number } => { try { return JSON.parse(localStorage.getItem(STORE) ?? '{}'); } catch { return {}; } };
 const markSeen = (key: string | null | undefined) => { try { localStorage.setItem(STORE, JSON.stringify({ key, at: Date.now() })); } catch { /* sin almacenamiento */ } };
 
-export function DailyBrief({ name, ready, go }: { name?: string; ready: boolean; go: (page: string) => void }) {
+function slotNow(): 'morning' | 'afternoon' | 'evening' {
+  const h = new Date().getHours();
+  return h < 12 ? 'morning' : h < 20 ? 'afternoon' : 'evening';
+}
+
+/** Resumen de respaldo inmediato cuando aún no hay datos o el servicio de IA no está disponible. */
+function fallbackBrief(data: GarminData | undefined, hasData: boolean): BriefText {
+  const slot = slotNow();
+  if (!hasData || !data || (!data.days.length && !data.activities.length)) {
+    return {
+      tone: 'neutral',
+      slot,
+      local: true,
+      title: 'Aún no hay datos de hoy',
+      body: 'En cuanto sincronices tus datos de Garmin o Google Health verás aquí cada día cómo llegas, lo que llevas hecho y una recomendación para el resto del día.',
+      next_step: 'Conecta o sincroniza tu reloj para activar tu resumen diario.',
+    };
+  }
+  const todayIso = isoLocal(new Date());
+  const row = data.days.find((d) => d.d === todayIso) ?? data.days[data.days.length - 1];
+  const r = data.readiness?.date === todayIso ? data.readiness : null;
+  const session = data.coach?.today?.session;
+  const parts: string[] = [];
+  if (r) parts.push(`Tu preparación de hoy es de ${r.score}/100 (${r.label.toLowerCase()}).`);
+  if (row?.sleepH != null) parts.push(`Último sueño registrado: ${hm(row.sleepH)}${row.sleepScore != null ? ` (puntuación ${row.sleepScore})` : ''}.`);
+  if (row?.steps != null && row.d === todayIso) parts.push(`Llevas ${int(row.steps)} pasos hoy.`);
+  if (!parts.length) parts.push('Tus datos están listos, aunque el resumen redactado por IA no está disponible en este momento.');
+  return {
+    tone: r ? (r.score >= 70 ? 'positive' : r.score < 45 ? 'attention' : 'neutral') : 'neutral',
+    slot,
+    local: true,
+    title: r ? `Preparación: ${r.label}` : 'Tu resumen de hoy',
+    body: parts.join(' '),
+    next_step: session
+      ? `Hoy en tu plan: ${session.title}${session.distance_km ? ` · ${session.distance_km} km` : ''}.`
+      : 'Revisa los detalles de tu sueño, pulso y actividad en «Tu día».',
+  };
+}
+
+export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
+  name?: string; ready: boolean; hasData: boolean; entitled: boolean; data?: GarminData; go: (page: string) => void;
+}) {
   const cat = useCat();
   const [brief, setBrief] = useState<BriefResp | null>(null);
   const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   // Al abrir la app: se pide (la API devuelve el de esta franja o lo genera) y se enseña si es nuevo para este móvil.
   useEffect(() => {
@@ -36,48 +89,80 @@ export function DailyBrief({ name, ready, go }: { name?: string; ready: boolean;
       if (dead || !r.brief) return;
       setBrief(r);
       if (r.key && r.key === s.key) return;
-      // Si hay otro diálogo abierto (novedades, tour…) se espera a que se cierre.
       for (let i = 0; i < 20 && document.documentElement.dataset.modal === '1'; i++) await new Promise((ok) => setTimeout(ok, 1500));
       if (!dead) { setOpen(true); markSeen(r.key); }
     }).catch(() => { /* sin mensaje esta vez */ });
     return () => { dead = true; };
   }, [ready]);
 
-  // Desde el menú: se vuelve a abrir (si aún no se ha pedido, se pide).
+  // Desde el menú: abre siempre (con spinner breve y respaldo local si aún no hay datos o la IA no responde).
   const reopen = useCallback(async () => {
-    if (brief?.brief) { setOpen(true); return; }
-    try { const r = await call<BriefResp>('./api/brief', {}); if (r.brief) { setBrief(r); setOpen(true); markSeen(r.key); } } catch { /* sin mensaje */ }
-  }, [brief]);
+    if (!entitled) {
+      window.dispatchEvent(new CustomEvent('open-plan', { detail: 'El resumen diario con IA está incluido en Runch Plus.' }));
+      return;
+    }
+    if (brief?.brief && !brief.brief.local) { setOpen(true); return; }
+    setOpen(true);
+    if (!hasData) {
+      setBrief({ brief: fallbackBrief(data, false) });
+      return;
+    }
+    setLoading(true);
+    try {
+      const r = await call<BriefResp>('./api/brief', {});
+      if (r.brief) {
+        setBrief(r);
+        markSeen(r.key);
+      } else {
+        setBrief({ brief: fallbackBrief(data, hasData) });
+      }
+    } catch {
+      setBrief({ brief: fallbackBrief(data, hasData) });
+    } finally {
+      setLoading(false);
+    }
+  }, [brief, data, entitled, hasData]);
+
   useEffect(() => { window.addEventListener('open-brief', reopen); return () => window.removeEventListener('open-brief', reopen); }, [reopen]);
 
-  const b = brief?.brief;
-  if (!b) return null;
+  if (!open && !brief?.brief) return null;
+  const b = brief?.brief ?? fallbackBrief(data, hasData);
   const color = b.tone === 'attention' ? cat('stress') : b.tone === 'positive' ? cat('activity') : cat('energy');
   const first = (name ?? '').trim().split(/\s+/)[0];
   const Icon = b.tone === 'attention' ? ErrorOutlineRounded : b.tone === 'positive' ? CheckCircleRounded : WbSunnyRounded;
+
   return (
     <Dialog open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)', maxWidth: 460, p: 3 } } }}>
-      <Stack spacing={2}>
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <IconBubble color={color} size={44}><Icon /></IconBubble>
-          <Box>
-            <Typography variant="caption" color="text.secondary">{GREETING[b.slot]}{first ? `, ${first}` : ''}</Typography>
-            <Typography variant="h6" sx={{ lineHeight: 1.25, fontWeight: 600 }}>{b.title}</Typography>
-          </Box>
+      {loading ? (
+        <Stack spacing={2} sx={{ py: 4, alignItems: 'center' }}>
+          <CircularProgress size={28} />
+          <Typography variant="body2" color="text.secondary">Preparando tu resumen de hoy…</Typography>
         </Stack>
-        <Typography sx={{ lineHeight: 1.55 }}>{b.body}</Typography>
-        {b.next_step && (
-          <Box sx={{ p: 1.5, borderRadius: '16px', bgcolor: `color-mix(in srgb, ${color} 12%, transparent)` }}>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 500 }}>Para lo que queda de día</Typography>
-            <Typography variant="body2">{b.next_step}</Typography>
-          </Box>
-        )}
-        <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-          <Button onClick={() => setOpen(false)} sx={{ borderRadius: 999 }}>Cerrar</Button>
-          <Button variant="contained" disableElevation onClick={() => { setOpen(false); go('dia'); }} sx={{ borderRadius: 999 }}>Ver mi día</Button>
+      ) : (
+        <Stack spacing={2}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <IconBubble color={color} size={44}><Icon /></IconBubble>
+            <Box>
+              <Typography variant="caption" color="text.secondary">{GREETING[b.slot]}{first ? `, ${first}` : ''}</Typography>
+              <Typography variant="h6" sx={{ lineHeight: 1.25, fontWeight: 600 }}>{b.title}</Typography>
+            </Box>
+          </Stack>
+          <Typography sx={{ lineHeight: 1.55 }}>{b.body}</Typography>
+          {b.next_step && (
+            <Box sx={{ p: 1.5, borderRadius: '16px', bgcolor: `color-mix(in srgb, ${color} 12%, transparent)` }}>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 500 }}>Para lo que queda de día</Typography>
+              <Typography variant="body2">{b.next_step}</Typography>
+            </Box>
+          )}
+          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+            <Button onClick={() => setOpen(false)} sx={{ borderRadius: 999 }}>Cerrar</Button>
+            {hasData && <Button variant="contained" disableElevation onClick={() => { setOpen(false); go('dia'); }} sx={{ borderRadius: 999 }}>Ver mi día</Button>}
+          </Stack>
+          <Typography variant="caption" color="text.disabled" sx={{ textAlign: 'center' }}>
+            {b.local ? 'Resumen rápido con tus datos actuales · No es consejo médico.' : 'Resumen escrito por IA con tus datos · No es consejo médico.'}
+          </Typography>
         </Stack>
-        <Typography variant="caption" color="text.disabled" sx={{ textAlign: 'center' }}>Resumen escrito por IA con tus datos. No es consejo médico.</Typography>
-      </Stack>
+      )}
     </Dialog>
   );
 }

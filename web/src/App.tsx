@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactElement } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { PullToRefresh, useManualSync } from './sync';
 import { startTracking, track } from './track';
 import { DailyBrief } from './brief';
@@ -45,17 +45,14 @@ import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
-import Check from '@mui/icons-material/Check';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import InstallMobileRounded from '@mui/icons-material/InstallMobileRounded';
 import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined';
-import Dialog from '@mui/material/Dialog';
-import DialogContent from '@mui/material/DialogContent';
-import DialogTitle from '@mui/material/DialogTitle';
 import Button from '@mui/material/Button';
 import ErrorBoundary from './ErrorBoundary';
-import { canPromptInstall, enablePush, isIos, isStandalone, onInstallChange, promptInstall } from './pwa';
-import { useGarminData, useNow, type GarminData } from './data';
+import { canPromptInstall, enablePushResult, isIos, isStandalone, onInstallChange, promptInstall, syncPushStatus } from './pwa';
+import { IosPushHelpDialog, MorningPushCard } from './morningPush';
+import { emptyGarminData, useGarminData, useNow, type GarminData } from './data';
 import { relative, time } from './format';
 import Today, { TodayDetail, TodayWeek } from './pages/Today';
 import Sleep from './pages/Sleep';
@@ -116,7 +113,12 @@ function usePageFromHash() {
   return [page, go] as const;
 }
 
-function ModeMenu({ vapid, onInfo, me, onAccount }: { vapid?: string; onInfo: (t: string) => void; me: Me | null; onAccount: (d: 'admin' | 'key' | 'delete' | 'google') => void }) {
+function ModeMenu({
+  vapid, pushActive, onPushActivated, onInfo, me, onAccount,
+}: {
+  vapid?: string; pushActive: boolean; onPushActivated: () => void;
+  onInfo: (t: string) => void; me: Me | null; onAccount: (d: 'admin' | 'key' | 'delete' | 'google') => void;
+}) {
   const { mode, setMode } = useColorScheme();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [, force] = useState(0);
@@ -125,105 +127,179 @@ function ModeMenu({ vapid, onInfo, me, onAccount }: { vapid?: string; onInfo: (t
   const remote = !['localhost', '127.0.0.1', ''].includes(window.location.hostname);
   const showInstall = remote && !isStandalone() && (canPromptInstall() || isIos());
   const opts = [
-    { v: 'system', label: 'Automático', hint: 'Igual que tu sistema', icon: <ContrastOutlined /> },
-    { v: 'light', label: 'Claro', hint: undefined, icon: <LightModeOutlined /> },
-    { v: 'dark', label: 'Oscuro', hint: undefined, icon: <DarkModeOutlined /> },
+    { v: 'system', label: 'Auto', icon: <ContrastOutlined sx={{ fontSize: 16 }} /> },
+    { v: 'light', label: 'Claro', icon: <LightModeOutlined sx={{ fontSize: 16 }} /> },
+    { v: 'dark', label: 'Oscuro', icon: <DarkModeOutlined sx={{ fontSize: 16 }} /> },
   ] as const;
-  const current = opts.find((o) => o.v === mode) ?? opts[0];
+  const activeMode = opts.find((o) => o.v === mode)?.v ?? 'system';
+  const initial = ((me?.name || me?.email || 'R').trim()[0] || 'R').toUpperCase();
+  const planBadge = me?.plan === 'comp' ? 'Cortesía' : me?.plan === 'founder' && me?.entitled ? 'Fundadores' : me?.entitled ? 'Plus' : 'Gratis';
+  const itemSx = { minHeight: 44, mx: 0.5, px: 1.25, py: 0.75, borderRadius: '12px', gap: 0.5 } as const;
+  const iconBoxSx = {
+    width: 32, height: 32, borderRadius: '10px', display: 'grid', placeItems: 'center', flexShrink: 0,
+    bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)', color: 'text.secondary',
+  } as const;
+
   return (
     <>
-      <Tooltip title={`Tema: ${current.label.toLowerCase()}`}>
-        <IconButton onClick={(e) => setAnchor(e.currentTarget)} aria-label="Cambiar tema"
-          aria-haspopup="menu" aria-expanded={!!anchor} sx={{ color: BRAND_INK }}>{current.icon}</IconButton>
+      <Tooltip title="Cuenta y ajustes">
+        <IconButton onClick={(e) => { haptic('tap'); setAnchor(e.currentTarget); }} aria-label="Cuenta y ajustes"
+          aria-haspopup="menu" aria-expanded={!!anchor}
+          sx={{ p: 0.5, border: '1.5px solid', borderColor: anchor ? BRAND : brandTint(28),
+            bgcolor: anchor ? brandTint(16) : brandTint(10),
+            '&:hover': { bgcolor: brandTint(18), borderColor: BRAND } }}>
+          <Box sx={{ width: 28, height: 28, borderRadius: '50%', display: 'grid', placeItems: 'center',
+            bgcolor: BRAND, color: '#FFFFFF', fontSize: 13, fontWeight: 700, lineHeight: 1 }}>
+            {initial}
+          </Box>
+        </IconButton>
       </Tooltip>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { mt: 1, minWidth: 232 } } }}>
-        <Typography variant="caption" sx={{ display: 'block', px: 2.5, pt: 0.5, pb: 1, color: 'text.secondary', fontWeight: 500 }}>
-          Tema
-        </Typography>
-        {opts.map((o) => (
-          <MenuItem key={o.v} selected={o.v === mode} onClick={() => { setMode(o.v); setAnchor(null); }}>
-            <ListItemIcon sx={{ color: o.v === mode ? 'primary.main' : 'text.secondary' }}>{o.icon}</ListItemIcon>
-            <ListItemText primary={o.label} secondary={o.hint}
-              slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
-            {o.v === mode && <Check fontSize="small" sx={{ color: 'primary.main', ml: 2 }} />}
-          </MenuItem>
-        ))}
+        slotProps={{ paper: { sx: { mt: 1, width: 296, maxWidth: 'calc(100vw - 24px)', borderRadius: '22px', p: 0.75,
+          border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
+          boxShadow: '0 10px 36px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.06)' } } }}>
+        {me && (
+          <Box onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}
+            sx={{ mx: 0.5, mt: 0.25, mb: 1, p: 1.5, borderRadius: '16px', cursor: 'pointer',
+              background: `linear-gradient(135deg, ${brandTint(14)} 0%, ${brandTint(5)} 100%)`,
+              border: '1px solid', borderColor: brandTint(20),
+              display: 'flex', alignItems: 'center', gap: 1.25,
+              transition: 'background-color .15s ease, transform .15s ease',
+              '&:hover': { borderColor: brandTint(38) }, '&:active': { transform: 'scale(0.985)' } }}>
+            <Box sx={{ width: 38, height: 38, borderRadius: '50%', display: 'grid', placeItems: 'center',
+              bgcolor: BRAND, color: '#FFFFFF', fontWeight: 700, fontSize: 15, flexShrink: 0 }}>
+              {initial}
+            </Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                <Typography sx={{ fontWeight: 600, fontSize: 14.5, lineHeight: 1.2 }} noWrap>{me.name || 'Tu cuenta'}</Typography>
+                <Box component="span" sx={{ px: 1, py: 0.2, borderRadius: 999, fontSize: 11, fontWeight: 700,
+                  bgcolor: me.entitled || me.plan === 'comp' ? BRAND : 'color-mix(in srgb, var(--mui-palette-text-primary) 10%, transparent)',
+                  color: me.entitled || me.plan === 'comp' ? '#FFFFFF' : 'text.secondary', flexShrink: 0 }}>
+                  {planBadge}
+                </Box>
+              </Stack>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.2 }} noWrap>{me.email}</Typography>
+            </Box>
+          </Box>
+        )}
+
+        {/* Selector compacto de tema en una sola fila */}
+        <Box sx={{ mx: 0.5, mb: 1, p: 0.5, borderRadius: 999, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 0.5,
+          bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)' }}>
+          {opts.map((o) => {
+            const sel = o.v === activeMode;
+            return (
+              <Box key={o.v} component="button" type="button" onClick={() => { haptic('tap'); setMode(o.v); }}
+                sx={{ py: 0.65, px: 1, border: 0, borderRadius: 999, cursor: 'pointer', font: 'inherit',
+                  fontSize: 12.5, fontWeight: sel ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.6,
+                  color: sel ? BRAND_INK : 'text.secondary', bgcolor: sel ? 'background.paper' : 'transparent',
+                  boxShadow: sel ? '0 1px 3px rgba(0,0,0,.12)' : 'none', transition: 'all .18s ease' }}>
+                {o.icon}{o.label}
+              </Box>
+            );
+          })}
+        </Box>
+
+        <MenuItem sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-brief')); }}>
+          <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><AutoAwesomeOutlined fontSize="small" /></Box></ListItemIcon>
+          <ListItemText primary="Resumen del día" secondary="Cómo vas hoy y lo que has hecho"
+            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+        </MenuItem>
+        <MenuItem sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-whatsnew')); }}>
+          <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><NewReleasesOutlined fontSize="small" /></Box></ListItemIcon>
+          <ListItemText primary="Novedades" secondary="Últimas mejoras añadidas"
+            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+        </MenuItem>
         {showInstall && (
-          <MenuItem onClick={async () => { setAnchor(null); if (canPromptInstall()) await promptInstall(); else setIosHelp(true); }} sx={{ mt: 0.5 }}>
-            <ListItemIcon><InstallMobileRounded fontSize="small" /></ListItemIcon>
-            <ListItemText primary="Instalar la app" secondary="Icono en tu pantalla de inicio" slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
+          <MenuItem sx={itemSx} onClick={async () => { setAnchor(null); if (canPromptInstall()) await promptInstall(); else setIosHelp(true); }}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><InstallMobileRounded fontSize="small" /></Box></ListItemIcon>
+            <ListItemText primary="Instalar la app" secondary="Icono en tu pantalla de inicio"
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
           </MenuItem>
         )}
         {remote && vapid && (
-          <MenuItem onClick={async () => { setAnchor(null); onInfo(await enablePush(vapid).catch(() => 'No se pudo activar. Inténtalo de nuevo.')); }}>
-            <ListItemIcon><NotificationsActiveOutlined fontSize="small" /></ListItemIcon>
-            <ListItemText primary="Avisos de la mañana" secondary="Preparación y sesión del día a las 7:30" slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
+          <MenuItem sx={itemSx} onClick={async () => {
+            setAnchor(null);
+            try {
+              const res = await enablePushResult(vapid);
+              if (res.needsIosInstall) { setIosHelp(true); return; }
+              if (res.ok) onPushActivated();
+              onInfo(res.message);
+            } catch {
+              onInfo('No se pudo activar. Inténtalo de nuevo.');
+            }
+          }}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}>
+              <Box sx={pushActive ? { ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) } : iconBoxSx}>
+                <NotificationsActiveOutlined fontSize="small" />
+              </Box>
+            </ListItemIcon>
+            <ListItemText primary="Avisos de la mañana"
+              secondary={pushActive ? 'Activos (7:30) · pulsa para probar' : 'Resumen y sesión a las 7:30'}
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+            <Box component="span" sx={{
+              px: 0.9, py: 0.2, borderRadius: 999, fontSize: 11, fontWeight: 600, flexShrink: 0,
+              bgcolor: pushActive ? brandTint(14) : 'color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
+              color: pushActive ? BRAND_INK : 'text.secondary',
+            }}>
+              {pushActive ? 'Activo' : '7:30'}
+            </Box>
           </MenuItem>
         )}
-        {me && <Divider sx={{ my: 0.5 }} />}
-        {me && (
-          <Typography variant="caption" sx={{ display: 'block', px: 2.5, pt: 0.5, pb: 0.5, color: 'text.secondary', fontWeight: 500 }} noWrap>
-            {me.name ? `${me.name} · ` : ''}{me.email}
-          </Typography>
-        )}
-        <MenuItem onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}>
-          <ListItemIcon><WorkspacePremiumOutlined fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Tu plan" secondary={me?.plan === 'comp' ? 'Invitación: todo incluido' : me?.entitled ? 'Runch Plus' : 'Gratis · mira qué incluye Plus'} slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
+
+        <Divider sx={{ my: 0.75, mx: 1 }} />
+
+        <MenuItem sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}>
+          <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><WorkspacePremiumOutlined fontSize="small" /></Box></ListItemIcon>
+          <ListItemText primary="Tu plan y suscripción" secondary={me?.plan === 'comp' ? 'Invitación: todo incluido' : me?.entitled ? 'Gestionar Runch Plus' : 'Gratis · ver Runch Plus'}
+            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
         </MenuItem>
-        <MenuItem onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-brief')); }}>
-          <ListItemIcon><AutoAwesomeOutlined fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Resumen del día" secondary="Cómo vas hoy y lo que has hecho" slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
-        </MenuItem>
-        <MenuItem onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-whatsnew')); }}>
-          <ListItemIcon><NewReleasesOutlined fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Novedades" secondary="Lo último que hemos añadido" slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
-        </MenuItem>
-        {me?.role === 'owner' && (
-          <MenuItem onClick={() => { setAnchor(null); onAccount('admin'); }}>
-            <ListItemIcon><GroupAddOutlined fontSize="small" /></ListItemIcon>
-            <ListItemText primary="Administración" secondary="Invitaciones, gasto y cómo usan la app" slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
-          </MenuItem>
-        )}
         {me && me.source === 'google' && (
-          <MenuItem onClick={() => { setAnchor(null); onAccount('google'); }}>
-            <ListItemIcon><FavoriteBorderRounded fontSize="small" /></ListItemIcon>
-            <ListItemText primary="Google Health" secondary="Ver o desconectar" slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
+          <MenuItem sx={itemSx} onClick={() => { setAnchor(null); onAccount('google'); }}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><FavoriteBorderRounded fontSize="small" /></Box></ListItemIcon>
+            <ListItemText primary="Google Health" secondary="Conexión de tus datos"
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
           </MenuItem>
         )}
         {me && me.source !== 'google' && (
-          <MenuItem onClick={() => { setAnchor(null); onAccount('key'); }}>
-            <ListItemIcon><KeyOutlined fontSize="small" /></ListItemIcon>
-            <ListItemText primary="Clave de Garmin" secondary="Cambiarla si caduca" slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
+          <MenuItem sx={itemSx} onClick={() => { setAnchor(null); onAccount('key'); }}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><KeyOutlined fontSize="small" /></Box></ListItemIcon>
+            <ListItemText primary="Clave de Garmin" secondary="Conectar o renovar clave"
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+          </MenuItem>
+        )}
+        {me?.role === 'owner' && (
+          <MenuItem sx={itemSx} onClick={() => { setAnchor(null); onAccount('admin'); }}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><GroupAddOutlined fontSize="small" /></Box></ListItemIcon>
+            <ListItemText primary="Administración" secondary="Invitaciones, espera y uso"
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+          </MenuItem>
+        )}
+
+        {(remote || me?.role === 'friend') && <Divider sx={{ my: 0.75, mx: 1 }} />}
+
+        {remote && (
+          <MenuItem component="a" href="/auth/logout" sx={itemSx}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><LogoutRounded fontSize="small" /></Box></ListItemIcon>
+            <ListItemText primary="Cerrar sesión" slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } } }} />
           </MenuItem>
         )}
         {me?.role === 'friend' && (
-          <MenuItem onClick={() => { setAnchor(null); onAccount('delete'); }}>
-            <ListItemIcon><PersonRemoveOutlined fontSize="small" /></ListItemIcon>
-            <ListItemText primary="Borrar mi cuenta" secondary="Y todos mis datos" slotProps={{ secondary: { sx: { fontSize: 12 } } }} />
-          </MenuItem>
-        )}
-        {remote && (
-          <MenuItem component="a" href="/auth/logout" sx={{ mt: 0.5 }}>
-            <ListItemIcon><LogoutRounded fontSize="small" /></ListItemIcon>
-            <ListItemText primary="Cerrar sesión" />
+          <MenuItem sx={{ ...itemSx, color: 'error.main' }} onClick={() => { setAnchor(null); onAccount('delete'); }}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}>
+              <Box sx={{ ...iconBoxSx, color: 'error.main', bgcolor: 'color-mix(in srgb, var(--mui-palette-error-main) 10%, transparent)' }}>
+                <PersonRemoveOutlined fontSize="small" />
+              </Box>
+            </ListItemIcon>
+            <ListItemText primary="Borrar mi cuenta" secondary="Elimina cuenta y datos"
+              slotProps={{ primary: { sx: { fontSize: 13.5, fontWeight: 500, color: 'error.main' } }, secondary: { sx: { fontSize: 11.5 } } }} />
           </MenuItem>
         )}
       </Menu>
-      <Dialog open={iosHelp} onClose={() => setIosHelp(false)} slotProps={{ paper: { sx: { borderRadius: '28px', p: 1 } } }}>
-        <DialogTitle>Instalar en el iPhone</DialogTitle>
-        <DialogContent>
-          <Typography component="ol" sx={{ pl: 2.5, m: 0, '& li': { mb: 1 } }}>
-            <li>Abre esta web en <b>Safari</b>.</li>
-            <li>Pulsa el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li>
-            <li>Elige <b>Añadir a pantalla de inicio</b> y pulsa <b>Añadir</b>.</li>
-            <li>Abre <b>Runch</b> desde el icono y activa los <b>Avisos de la mañana</b> en este menú.</li>
-          </Typography>
-          <Button onClick={() => setIosHelp(false)} sx={{ mt: 2, borderRadius: 999 }} variant="contained" disableElevation>Entendido</Button>
-        </DialogContent>
-      </Dialog>
+      <IosPushHelpDialog open={iosHelp} onClose={() => setIosHelp(false)} />
     </>
   );
 }
@@ -247,24 +323,32 @@ const SUB_PARENT: Record<string, string> = { compra: 'comida' };
 /** Páginas solo para la dueña: las invitadas no las ven (ni la pestaña ni por enlace). */
 const OWNER_ONLY = new Set(['analisis']);
 
-/** Selector de subpágina tipo "segmented control". */
+/** Selector de subpágina tipo "segmented control" con pastilla deslizante suave. */
 function SubTabs({ section, page, go, owner }: { section: Section; page: string; go: (k: string) => void; owner: boolean }) {
   const tabs = section.pages.filter((k) => !SUB_PARENT[k] && (owner || !OWNER_ONLY.has(k)));
   if (tabs.length < 2) return null;
   const many = tabs.length > 3;  // 4 pestañas en el móvil: letra y márgenes algo menores
+  const activeIdx = Math.max(0, tabs.indexOf(SUB_PARENT[page] ?? page));
   return (
-    <Box sx={{ display: 'flex', p: 0.5, gap: 0.5, borderRadius: 999, mb: { xs: 2.5, sm: 3 }, width: { xs: '100%', sm: 'fit-content' },
+    <Box sx={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
+      p: 0.5, borderRadius: 999, mb: { xs: 2.5, sm: 3 }, width: { xs: '100%', sm: 'fit-content' }, minWidth: { sm: tabs.length * 108 },
       bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)' }}>
+      <Box aria-hidden sx={{
+        position: 'absolute', top: 4, bottom: 4, borderRadius: 999, bgcolor: 'background.paper',
+        boxShadow: '0 1px 4px rgba(0,0,0,.10), 0 0 0 0.5px rgba(0,0,0,.04)',
+        width: `calc((100% - 8px) / ${tabs.length})`,
+        left: `calc(4px + (100% - 8px) / ${tabs.length} * ${activeIdx})`,
+        transition: 'left 320ms cubic-bezier(.22, 1, .36, 1), width 320ms cubic-bezier(.22, 1, .36, 1)',
+      }} />
       {tabs.map((k) => {
         const on = k === (SUB_PARENT[page] ?? page);
         return (
-          <Box key={k} component="button" onClick={() => go(k)}
-            sx={{ flex: { xs: 1, sm: 'none' }, px: { xs: many ? 0.5 : 1, sm: 2.5 }, py: 1, border: 0, borderRadius: 999, cursor: 'pointer',
+          <Box key={k} component="button" onClick={() => { haptic('tap'); go(k); }}
+            sx={{ position: 'relative', zIndex: 1, px: { xs: many ? 0.5 : 1, sm: 2.25 }, py: 1, border: 0, borderRadius: 999, cursor: 'pointer',
               font: 'inherit', fontSize: { xs: many ? 13 : 14, sm: 14 }, fontWeight: on ? 600 : 500, whiteSpace: 'nowrap', minWidth: 0,
-              color: on ? sectionInk(section.key) : 'text.secondary', bgcolor: on ? 'background.paper' : 'transparent',
-              boxShadow: on ? '0 1px 3px rgba(0,0,0,.12)' : 'none', transition: 'all .2s' }}>
+              color: on ? sectionInk(section.key) : 'text.secondary', background: 'transparent',
+              transition: 'color .2s ease, transform .18s ease', '&:active': { transform: 'scale(0.96)' } }}>
             {OWNER_ONLY.has(k) ? (
-              // Solo tú la ves: candado terracota delante del nombre
               <Box component="span" title="Solo la ves tú" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
                 <LockRounded sx={{ fontSize: 14, color: BRAND_INK }} />{SUB_LABEL[k]}
               </Box>
@@ -331,16 +415,11 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
   );
 }
 
-/** Cuánto sobresale el desenfoque por debajo de la cabecera (px): ahí se deshace hasta desaparecer. */
-const HEADER_FADE = 36;
+/** Cuánto sobresale el desenfoque por debajo de la cabecera (px): empieza DEBAJO del logo y la barra, nunca encima. */
+const HEADER_FADE = 34;
 
-/** Fondo de la cabecera: desenfoque progresivo, fuerte arriba y nada abajo, sin borde ni línea.
- *  Son capas de `backdrop-filter` con distinto radio, cada una recortada con una máscara en degradado, más un velo
- *  del color del fondo (también en degradado) para que el logo y los botones se lean sobre cualquier contenido.
- *  Las medidas van en px desde abajo: así da igual lo alta que sea la zona de la hora y la batería del iPhone.
- *  No reciben toques (lo que asoma bajo la cabecera se puede pulsar) y arriba del todo no se ven. */
-/** ¿Se ha bajado la página? Arriba del todo (y con un diálogo abierto) es `false`: la cabecera va limpia, sin desenfoque. */
-function useScrolled(threshold = 12) {
+/** Arriba del todo (y con un diálogo abierto) es `false`: no hay faldón de desenfoque debajo. */
+function useScrolled(threshold = 4) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     let raf = 0;
@@ -356,23 +435,28 @@ function useScrolled(threshold = 12) {
   return scrolled;
 }
 
+/** Faldón de desenfoque progresivo ESTRICTAMENTE DEBAJO del AppBar (`top: 100%`).
+ *  Detrás y encima del logo el AppBar es 100 % color sólido (`background.default`), sin blur; justo por debajo del
+ *  borde inferior del logo y la barra se extiende este faldón de 34 px donde el contenido se desenfoca y funde. */
 function HeaderBlur({ on }: { on: boolean }) {
   const veil = (pct: number) => `color-mix(in srgb, var(--mui-palette-background-default) ${pct}%, transparent)`;
-  // [radio del desenfoque, hasta dónde va entero, dónde se acaba] (px desde el borde inferior de la capa)
-  const layers: [number, number, number][] = [[2, 26, 0], [7, 46, 14], [18, 74, 38]];
-  const base = { position: 'absolute', left: 0, right: 0, top: 0, bottom: -HEADER_FADE, pointerEvents: 'none',
-    opacity: on ? 1 : 0, visibility: on ? 'visible' : 'hidden',
-    transition: on ? 'opacity .25s ease' : 'opacity .25s ease, visibility 0s linear .25s' } as const;
+  const layers: [number, string][] = [
+    [14, 'linear-gradient(to bottom, #000 0%, #000 18%, transparent 62%)'],
+    [6, 'linear-gradient(to bottom, #000 0%, #000 36%, transparent 88%)'],
+    [2, 'linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%)'],
+  ];
+  const base = { position: 'absolute', inset: 0, pointerEvents: 'none' } as const;
   return (
-    <Box aria-hidden data-header-blur sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
-      {layers.map(([blur, solid, clear]) => {
-        // Arriba del todo se quita el filtro entero: Safari lo sigue pintando aunque la capa esté a opacidad 0.
-        const filter = on ? `blur(${blur}px)${blur > 15 ? ' saturate(160%)' : ''}` : 'none';
-        const mask = `linear-gradient(to bottom, #000 0, #000 calc(100% - ${solid}px), transparent calc(100% - ${clear}px))`;
+    <Box aria-hidden data-header-blur sx={{
+      position: 'absolute', left: 0, right: 0, top: '100%', height: HEADER_FADE, pointerEvents: 'none',
+      opacity: on ? 1 : 0, visibility: on ? 'visible' : 'hidden',
+      transition: on ? 'opacity .22s ease' : 'opacity .22s ease, visibility 0s linear .22s',
+    }}>
+      {layers.map(([blur, mask]) => {
+        const filter = on ? `blur(${blur}px)` : 'none';
         return <Box key={blur} sx={{ ...base, backdropFilter: filter, WebkitBackdropFilter: filter, maskImage: mask, WebkitMaskImage: mask }} />;
       })}
-      <Box sx={{ ...base, background: `linear-gradient(to bottom, ${veil(62)} 0, ${veil(62)} calc(100% - 104px), ${veil(52)} calc(100% - 72px), `
-        + `${veil(34)} calc(100% - 46px), ${veil(15)} calc(100% - 24px), ${veil(5)} calc(100% - 10px), transparent 100%)` }} />
+      <Box sx={{ ...base, background: `linear-gradient(to bottom, var(--mui-palette-background-default) 0%, ${veil(74)} 30%, ${veil(32)} 68%, transparent 100%)` }} />
     </Box>
   );
 }
@@ -395,10 +479,36 @@ export default function App() {
   useEffect(() => { if (signedIn) startTracking(); }, [signedIn]);
   useEffect(() => { if (signedIn) track('view', page.startsWith('act-') ? 'entreno-detalle' : page); }, [signedIn, page]);
   const [dialog, setDialog] = useState<null | 'admin' | 'key' | 'delete' | 'google'>(null);
-  const scrolled = useScrolled();
+  const scrolled = useScrolled(4);
   // Vuelta de Google Health (reconectar desde la app): se avisa una vez.
   const googleReturn = useGoogleReturn();
   const hasData = !!data;
+  const [skipOnboarding, setSkipOnboarding] = useState(() => {
+    try { return sessionStorage.getItem('gs-skip-onboarding') === '1'; } catch { return false; }
+  });
+  const enterWithoutData = useCallback(() => {
+    try { sessionStorage.setItem('gs-skip-onboarding', '1'); } catch { /* sin almacenamiento */ }
+    setSkipOnboarding(true);
+  }, []);
+  const openOnboarding = useCallback(() => {
+    try { sessionStorage.removeItem('gs-skip-onboarding'); } catch { /* sin almacenamiento */ }
+    setSkipOnboarding(false);
+  }, []);
+  const emptyData = useMemo(() => emptyGarminData(), []);
+  const viewData = data ?? (skipOnboarding && me && !me.hasData ? emptyData : undefined);
+  const remote = !['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+  const vapid = viewData?.push?.vapidPublicKey ?? me?.vapidPublicKey ?? undefined;
+  const [pushState, setPushState] = useState<'checking' | 'active' | 'inactive'>('checking');
+  useEffect(() => {
+    if (!remote || !vapid) return;
+    let alive = true;
+    syncPushStatus(vapid, me?.pushEnabled === false).then((ok) => {
+      if (alive) setPushState(ok ? 'active' : 'inactive');
+    });
+    return () => { alive = false; };
+  }, [remote, vapid, me?.pushEnabled]);
+  const onPushActivated = useCallback(() => { setPushState('active'); refreshMe(); }, [refreshMe]);
+  useEffect(() => { if (hasData) { try { sessionStorage.removeItem('gs-skip-onboarding'); } catch { /* nada */ } } }, [hasData]);
   useEffect(() => { if (googleReturn && hasData) setInfo(googleReturn.message); }, [googleReturn, hasData]);
   // Vuelta del pago de Stripe: el aviso de Stripe puede tardar unos segundos en llegar, se vuelve a mirar la cuenta.
   useEffect(() => {
@@ -407,10 +517,10 @@ export default function App() {
     else if (r === 'cancel') setInfo('No se ha hecho ningún cargo. Puedes pasarte a Plus cuando quieras desde el menú → Tu plan.');
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   // Comida se pide ya al abrir la app (si la tiene activada): al entrar en su página sale pintada al instante.
-  useEffect(() => { if (hasData) prefetchFood(); }, [hasData]);
+  useEffect(() => { if (hasData || (signedIn && skipOnboarding)) prefetchFood(); }, [hasData, signedIn, skipOnboarding]);
   // Ya hay datos en el servidor pero esta página se cargó antes: traerlos
   useEffect(() => { if (me?.hasData && !data) check(); }, [me?.hasData, data, check]);
-  const { syncing, sync } = useManualSync(data, check, onSynced);
+  const { syncing, sync } = useManualSync(viewData, check, onSynced);
   // Tras guardar algo (marca, test, cómo estás…) la API ya ha reescrito data.js: se vuelve a leer
   useEffect(() => { const on = () => { check(); }; window.addEventListener('gs-refresh', on); return () => window.removeEventListener('gs-refresh', on); }, [check]);
 
@@ -428,8 +538,8 @@ export default function App() {
   };
   useEffect(() => { if (actId == null) setLast((l) => ({ ...l, [section.key]: pageKey })); }, [pageKey, section.key, actId]);
 
-  if (!data) {
-    if (me && !me.hasData) return <Onboarding me={me} refresh={refreshMe} onData={() => { check(); }} />;
+  if (!viewData) {
+    if (me && !me.hasData) return <Onboarding me={me} refresh={refreshMe} onData={() => { check(); }} onSkip={enterWithoutData} />;
     return (
       <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3, textAlign: 'center' }}>
         {meError
@@ -444,7 +554,9 @@ export default function App() {
   }
 
   const current = PAGES.find((p) => p.key === pageKey) ?? PAGES[0];
-  const generated = new Date(data.generatedAt);
+  const generated = new Date(viewData.generatedAt);
+  const srcName = me?.source === 'google' ? 'Google Health' : 'Garmin';
+  const statusLabel = syncing ? `Conectando con ${srcName}…` : hasData ? `Actualizado ${relative(generated, now)}` : 'Sin datos aún';
 
   return (
     <OwnerCtx.Provider value={isOwner}>
@@ -455,12 +567,12 @@ export default function App() {
       {/* iOS 26 difumina por su cuenta (efecto de borde) cualquier elemento `fixed` pegado arriba: logo e iconos salían
           borrosos. Arriba del todo la cabecera va como parte de la página (`absolute`, nada fijo que difuminar) y solo
           pasa a fija, con el desenfoque propio, al bajar. */}
-      <AppBar position={scrolled ? 'fixed' : 'absolute'} sx={{ pt: 'env(safe-area-inset-top)', bgcolor: scrolled ? 'transparent' : 'background.default', backgroundImage: 'none', boxShadow: 'none',
+      <AppBar position="fixed" sx={{ pt: { xs: 'calc(env(safe-area-inset-top) + 10px)', sm: 'env(safe-area-inset-top)' }, bgcolor: 'background.default',
+        backgroundImage: 'none', boxShadow: 'none',
         'html[data-kb="1"] &': { transform: 'translateY(var(--vv-top, 0px))' },
         // Con un diálogo a pantalla completa (novedades, comida…) la cabecera se quita de en medio para que no asome.
         'html:has(.MuiDialog-paperFullScreen) &': { visibility: 'hidden' } }}>
-        <HeaderBlur on={scrolled} />
-        <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 1 }}>
+        <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 2 }}>
           <Toolbar disableGutters sx={{ gap: { xs: 0.75, sm: 1.5 }, minHeight: { xs: 56, sm: 68 } }}>
             {mobile ? (
               <Box sx={{ flex: 1, minWidth: 0, lineHeight: 1 }}>
@@ -469,7 +581,7 @@ export default function App() {
                   <Wordmark height={26} />
                 </Box>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }} noWrap>
-                  {syncing ? 'Conectando con Garmin…' : `Actualizado ${relative(generated, now)}`}
+                  {statusLabel}
                 </Typography>
               </Box>
             ) : (
@@ -485,10 +597,10 @@ export default function App() {
               </Tabs>
             )}
             {!mobile && (
-              <Tooltip title={syncing ? 'Conectando con Garmin…' : `Datos de las ${time(generated)}. Se actualizan solos cada hora; pulsa para traerlos de Garmin ahora.`}>
+              <Tooltip title={syncing ? `Conectando con ${srcName}…` : hasData ? `Datos de las ${time(generated)}. Se actualizan solos cada hora; pulsa para traerlos ahora.` : 'Aún no hay datos sincronizados.'}>
                 <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary' }}>
-                  <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{syncing ? 'Conectando con Garmin…' : `Actualizado ${relative(generated, now)}`}</Typography>
-                  <IconButton size="small" onClick={() => { sync(); }} disabled={syncing} aria-label="Actualizar con Garmin ahora"
+                  <Typography variant="body2" sx={{ whiteSpace: 'nowrap' }}>{statusLabel}</Typography>
+                  <IconButton size="small" onClick={() => { sync(); }} disabled={syncing} aria-label="Actualizar datos ahora"
                     sx={{ animation: syncing || checking ? 'spin 0.8s linear infinite' : 'none', '@keyframes spin': { to: { transform: 'rotate(360deg)' } } }}>
                     <RefreshRounded fontSize="small" />
                   </IconButton>
@@ -502,12 +614,14 @@ export default function App() {
                 </IconButton>
               </Tooltip>
             )}
-            <ModeMenu vapid={data.push?.vapidPublicKey ?? undefined} onInfo={setInfo} me={me} onAccount={setDialog} />
+            <ModeMenu vapid={vapid} pushActive={pushState === 'active'} onPushActivated={onPushActivated}
+              onInfo={setInfo} me={me} onAccount={setDialog} />
           </Toolbar>
         </Container>
+        <HeaderBlur on={scrolled} />
       </AppBar>
       {/* Hueco del mismo alto que la cabecera fija */}
-      <Box aria-hidden sx={{ pt: 'env(safe-area-inset-top)' }}><Toolbar sx={{ minHeight: { xs: 56, sm: 68 } }} /></Box>
+      <Box aria-hidden sx={{ pt: { xs: 'calc(env(safe-area-inset-top) + 10px)', sm: 'env(safe-area-inset-top)' } }}><Toolbar sx={{ minHeight: { xs: 56, sm: 68 } }} /></Box>
 
       <Container maxWidth="lg" sx={{ pt: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}>
         {me?.status === 'key_invalid' && (
@@ -517,9 +631,19 @@ export default function App() {
           </Alert>
         )}
         {me && <GoogleHealthAlert me={me} onSynced={setInfo} />}
+        {!hasData && me && (
+          <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}
+            action={<Button color="inherit" size="small" onClick={openOnboarding}>{me.status === 'active' ? 'Ver estado' : 'Conectar datos'}</Button>}>
+            {me.status === 'active' && me.sync?.empty
+              ? `${srcName} todavía no tiene datos tuyos. Cuando sincronice pasos o entrenos aparecerán aquí solos; mientras tanto puedes usar Comida, Tu plan y ajustes.`
+              : me.status === 'active'
+                ? `Seguimos preparando tus datos de ${srcName}. Mientras tanto puedes usar la app con normalidad.`
+                : 'Aún no has conectado Garmin ni Google Health. Puedes usar Comida, Tu plan y ajustes o conectar tus datos cuando quieras.'}
+          </Alert>
+        )}
         {me?.sync?.status === 'running' && me.sync.backfill && (
           <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}>
-            Seguimos bajando tu historial de Garmin: algunas gráficas se completarán en unos minutos.
+            Seguimos bajando tu historial de {srcName}: algunas gráficas se completarán en unos minutos.
           </Alert>
         )}
         {me && me.budgetUsd > 0 && me.monthSpendUsd >= me.budgetUsd && (
@@ -528,13 +652,16 @@ export default function App() {
           </Alert>
         )}
         {actId == null && <SubTabs section={section} page={pageKey} go={go} owner={isOwner} />}
+        {actId == null && pageKey === 'hoy' && remote && vapid && me && pushState === 'inactive' && (mobile || !me.pushEnabled) && (
+          <MorningPushCard vapid={vapid} onActivated={onPushActivated} onInfo={setInfo} />
+        )}
         {actId != null
-          ? <ErrorBoundary key={actId}><ActivityDetail data={data} id={actId} reload={actReload} refreshing={syncing}
+          ? <ErrorBoundary key={actId}><Box className="gs-page-enter"><ActivityDetail data={viewData} id={actId} reload={actReload} refreshing={syncing}
             onRefresh={me?.source === 'google' ? undefined : () => { haptic('tap'); track('act', 'activity-refresh'); sync(actId); }}
-            back={() => (window.history.length > 1 ? window.history.back() : go('entreno'))} /></ErrorBoundary>
-          : <ErrorBoundary key={pageKey}>{current.render(data, go)}</ErrorBoundary>}
+            back={() => (window.history.length > 1 ? window.history.back() : go('entreno'))} /></Box></ErrorBoundary>
+          : <ErrorBoundary key={pageKey}><Box className="gs-page-enter">{current.render(viewData, go)}</Box></ErrorBoundary>}
         <Typography variant="caption" color="text.disabled" sx={{ display: 'block', textAlign: 'center', mt: 6 }}>
-          Datos de Garmin Connect · No es consejo médico · actualizado {relative(generated, now)}
+          {me?.source === 'google' ? 'Datos de Google Health' : 'Datos de Garmin Connect'} · No es consejo médico · {hasData ? `actualizado ${relative(generated, now)}` : 'sin datos todavía'}
         </Typography>
       </Container>
 
@@ -549,7 +676,7 @@ export default function App() {
       <WhatsNew me={me} go={go} ready={!!me} />
       <WelcomeTour me={me} />
       <PlanDialog />
-      <DailyBrief name={me?.name} ready={hasData && me?.status === 'active'} go={go} />
+      <DailyBrief name={me?.name} ready={hasData && me?.status === 'active'} hasData={hasData} entitled={me?.entitled ?? true} data={viewData} go={go} />
       <Spotlight />
       {/* Avisos abajo, por encima de la barra de navegación del móvil: arriba quedaban tapados por la cabecera y la hora. */}
       <Snackbar open={!!info} autoHideDuration={9000} onClose={() => setInfo(null)} message={info}

@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /auth/login
+Allow: /auth/privacidad
+Allow: /auth/condiciones
+Disallow: /api/
+Disallow: /auth/callback
+Disallow: /auth/logout
+
+Sitemap: https://d2jb2cg1ggfsam.cloudfront.net/sitemap.xml

@@ -43,8 +43,8 @@ API_FUNCTION = os.environ.get("API_FUNCTION", "garmin-stats-api")
 s3 = boto3.client("s3")
 ssm = boto3.client("ssm")
 lam = boto3.client("lambda")
-STATE = ["garmin.sqlite", "coach.json", "settings.json", "wellness.json", "weather.json", "food.json", "ai_cache.json",
-         "ai_usage.log", "ai_usage_lambda.log"]
+STATE = ["garmin.sqlite", "garmin_token.json", "coach.json", "settings.json", "wellness.json", "weather.json", "food.json",
+         "ai_cache.json", "ai_usage.log", "ai_usage_lambda.log"]
 # Los escribe la web (API) mientras esta sincronización corre: aquí solo se leen, nunca se suben (se pisarían los cambios).
 READ_ONLY = {"settings.json", "wellness.json", "food.json", "ai_usage_lambda.log"}
 STALE = 960      # una sincronización "en marcha" de hace más de 16 min se da por muerta
@@ -373,7 +373,7 @@ def _run(user: dict, ctx, refresh: str | None = None) -> bool:
         from garmin_personal_api.errors import HttpError
         from garmin_stats.api import Api
         try:
-            Api()  # cambia la clave por un token: si Garmin la rechaza, no hay nada que hacer hasta que ponga otra
+            Api().close()  # cambia la clave por un token: si Garmin la rechaza, no hay nada que hacer hasta que ponga otra
         except HttpError as e:
             if e.status_code in (400, 401, 403):
                 raise KeyRejected() from e

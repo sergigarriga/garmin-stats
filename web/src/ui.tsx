@@ -102,8 +102,12 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
   return (
     <Card onClick={onClick} sx={{
       ...CARD_SX, p: { xs: 1.75, sm: 2.75 }, height: '100%', display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 },
-      cursor: onClick ? 'pointer' : 'default', transition: 'box-shadow .2s, transform .2s',
-      '&:hover': onClick ? { boxShadow: (t) => `0 1px 3px ${alpha(t.palette.text.primary, 0.12)}, 0 4px 12px ${alpha(t.palette.text.primary, 0.06)}` } : undefined,
+      cursor: onClick ? 'pointer' : 'default',
+      transition: 'box-shadow .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1)',
+      '@media (hover: hover)': onClick ? {
+        '&:hover': { transform: 'translateY(-2px)', boxShadow: (t) => `0 2px 6px ${alpha(t.palette.text.primary, 0.08)}, 0 8px 20px ${alpha(t.palette.text.primary, 0.05)}` },
+      } : undefined,
+      '&:active': onClick ? { transform: 'scale(0.985)' } : undefined,
     }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
         <IconBubble color={color} size={32}>{icon}</IconBubble>
@@ -111,7 +115,8 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
         {help && <Box sx={{ display: { xs: 'none', sm: 'block' } }}><InfoTip k={help} /></Box>}
       </Stack>
       <Box>
-        <Typography component="div" sx={{ fontSize: { xs: 26, sm: 34 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
+        <Typography component="div" sx={{ fontSize: { xs: 26, sm: 34 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em',
+          fontVariantNumeric: 'tabular-nums', color: value === '—' || value === '–' ? 'text.disabled' : 'text.primary' }}>
           {value}
           {unit && <Box component="span" sx={{ fontSize: { xs: 13, sm: 16 }, fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>{unit}</Box>}
         </Typography>
@@ -135,7 +140,8 @@ export function RingCard({ icon, color, label, value, max, center, sub, caption,
 }) {
   const mode = useResolvedMode();
   const small = useMediaQuery('(max-width:599px)');
-  const size = small ? 92 : 168;
+  const size = small ? 96 : 168;
+  const empty = center === '—' || center === '–';
   return (
     <Card sx={{ ...CARD_SX, p: { xs: 1.5, sm: 2.75 }, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', alignSelf: { xs: 'center', sm: 'flex-start' } }}>
@@ -148,17 +154,31 @@ export function RingCard({ icon, color, label, value, max, center, sub, caption,
           width={size} height={size} value={Math.min(value, max)} valueMax={max}
           innerRadius="80%" outerRadius="100%" cornerRadius="50%" text=""
           sx={{
-            [`& .${gaugeClasses.valueArc}`]: { fill: color },
-            [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, mode === 'dark' ? 0.2 : 0.14) },
+            [`& .${gaugeClasses.valueArc}`]: { fill: color, transition: 'd .55s cubic-bezier(.22, 1, .36, 1), fill .3s ease' },
+            [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, mode === 'dark' ? 0.2 : 0.12) },
           }}
         />
-        <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center' }}>
-          <Typography sx={{ fontSize: small ? 17 : 32, fontWeight: 500, lineHeight: 1.05, letterSpacing: '-0.02em' }}>{center}</Typography>
-          {sub && !small && <Typography variant="body2" color="text.secondary">{sub}</Typography>}
+        <Box sx={{ position: 'absolute', inset: 0, px: small ? 1.5 : 3, display: 'grid', placeContent: 'center' }}>
+          <Typography sx={{ fontSize: small ? 17 : 32, fontWeight: 500, lineHeight: 1.05, letterSpacing: '-0.02em',
+            fontVariantNumeric: 'tabular-nums', color: empty ? 'text.disabled' : 'text.primary' }}>{center}</Typography>
+          {sub && !small && <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.2, mt: 0.25 }}>{sub}</Typography>}
         </Box>
       </Box>
       {caption && !small && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
       {small && sub && <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>{sub}</Typography>}
+    </Card>
+  );
+}
+
+/** Estado vacío limpio cuando una sección aún no tiene registros. */
+export function EmptyState({ icon, color, title, body }: { icon: ReactNode; color: string; title: string; body: ReactNode }) {
+  return (
+    <Card sx={{ ...CARD_SX, maxWidth: 620, display: 'flex', gap: 2, alignItems: 'flex-start' }}>
+      <IconBubble color={color} size={44}>{icon}</IconBubble>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="h6" sx={{ fontSize: 18, lineHeight: 1.3 }}>{title}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, lineHeight: 1.55 }}>{body}</Typography>
+      </Box>
     </Card>
   );
 }
