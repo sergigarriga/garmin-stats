@@ -30,7 +30,7 @@ import EventNoteRounded from '@mui/icons-material/EventNoteRounded';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import Button from '@mui/material/Button';
 import ErrorBoundary from './ErrorBoundary';
-import { syncPushStatus } from './pwa';
+import { pushOff, syncPushStatus } from './pwa';
 import { emptyGarminData, useGarminData, useNow, type GarminData } from './data';
 import { relative, time } from './format';
 import Today from './pages/Today';
@@ -200,7 +200,8 @@ function SubTabs({ section, page, go, owner }: { section: Section; page: string;
         const on = k === (SUB_PARENT[page] ?? page);
         return (
           <Box key={k} component="button" onClick={() => { haptic('tap'); go(k); }}
-            sx={{ position: 'relative', zIndex: 1, px: { xs: many ? 0.5 : 1, sm: 2 }, py: 1, border: 0, borderRadius: R.control, cursor: 'pointer',
+            sx={{ position: 'relative', zIndex: 1, px: { xs: many ? 0.5 : 1, sm: 2 }, py: { xs: 1.25, sm: 1 }, border: 0,
+              '&::after': { content: '""', position: 'absolute', inset: '-4px 0' }, borderRadius: R.control, cursor: 'pointer',
               font: 'inherit', fontSize: { xs: many ? 13 : 14, sm: 14 }, fontWeight: on ? 600 : 500, whiteSpace: 'nowrap', minWidth: 0,
               color: on ? sectionInk(section.key) : 'text.secondary', background: 'transparent',
               transition: 'color .2s ease, transform .18s ease', '&:active': { transform: 'scale(0.96)' } }}>
@@ -278,7 +279,7 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
                 {sec.owner && <LockRounded aria-label="solo para ti" sx={{ position: 'absolute', right: -7, top: -4, fontSize: '12px !important', p: '1px',
                   borderRadius: '50%', bgcolor: BRAND, color: '#FFFFFF' }} />}
               </Box>
-              <Box component="span" sx={{ fontSize: 11, fontWeight: on ? 600 : 500, lineHeight: 1 }}>{sec.label}</Box>
+              <Box component="span" sx={{ fontSize: 12, fontWeight: on ? 600 : 500, lineHeight: 1 }}>{sec.label}</Box>
             </Box>
           );
         })}
@@ -385,6 +386,7 @@ export default function App() {
     return () => { alive = false; };
   }, [remote, vapid, me?.pushEnabled]);
   const onPushActivated = useCallback(() => { setPushState('active'); refreshMe(); }, [refreshMe]);
+  const onPushOff = useCallback(() => { setPushState('inactive'); refreshMe(); }, [refreshMe]);
   useEffect(() => { if (hasData) { try { sessionStorage.removeItem('gs-skip-onboarding'); } catch { /* nada */ } } }, [hasData]);
   useEffect(() => { if (googleReturn && hasData) setInfo(googleReturn.message); }, [googleReturn, hasData]);
   // Vuelta del pago de Stripe: el aviso de Stripe puede tardar unos segundos en llegar, se vuelve a mirar la cuenta.
@@ -402,6 +404,8 @@ export default function App() {
   useEffect(() => { if (settled) loadHelp(); }, [settled]);
   // Comida se pide al abrir la app (si la tiene activada): al entrar en su página sale pintada al instante.
   useEffect(() => { if (settled) import('./pages/foodToday').then((m) => m.prefetchFood()).catch(() => { /* sin red */ }); }, [settled]);
+  // Cada pantalla con su nombre en la pestaña y en el historial del navegador
+  useEffect(() => { document.title = `${shown.startsWith('act-') ? 'Entreno' : shown === 'compra' ? 'Menú y compra' : shown === 'hoy' ? 'Hoy' : SUB_LABEL[shown] ?? 'Hoy'} · Runch`; }, [shown]);
   // Desde el primer cambio de página, las tarjetas entran con fundido (index.html)
   const firstPage = useRef(shown);
   useEffect(() => { if (shown !== firstPage.current) document.documentElement.dataset.settled = '1'; }, [shown]);
@@ -424,9 +428,11 @@ export default function App() {
   // cambian solos). Las demás páginas esperan solo en la parte que mira todo el historial (`Below ready`).
   const waiting = partial && shownAct != null;
   useEffect(() => { if (waiting) check(); }, [waiting, check]);
+  // Al abrir, primero la cabecera y la barra y, en la tarea siguiente, la página: así el móvil no se queda parado de golpe.
+  const framed = useDeferredValue(true, false);
   const content = useMemo(() => {
     if (!viewData) return null;
-    if (waiting) return <Box sx={{ minHeight: '100vh' }} />;
+    if (waiting || !framed) return <Box sx={{ minHeight: '100vh' }} />;
     if (shownAct == null) return <ErrorBoundary key={shownKey}><Box className="gs-page-enter">{(PAGES.find((p) => p.key === shownKey) ?? PAGES[0]).render(viewData, go)}</Box></ErrorBoundary>;
     return (
       <ErrorBoundary key={shownAct}><Box className="gs-page-enter"><ActivityDetail data={viewData} id={shownAct} reload={actReload} refreshing={syncing}
@@ -434,7 +440,7 @@ export default function App() {
         back={() => (window.history.length > 1 ? window.history.back() : go('entreno'))} /></Box></ErrorBoundary>
     );
     // `now` cambia cada minuto: así los «hace 5 min» de las pantallas siguen al día
-  }, [viewData, waiting, shownAct, shownKey, go, actReload, syncing, googleSource, sync, now]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [viewData, waiting, framed, shownAct, shownKey, go, actReload, syncing, googleSource, sync, now]);  // eslint-disable-line react-hooks/exhaustive-deps
   const sections = SECTIONS.filter((x) => !x.owner || isOwner);
   // El logo lleva al inicio: Hoy → Resumen, arriba del todo.
   const goHome = () => {
@@ -454,7 +460,7 @@ export default function App() {
           : me?.hasData && !checking
             ? <Stack spacing={2} sx={{ alignItems: 'center' }}><Typography color="text.secondary">No hemos podido cargar tus datos.</Typography>
                 <Button onClick={() => { check(); }} variant="outlined">Reintentar</Button></Stack>
-            : <Typography color="text.secondary">Cargando tus datos…</Typography>}
+            : <Typography role="status" color="text.secondary">Cargando tus datos…</Typography>}
       </Box>
     );
   }
@@ -481,10 +487,11 @@ export default function App() {
             {mobile ? (
               <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                 <Box component="button" aria-label="Ir al inicio" onClick={goHome}
-                  sx={{ p: 0, border: 0, background: 'none', cursor: 'pointer', display: 'flex', '&:active': { transform: 'scale(0.96)' } }}>
+                  sx={{ p: 0, border: 0, background: 'none', cursor: 'pointer', display: 'flex', '&:active': { transform: 'scale(0.96)' },
+                    position: 'relative', '&::after': { content: '""', position: 'absolute', inset: '-9px -8px' } }}>
                   <Wordmark height={26} />
                 </Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2, maxWidth: '100%' }} noWrap>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2, maxWidth: '100%' }} noWrap aria-live={syncing ? 'polite' : 'off'}>
                   {statusLabel}
                 </Typography>
               </Box>
@@ -518,7 +525,7 @@ export default function App() {
               </Tooltip>
             )}
             <AccountButton settled={settled} vapid={vapid} pushActive={pushState === 'active'} onPushActivated={onPushActivated}
-              onInfo={setInfo} me={me} onAccount={setDialog} />
+              onPushOff={onPushOff} onInfo={setInfo} me={me} onAccount={setDialog} status={statusLabel} onSync={mobile && !syncing ? () => { sync(); } : undefined} />
           </Toolbar>
         </Container>
       </AppBar>
@@ -556,7 +563,7 @@ export default function App() {
         )}
         </Suspense>
         {shownAct == null && <SubTabs section={shownSection} page={section === shownSection ? pageKey : shownKey} go={go} owner={isOwner} />}
-        {shownAct == null && shownKey === 'hoy' && remote && vapid && me && pushState === 'inactive' && (mobile || !me.pushEnabled) && (
+        {shownAct == null && shownKey === 'hoy' && remote && vapid && me && pushState === 'inactive' && !pushOff() && (mobile || !me.pushEnabled) && (
           <Suspense fallback={null}><MorningPushCard vapid={vapid} onActivated={onPushActivated} onInfo={setInfo} /></Suspense>
         )}
         {/* Fuera de la clave de cada página: al cambiar de pestaña se sigue viendo la anterior hasta que la nueva está lista. */}

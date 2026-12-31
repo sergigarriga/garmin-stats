@@ -125,7 +125,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
                 <Box key={k} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" color="text.secondary">{SPORT[k].label}</Typography>
                   <Typography sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.15 }}>{int(b.ctl[k].now)}
-                    <Box component="span" sx={{ fontSize: 12, fontWeight: 500, color: 'text.secondary', ml: 1 }}>{Math.abs(d) < 1 ? 'estable' : `${d > 0 ? '▲' : '▼'} ${int(Math.abs(d))} en 4 sem.`}</Box></Typography>
+                    <Box component="span" sx={{ fontSize: 13, fontWeight: 500, color: 'text.secondary', ml: 1 }}>{Math.abs(d) < 1 ? 'estable' : `${d > 0 ? '▲' : '▼'} ${int(Math.abs(d))} en 4 sem.`}</Box></Typography>
                   <Trend values={t} color={SPORTS[SPORT[k].group][mode]} />
                 </Box>
               );
@@ -149,7 +149,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
             {tri.races.map((r, i) => (
               <Box key={r.id} {...press(() => go(`act-${r.id}`))} sx={{ py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer' }}>
                 <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1.5, alignItems: 'baseline' }}>
-                  <Box sx={{ minWidth: 0 }}><Typography noWrap sx={{ fontWeight: 600 }}>{r.name ?? r.kind}</Typography>
+                  <Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600 }}>{r.name ?? r.kind}</Typography>
                     <Typography variant="caption" color="text.secondary">{r.kind} · {dateShort(toDate(r.d))} {toDate(r.d).getFullYear()}</Typography></Box>
                   <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{duration(r.total)}</Typography>
                 </Stack>

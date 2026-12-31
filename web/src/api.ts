@@ -35,9 +35,9 @@ export interface Me {
 export async function request(path: string, init?: RequestInit): Promise<Response> {
   // Sin red, el navegador lanza «Failed to fetch» (en inglés y sin explicar nada): se cambia por algo que se entienda.
   const go = () => fetch(path, init).catch((e: Error) => { throw e.name === 'AbortError' ? e : new Error('Sin conexión. Comprueba la red y vuelve a intentarlo.'); });
-  const early = init?.body ? undefined : window.__API__;  // la pidió index.html, antes de que la app arrancara
-  if (early?.path === path) window.__API__ = undefined;
-  let r = (early?.path === path && await early.answer) || await go();
+  const early = init?.body ? undefined : window.__API__?.[path];  // la pidió index.html, antes de que la app arrancara
+  if (early) delete window.__API__![path];
+  let r = (early && await early) || await go();
   for (const ms of [500, 1200, 2500]) {
     if (r.status !== 429 || (await r.clone().json().catch(() => ({})) as { error?: string }).error) break;
     await new Promise((ok) => { setTimeout(ok, ms + Math.random() * 300); });

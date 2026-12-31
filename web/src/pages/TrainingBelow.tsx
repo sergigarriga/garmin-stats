@@ -174,7 +174,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
                 <Typography variant="body2" color="text.secondary">{pace(real(p) ? real(p)! / 60 / KM[p.distance] : p.pace)}</Typography>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{real(p) ? `Por VO2max: ${duration(p.predicted)}` : 'Según tu VO2max'}</Typography>
                 {p.best != null && (
-                  <Chip size="small" sx={{ mt: 1.5 }} label={`Tu mejor: ${duration(p.best)}`} />
+                  <Chip size="small" sx={{ mt: 1.5, height: 'auto', minHeight: 24, '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 } }} label={`Tu mejor: ${duration(p.best)}`} />
                 )}
               </Card>
             ))}
@@ -202,8 +202,8 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
             sx={{ alignItems: 'center', px: 1.5, py: 1.5, cursor: 'pointer', borderTop: i ? 1 : 0, borderColor: 'divider', minWidth: 0 }}>
             <IconBubble color={SPORTS[a.group]?.[mode] ?? cat('training')} size={34}><SportIcon group={a.group} /></IconBubble>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{a.name ?? a.group}</Typography>
-              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>{a.name ?? a.group}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                 {[distText(a.group, a.km), duration((a.min ?? 0) * 60), speedText(a), a.np ? `${a.np} W` : null, a.hr ? `${a.hr} lpm` : null].filter(Boolean).join(' · ')}
               </Typography>
             </Box>

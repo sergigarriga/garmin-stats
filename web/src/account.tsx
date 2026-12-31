@@ -202,7 +202,7 @@ function UsagePanel({ open, view }: { open: boolean; view: 'top' | 'people' }) {
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, mb: 0.25 }}>A qué horas (hora de Madrid)</Typography>
               {bars(u.hours, u.hours.map((m, h) => `${h}:00 · ${m} min`), BRAND_DARK, 28)}
               <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-                {['0', '6', '12', '18', '24'].map((h) => <Typography key={h} variant="caption" color="text.disabled" sx={{ fontSize: 11 }}>{h}</Typography>)}
+                {['0', '6', '12', '18', '24'].map((h) => <Typography key={h} variant="caption" color="text.disabled" sx={{ fontSize: 12 }}>{h}</Typography>)}
               </Stack>
               {u.views.length > 0 && (
                 <Stack direction="row" sx={{ mt: 1, flexWrap: 'wrap', gap: 0.5 }}>

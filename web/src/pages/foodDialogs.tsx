@@ -350,7 +350,7 @@ export function EditDialog({ entry, onClose, v, act }: { entry: FoodEntry | null
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <Typography variant="body2">¿Borrar esta comida?</Typography>
                 <Button color="error" onClick={() => run('del', () => act('delete', { id: entry.id }))} disabled={!!busy}>Borrar</Button>
-                <Button onClick={() => setConfirmDel(false)}>No</Button>
+                <Button onClick={() => setConfirmDel(false)}>Cancelar</Button>
               </Stack>
             ) : (
               <Button color="error" startIcon={<DeleteOutlineRounded />} onClick={() => setConfirmDel(true)} disabled={!!busy}>Borrar</Button>

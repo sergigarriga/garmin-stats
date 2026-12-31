@@ -128,7 +128,7 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
             <Box key={a.id} {...press(() => go(`act-${a.id}`))} sx={{ mx: { xs: 2, sm: 3 }, py: 1.5, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center', borderTop: i ? 1 : 0, borderColor: 'divider' }}>
               <IconBubble color={color}><FitnessCenterRounded /></IconBubble>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 500 }} noWrap>{a.name ?? 'Fuerza'} · {dateShort(new Date(a.start))}</Typography>
+                <Typography sx={{ fontWeight: 500 }}>{a.name ?? 'Fuerza'} · {dateShort(new Date(a.start))}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                   {sets.length ? `${exs.length} ejercicios · ${sets.length} series${tonnage ? ` · ${int(tonnage)} kg` : ''} · ${exs.slice(0, 3).join(', ')}${exs.length > 3 ? '…' : ''}` : `${int(a.min)} min · sin series registradas`}
                 </Typography>

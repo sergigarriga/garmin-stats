@@ -499,3 +499,15 @@ def test_api_food_hide_calories(api, monkeypatch):
     assert code == 200 and not [k for k in _keys(out) if "kcal" in k.lower()]
     code, out = api.call("POST", "/api/food/prefs", {"goal": {"mode": "lose", "pace": "moderado"}})
     assert code == 200 and out["goal"] is not None and "targetKcal" not in out["goal"]
+
+
+def test_push_can_be_turned_off_per_device(api):
+    def sub(n):
+        return {"subscription": {"endpoint": f"https://push.example.com/{n}", "keys": {"p256dh": "k", "auth": "a"}}}
+    for n in ("movil", "portatil"):
+        assert api.call("POST", "/api/push/subscribe", sub(n))[0] == 200
+    st, r = api.call("POST", "/api/push/unsubscribe", {"endpoint": "https://push.example.com/movil"})
+    assert (st, r["devices"]) == (200, 1)
+    assert [x["endpoint"] for x in json.loads(api.s3.objs["users/u1/state/push.json"])] == ["https://push.example.com/portatil"]
+    api.call("POST", "/api/push/unsubscribe", {"endpoint": "https://push.example.com/portatil"})
+    assert api.call("GET", "/api/me")[1]["pushEnabled"] is False

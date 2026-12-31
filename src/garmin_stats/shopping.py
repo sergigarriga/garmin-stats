@@ -504,6 +504,14 @@ def _product_out(p: dict) -> dict:
             "aisle": C.top(p.get("cat"))}
 
 
+def _alternative(p: dict, c: dict) -> dict:
+    """Solo lo que enseña la ventana de cambiar un producto: con 5 por línea, la ficha entera era casi media respuesta."""
+    full = _product_out(p)
+    per = ("perKgL", "perUnit") if full["perKgL"] is not None and full["perUnit"] else ("unitPrice", "unitPriceUnit")
+    out = {k: full[k] for k in ("id", "name", "fmt", *per)} | {"packs": c.get("packs"), "cost": c["cost"]}
+    return out | {"byWeight": True, "qty": c.get("qty")} if c.get("byWeight") else out
+
+
 def match(item: dict, cat: dict | None, p: dict, cheap: bool = False, swap: str | None = None) -> dict:
     """Una línea de la lista: el producto elegido (o el que has cambiado tú), envases, coste y alternativas."""
     ing = BY_KEY.get(item["name"]) or ingredient_for(item["name"])
@@ -544,6 +552,8 @@ def match(item: dict, cat: dict | None, p: dict, cheap: bool = False, swap: str 
         pick = next((x for x in scored if x[2]["p"]["id"] == swap), pick)
         out["swapped"] = pick[2]["p"]["id"] == swap
     _, c, r = pick
+    if r["p"].get("url"):
+        del out["searchUrl"]  # se enlaza a la ficha del producto
     bought = (c.get("packs") or 0) * (r["f"].get("size") or 0)
     used = c["cost"] * (1 - (c.get("leftover") or 0) / bought) if bought else c["cost"]
     out.update({"product": _product_out(r["p"]), "packs": c.get("packs"), "cost": c["cost"], "usedCost": round(used, 2),
@@ -556,8 +566,7 @@ def match(item: dict, cat: dict | None, p: dict, cheap: bool = False, swap: str 
         if r2["p"]["id"] in seen:
             continue
         seen.add(r2["p"]["id"])
-        out["alternatives"].append({**_product_out(r2["p"]), "packs": c2.get("packs"), "cost": c2["cost"],
-                                    "byWeight": bool(c2.get("byWeight")), "qty": c2.get("qty")})
+        out["alternatives"].append(_alternative(r2["p"], c2))
         if len(out["alternatives"]) >= 5:
             break
     return out

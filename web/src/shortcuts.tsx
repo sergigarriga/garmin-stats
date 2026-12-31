@@ -63,7 +63,7 @@ export function Shortcuts({ data, go }: { data: GarminData; go: (k: string) => v
             '@media (hover: hover)': { '&:hover': { bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 5%, transparent)' } },
             '&.Mui-focusVisible': { outline: '2px solid', outlineColor: sectionInk(s.section), outlineOffset: -2 } }}>
           <IconBubble color={sectionInk(s.section)} size={44}>{s.icon}</IconBubble>
-          <Box component="span" sx={{ fontSize: { xs: 12, sm: 13 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.01em',
+          <Box component="span" sx={{ fontSize: 'clamp(11px, 3.4vw, 13px)', fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.01em',
             maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</Box>
         </ButtonBase>
       ))}

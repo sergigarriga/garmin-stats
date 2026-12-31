@@ -23,6 +23,10 @@ export const painted = () => new Promise<void>((ok) => {
   setTimeout(ok, 1500);  // en segundo plano no hay fotogramas
 });
 
+let line: Promise<void> = Promise.resolve();
+/** Como `painted`, pero de uno en uno: si varios trozos se pintaran a la vez, el móvil se quedaría parado un momento. */
+const turn = () => (line = line.then(painted));
+
 const waits = new Set<Promise<unknown>>();
 /** Algo sin lo que la primera pantalla está vacía (la respuesta de la API en Comida o en la compra): lo demás le deja pasar. */
 export const waitFor = (p: Promise<unknown>) => { const w = p.catch(() => {}).finally(() => waits.delete(w)); waits.add(w); };
@@ -68,7 +72,7 @@ export const pieces: (() => Promise<unknown>)[] = [];
 export function after<P extends object>(get: () => Promise<ComponentType<P>>, height = 0) {
   const load = once(get);
   pieces.push(load);
-  const Late = lazy(() => (opening() ? painted().then(load) : load()).then((c) => ({ default: c })));
+  const Late = lazy(() => (opening() ? (height ? turn() : painted()).then(load) : load()).then((c) => ({ default: c })));
   return function After({ ready = true, ...props }: P & { ready?: boolean }) {
     const gap = height ? <Box sx={{ minHeight: height }} /> : null;
     return ready ? <Suspense fallback={gap}><Late {...(props as unknown as P)} /></Suspense> : gap;
@@ -82,7 +86,7 @@ export function Below({ ready = true, height = 900, children }: { ready?: boolea
   useEffect(() => {
     if (here) return;
     let alive = true;
-    painted().then(() => { if (alive) startTransition(() => setHere(true)); });
+    turn().then(() => { if (alive) startTransition(() => setHere(true)); });
     return () => { alive = false; };
   }, [here]);
   return here && ready ? children : <Box sx={{ minHeight: height }} />;
@@ -96,7 +100,7 @@ export function Steps({ size, children }: { size: number; children: ReactNode[] 
   useEffect(() => {
     if (!more) return;
     let alive = true;
-    painted().then(() => { if (alive) startTransition(() => setN(n + size)); });
+    turn().then(() => { if (alive) startTransition(() => setN(n + size)); });
     return () => { alive = false; };
   }, [more, n, size]);
   return <>{more ? children.slice(0, n) : children}</>;

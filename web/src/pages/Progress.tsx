@@ -81,7 +81,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
             onClick={(e) => { const id = (e.target as HTMLElement).dataset?.act; if (id) go(`act-${id}`); else show(e.target); }}>
             <Stack sx={{ gap: `${GAP}px`, mr: 0.5, width: 22 }}>
               {['L', '', 'X', '', 'V', '', 'D'].map((l, i) => (
-                <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: 11 }}>{l}</Typography>
+                <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: 12 }}>{l}</Typography>
               ))}
             </Stack>
             {weeks.map((col, w) => (

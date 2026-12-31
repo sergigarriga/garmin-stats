@@ -66,6 +66,8 @@
       }
       /* Comportamiento de app: sin rebote ni arrastre de toda la página, sin zoom por doble toque,
          sin texto que crece al girar el móvil y nada que se salga por los lados (eso hace que iOS aleje la vista). */
+      /* Al pasar con el teclado, lo elegido no queda tapado por la cabecera ni por la barra de abajo */
+      html { scroll-padding: calc(env(safe-area-inset-top) + 84px) 0 calc(env(safe-area-inset-bottom) + 104px); }
       html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior: none; }
       body { overscroll-behavior: none; overflow-x: clip; -webkit-tap-highlight-color: transparent; }
       #root { overflow-x: clip; }
@@ -97,12 +99,13 @@
     <script>
       (function () {
         var k = location.hash.slice(1), pages = {/*paginas*/}, all = k.indexOf('act-') === 0,
-          api = { comida: './api/food', compra: './api/shopping' }[k];
+          api = ['./api/me'].concat({ comida: './api/food', compra: './api/shopping' }[k] || []);
         (pages[k.indexOf('act-') ? k : 'act'] || []).forEach(function (f) {
           var l = document.createElement('link'); l.rel = 'modulepreload'; l.crossOrigin = ''; l.href = f; document.head.appendChild(l);
         });
-        // Lo que esa página pide a la API, también ya (api.ts lo recoge)
-        if (api) window.__API__ = { path: api, answer: fetch(api, { credentials: 'same-origin' }).catch(function () {}) };
+        // Quién soy y lo que esa página pide a la API, también ya (api.ts lo recoge)
+        window.__API__ = {};
+        api.forEach(function (p) { window.__API__[p] = fetch(p, { credentials: 'same-origin' }).catch(function () {}); });
         function get(src) {
           return new Promise(function (ok, no) {
             var s = document.createElement('script'); s.src = src; s.fetchPriority = 'high'; s.onload = ok; s.onerror = no; document.head.appendChild(s);

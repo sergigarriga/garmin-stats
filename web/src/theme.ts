@@ -49,7 +49,7 @@ export const SPORTS: Record<string, { light: string; dark: string }> = {
  * `card` tarjetas · `box` cajas dentro de tarjetas, avisos y campos · `control` botones, opciones y cuadros de icono ·
  * `seg` carril de un selector (deja 4 px a `control`) · `tag` etiquetas pequeñas · `dialog` diálogos y barra inferior.
  * Las barras de progreso, los puntos y las fotos de perfil van redondos del todo (999 o 50 %).
- * Espacios: rejilla de 4 px (0,5 · 1 · 1,5 · 2 · 2,5 · 3 · 4). Letra: 11, 12, 13, 14, 16, 18, 20, 24, 28 y 32.
+ * Espacios: rejilla de 4 px (0,5 · 1 · 1,5 · 2 · 2,5 · 3 · 4). Letra: 12 (lo mínimo), 13, 14, 16, 18, 20, 24, 28 y 32.
  */
 export const R = { card: '16px', box: '12px', control: '10px', seg: '14px', tag: '6px', dialog: '20px' } as const;
 
@@ -60,7 +60,8 @@ export const SEG_CHIP = 'var(--seg-chip)';
 /** Selector con carril: las opciones van juntas y la elegida es una ficha. Se usa con el componente `Seg` (liquid.tsx). */
 export const SEG_SX = {
   p: 0.5, gap: 0.5, flexWrap: 'nowrap', borderRadius: R.seg, bgcolor: TRACK,
-  '& .MuiToggleButton-root': { border: '0 !important', bgcolor: 'transparent' },
+  '& .MuiToggleButton-root': { border: '0 !important', bgcolor: 'transparent', minHeight: '0 !important',
+    '&::after': { content: '""', position: 'absolute', inset: '-4px 0' } },  // el borde del carril también cuenta como botón
   '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'transparent !important' },
   // La ficha la coloca `Seg` (liquid.tsx): se estira hacia la opción nueva
   position: 'relative', isolation: 'isolate',
@@ -96,6 +97,11 @@ const font = '"Google Sans Flex Variable", "Google Sans", Roboto, system-ui, -ap
 
 const CHART_MARGIN = { top: 12, right: 8, bottom: 0, left: 0 };
 const LEGEND = { legend: { position: { horizontal: 'start' as const } } };
+
+// Con el dedo hacen falta 48 px (Android) o 44 (iPhone). Los botones pequeños crecen un poco y, si aún les falta, su zona de toque sale por fuera sin que se vea.
+const TOUCH = '@media (pointer: coarse)';
+const OUT = 'min(0px, (100% - 48px) / 2)';
+const zone = (sides: string) => ({ '&::after': { content: '""', position: 'absolute', inset: sides } });
 
 /** Montar los colores de los dos temas lleva su rato: se llama al pintar, no al cargar el archivo, para repartir el trabajo del arranque. */
 export const makeTheme = () => createTheme({
@@ -138,14 +144,19 @@ export const makeTheme = () => createTheme({
     subtitle2: { fontWeight: 500, lineHeight: 1.4 },
     body1: { lineHeight: 1.5 },
     body2: { lineHeight: 1.45 },
-    caption: { display: 'inline-block', lineHeight: 1.4, letterSpacing: 0 },
-    overline: { display: 'inline-block', fontSize: 11, fontWeight: 600, lineHeight: 1.5, letterSpacing: '0.04em' },
+    caption: { display: 'inline-block', fontSize: 13, lineHeight: 1.4, letterSpacing: 0 },
+    overline: { display: 'inline-block', fontSize: 12, fontWeight: 600, lineHeight: 1.5, letterSpacing: '0.04em' },
     button: { textTransform: 'none', fontWeight: 500, letterSpacing: 0 },
   },
   // Todo lo que se abre o se mueve arranca rápido y frena suave
   transitions: { easing: { easeInOut: 'cubic-bezier(.22, 1, .36, 1)', easeOut: 'cubic-bezier(.22, 1, .36, 1)' } },
   components: {
     MuiCssBaseline: { styleOverrides: {
+      // Con el teclado, marco bien visible en lo que está elegido (los campos ya tienen el suyo)
+      ':is(button, a, summary, [role="button"], [tabindex="0"], .MuiButtonBase-root):focus-visible': {
+        outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: 2 },
+      '.MuiChartsSurface-root:has(> [tabindex="0"]:focus-visible)': {  // una gráfica: se recorre con las flechas
+        outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: 2, borderRadius: 8 },
       // `--glass-edge`: luz en el borde de las piezas de cristal (arriba fuerte, alrededor suave)
       ':root': { '--seg-chip': '#FFFFFF',
         '--glass-edge': 'inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.45), inset 0 -10px 16px -12px rgba(255,255,255,.7), 0 0 0 0.5px rgba(0,0,0,.08)' },
@@ -175,6 +186,7 @@ export const makeTheme = () => createTheme({
           borderRadius: R.control,
           transition: 'transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s ease, border-color .18s ease, box-shadow .18s ease',
           '&:active': { transform: 'scale(0.97)' },
+          [TOUCH]: { minHeight: 36, ...zone(`${OUT} 0`) },
         },
       },
     },
@@ -183,6 +195,7 @@ export const makeTheme = () => createTheme({
         root: {
           transition: 'transform .18s cubic-bezier(.22, 1, .36, 1), background-color .15s ease, color .15s ease',
           '&:active': { transform: 'scale(0.91)' },
+          [TOUCH]: zone(OUT),
         },
       },
     },
@@ -222,7 +235,7 @@ export const makeTheme = () => createTheme({
     },
     MuiToggleButton: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 500, fontSize: 14, lineHeight: 1.45, paddingInline: 12, paddingBlock: 6 },
+        root: { textTransform: 'none', fontWeight: 500, fontSize: 14, lineHeight: 1.45, paddingInline: 12, paddingBlock: 6, [TOUCH]: { paddingBlock: 10, minHeight: 44 } },
       },
     },
     // Opciones sueltas (lo normal). Para el selector con carril, añadir SEG_SX.
@@ -241,8 +254,10 @@ export const makeTheme = () => createTheme({
         },
       },
     },
-    MuiChip: { styleOverrides: { root: { fontWeight: 500, borderRadius: 8 } } },
-    MuiOutlinedInput: { styleOverrides: { root: { borderRadius: R.box } } },
+    MuiChip: { styleOverrides: { root: { fontWeight: 500, borderRadius: 8, '&.MuiChip-clickable': { position: 'relative', [TOUCH]: zone(`${OUT} 0`) } } } },
+    MuiOutlinedInput: { styleOverrides: { root: { borderRadius: R.box,
+      // Borde con contraste 3:1: el gris de serie casi no se ve
+      '&:not(.Mui-focused, .Mui-error, .Mui-disabled) .MuiOutlinedInput-notchedOutline': { borderColor: 'color-mix(in srgb, var(--mui-palette-text-primary) 55%, transparent)' } } } },
     // Menús y popups al estilo Material 3: esquinas 16 px, sombra suave, superficie elevada.
     MuiPopover: {
       styleOverrides: {
@@ -273,7 +288,7 @@ export const makeTheme = () => createTheme({
       defaultProps: { arrow: false, enterDelay: 400 },
       styleOverrides: {
         tooltip: ({ theme }) => ({
-          backgroundColor: '#3C4043', color: '#F1F3F4', fontSize: 12, fontWeight: 400,
+          backgroundColor: '#3C4043', color: '#F1F3F4', fontSize: 13, fontWeight: 400,
           borderRadius: 8, padding: '6px 10px', maxWidth: 280,
           ...theme.applyStyles('dark', { backgroundColor: '#E3E3E3', color: '#1F1F1F' }),
         }),

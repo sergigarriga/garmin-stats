@@ -7,6 +7,7 @@ import ListItemText from '@mui/material/ListItemText';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
+import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import { useColorScheme } from '@mui/material/styles';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
@@ -21,24 +22,27 @@ import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import NewReleasesOutlined from '@mui/icons-material/NewReleasesOutlined';
 import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined';
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
+import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import type { Me } from './api';
 import { BRAND, BRAND_INK, brandTint } from './brand/colors';
 import type { DialogKey } from './extras';
 import { haptic } from './haptics';
 import { IosPushHelpDialog } from './morningPush';
-import { canPromptInstall, enablePushResult, isIos, isStandalone, onInstallChange, promptInstall } from './pwa';
+import { canPromptInstall, disablePush, enablePushResult, isIos, isStandalone, onInstallChange, promptInstall } from './pwa';
 import { R } from './theme';
 import { press } from './ui';
 
 export const initialOf = (me: Me | null) => ((me?.name || me?.email || 'R').trim()[0] || 'R').toUpperCase();
 
 export interface MenuProps {
-  vapid?: string; pushActive: boolean; onPushActivated: () => void;
+  vapid?: string; pushActive: boolean; onPushActivated: () => void; onPushOff: () => void;
+  /** Solo en el móvil: lo mismo que tirar hacia abajo, para quien no puede o no sabe hacer el gesto. */
+  onSync?: () => void; status: string;
   onInfo: (t: string) => void; me: Me | null; onAccount: (d: DialogKey) => void;
 }
 
-export default function AccountMenu({ vapid, pushActive, onPushActivated, onInfo, me, onAccount, anchor, close }: MenuProps & { anchor: HTMLElement | null; close: () => void }) {
+export default function AccountMenu({ vapid, pushActive, onPushActivated, onPushOff, onSync, status, onInfo, me, onAccount, anchor, close }: MenuProps & { anchor: HTMLElement | null; close: () => void }) {
   const { mode, setMode } = useColorScheme();
   const [, force] = useState(0);
   const [iosHelp, setIosHelp] = useState(false);
@@ -82,7 +86,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onInfo
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography sx={{ fontWeight: 600, fontSize: 14, lineHeight: 1.2 }} noWrap>{me.name || 'Tu cuenta'}</Typography>
-                <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 11, fontWeight: 600,
+                <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 12, fontWeight: 600,
                   bgcolor: me.entitled || me.plan === 'comp' ? BRAND : 'color-mix(in srgb, var(--mui-palette-text-primary) 10%, transparent)',
                   color: me.entitled || me.plan === 'comp' ? '#FFFFFF' : 'text.secondary', flexShrink: 0 }}>
                   {planBadge}
@@ -101,7 +105,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onInfo
             return (
               <Box key={o.v} component="button" type="button" onClick={() => { haptic('tap'); setMode(o.v); }}
                 sx={{ py: 0.75, px: 1, border: 0, borderRadius: R.control, cursor: 'pointer', font: 'inherit',
-                  fontSize: 12, fontWeight: sel ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5,
+                  fontSize: 13, fontWeight: sel ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5,
                   color: sel ? BRAND_INK : 'text.secondary', bgcolor: sel ? 'background.paper' : 'transparent',
                   boxShadow: sel ? '0 1px 3px rgba(0,0,0,.12)' : 'none', transition: 'all .18s ease' }}>
                 {o.icon}{o.label}
@@ -110,33 +114,41 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onInfo
           })}
         </Box>
 
+        {onSync && (
+          <MenuItem data-t="menu-actualizar" sx={itemSx} onClick={() => { close(); onSync(); }}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><RefreshRounded fontSize="small" /></Box></ListItemIcon>
+            <ListItemText primary="Actualizar datos" secondary={status}
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
+          </MenuItem>
+        )}
         <MenuItem data-t="menu-resumen" sx={itemSx} onClick={() => { close(); window.dispatchEvent(new Event('open-brief')); }}>
           <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><AutoAwesomeOutlined fontSize="small" /></Box></ListItemIcon>
           <ListItemText primary="Resumen del día" secondary="Cómo vas hoy y lo que has hecho"
-            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
         </MenuItem>
         <MenuItem data-t="novedades" sx={itemSx} onClick={() => { close(); window.dispatchEvent(new Event('open-whatsnew')); }}>
           <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><NewReleasesOutlined fontSize="small" /></Box></ListItemIcon>
           <ListItemText primary="Novedades" secondary="Últimas mejoras añadidas"
-            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
         </MenuItem>
         {showInstall && (
           <MenuItem sx={itemSx} onClick={async () => { close(); if (canPromptInstall()) await promptInstall(); else setIosHelp(true); }}>
             <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><InstallMobileRounded fontSize="small" /></Box></ListItemIcon>
             <ListItemText primary="Instalar la app" secondary="Icono en tu pantalla de inicio"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
           </MenuItem>
         )}
         {remote && vapid && (
-          <MenuItem sx={itemSx} onClick={async () => {
+          <MenuItem role="menuitemcheckbox" aria-checked={pushActive} sx={itemSx} onClick={async () => {
             close();
             try {
+              if (pushActive) { await disablePush(); onPushOff(); onInfo('Avisos apagados en este dispositivo. Puedes volver a encenderlos aquí.'); return; }
               const res = await enablePushResult(vapid);
               if (res.needsIosInstall) { setIosHelp(true); return; }
               if (res.ok) onPushActivated();
               onInfo(res.message);
             } catch {
-              onInfo('No se pudo activar. Inténtalo de nuevo.');
+              onInfo('No se ha podido cambiar. Inténtalo de nuevo.');
             }
           }}>
             <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}>
@@ -145,15 +157,9 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onInfo
               </Box>
             </ListItemIcon>
             <ListItemText primary="Avisos de la mañana"
-              secondary={pushActive ? 'Activos (7:30) · pulsa para probar' : 'Resumen y sesión a las 7:30'}
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
-            <Box component="span" sx={{
-              px: 1, py: 0.25, borderRadius: R.tag, fontSize: 11, fontWeight: 600, flexShrink: 0,
-              bgcolor: pushActive ? brandTint(14) : 'color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
-              color: pushActive ? BRAND_INK : 'text.secondary',
-            }}>
-              {pushActive ? 'Activo' : '7:30'}
-            </Box>
+              secondary="Resumen y sesión a las 7:30"
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
+            <Switch size="small" checked={pushActive} tabIndex={-1} sx={{ pointerEvents: 'none', flexShrink: 0 }} slotProps={{ input: { 'aria-hidden': true } }} />
           </MenuItem>
         )}
 
@@ -162,27 +168,27 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onInfo
         <MenuItem data-t="menu-tu-plan" sx={itemSx} onClick={() => { close(); window.dispatchEvent(new CustomEvent('open-plan')); }}>
           <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><WorkspacePremiumOutlined fontSize="small" /></Box></ListItemIcon>
           <ListItemText primary="Tu plan y suscripción" secondary={me?.plan === 'comp' ? 'Invitación: todo incluido' : me?.entitled ? 'Gestionar Runch Plus' : 'Gratis · ver Runch Plus'}
-            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+            slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
         </MenuItem>
         {me && me.source === 'google' && (
           <MenuItem sx={itemSx} onClick={() => { close(); onAccount('google'); }}>
             <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><FavoriteBorderRounded fontSize="small" /></Box></ListItemIcon>
             <ListItemText primary="Google Health" secondary="Conexión de tus datos"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
           </MenuItem>
         )}
         {me && me.source !== 'google' && (
           <MenuItem sx={itemSx} onClick={() => { close(); onAccount('key'); }}>
             <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><KeyOutlined fontSize="small" /></Box></ListItemIcon>
             <ListItemText primary="Clave de Garmin" secondary="Conectar o renovar clave"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
           </MenuItem>
         )}
         {me?.role === 'owner' && (
           <MenuItem sx={itemSx} onClick={() => { close(); onAccount('admin'); }}>
             <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><GroupAddOutlined fontSize="small" /></Box></ListItemIcon>
             <ListItemText primary="Administración" secondary="Invitaciones, espera y uso"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 13 } } }} />
           </MenuItem>
         )}
 
@@ -202,7 +208,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onInfo
               </Box>
             </ListItemIcon>
             <ListItemText primary="Borrar mi cuenta" secondary="Elimina cuenta y datos"
-              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500, color: 'error.main' } }, secondary: { sx: { fontSize: 12 } } }} />
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500, color: 'error.main' } }, secondary: { sx: { fontSize: 13 } } }} />
           </MenuItem>
         )}
       </Menu>

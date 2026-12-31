@@ -98,9 +98,9 @@ export function InfoTip({ k }: { k: HelpKey }) {
         onClick={(ev: React.MouseEvent) => { ev.stopPropagation(); if (open && Date.now() - openedAt.current > 500) setOpen(false); else show(); }}
         sx={{
           width: 18, height: 18, p: 0, borderRadius: '50%', border: '1.5px solid', borderColor: 'text.disabled',
-          bgcolor: 'transparent', color: 'text.secondary', fontSize: 11, fontWeight: 600, lineHeight: 1, cursor: 'pointer',
+          bgcolor: 'transparent', color: 'text.secondary', fontSize: 12, fontWeight: 600, lineHeight: 1, cursor: 'pointer',
           display: 'inline-grid', placeItems: 'center', flexShrink: 0, fontFamily: 'inherit', verticalAlign: 'middle',
-          transition: 'all .15s', '&:hover, &:focus-visible': { borderColor: 'primary.main', color: 'primary.main', outline: 'none' },
+          transition: 'all .15s', '&:hover, &:focus-visible': { borderColor: 'primary.main', color: 'primary.main' },
           position: 'relative', '&::after': { content: '""', position: 'absolute', inset: '-13px' },  // zona de toque de 44 px
         }}>?</Box>
     </Tooltip>

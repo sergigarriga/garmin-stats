@@ -40,9 +40,25 @@ const postPush = (path: string, body: unknown) => fetch(path, {
   headers: { 'Content-Type': 'application/json', 'X-Garmin-Stats': '1' }, body: JSON.stringify(body),
 });
 
+const OFF = 'gs-push-off';
+/** Los apagó desde el menú en este dispositivo: ni se vuelven a encender solos ni se le insiste. */
+export const pushOff = () => { try { return localStorage.getItem(OFF) === '1'; } catch { return false; } };
+
+/** Apaga los avisos en este dispositivo. */
+export async function disablePush(): Promise<void> {
+  const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+  if (sub) {
+    const r = await postPush('/api/push/unsubscribe', { endpoint: sub.endpoint });
+    if (!r.ok) throw new Error('No se han podido apagar los avisos. Inténtalo de nuevo.');
+    await sub.unsubscribe();
+  }
+  localStorage.setItem(OFF, '1');
+  ['gs-push-ok', 'gs-push-synced', 'gs-push-ep'].forEach((k) => localStorage.removeItem(k));
+}
+
 /** ¿Este dispositivo ya tiene una suscripción push activa? Si ya dio permiso, revalida en segundo plano la suscripción en S3. */
 export async function syncPushStatus(vapidPublicKey?: string, forceServerSync = false): Promise<boolean> {
-  if (!pushSupported() || Notification.permission !== 'granted') return false;
+  if (!pushSupported() || Notification.permission !== 'granted' || pushOff()) return false;
   try {
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
@@ -96,6 +112,7 @@ export async function enablePushResult(vapidPublicKey: string): Promise<PushResu
   const r = await postPush('/api/push/subscribe', { subscription: sub.toJSON() });
   if (!r.ok) return { ok: false, message: 'No se pudo activar. Inténtalo de nuevo.' };
   try {
+    localStorage.removeItem(OFF);
     localStorage.setItem('gs-push-ok', '1');
     localStorage.setItem('gs-push-synced', String(Date.now()));
   } catch { /* sin almacenamiento */ }

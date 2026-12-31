@@ -145,6 +145,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('md'));
   const [open, setOpen] = useState(false);
+  const [sure, setSure] = useState(false);  // «¿Borrar la conversación?»
   const [msgs, setMsgs] = useState<Msg[]>(loadHistory);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -255,7 +256,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
       </Fab>}
       <Drawer anchor={mobile ? 'bottom' : 'right'} open={open} onClose={() => setOpen(false)}
         slots={mobile ? { transition: ChatGrow as never } : undefined}
-        slotProps={{ paper: { sx: mobile ? {
+        slotProps={{ paper: { 'aria-labelledby': 'chat-title', sx: mobile ? {
           // Móvil: el chat ocupa la parte visible de la pantalla. Con el teclado abierto se encoge y se
           // queda justo encima de él (iOS no encoge la página: usamos el alto visible, ver viewport.ts).
           '--chat-h': 'min(92dvh, calc(var(--vv-h, 100dvh) - 12px * var(--no-kb, 1)))',
@@ -270,12 +271,19 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
           <Stack direction="row" sx={{ alignItems: 'center', px: 2.5, pt: 2.5, pb: 1.5 }} spacing={1.5}>
             <AutoAwesomeRounded sx={{ color: BRAND }} />
             <Box sx={{ flex: 1 }}>
-              <Typography variant="h6" sx={{ lineHeight: 1.2 }}>Pregunta a tus datos</Typography>
+              <Typography id="chat-title" variant="h6" component="h2" sx={{ lineHeight: 1.2 }}>Pregunta a tus datos</Typography>
               <Typography variant="caption" color="text.secondary">Claude Sonnet 5.5 · lee tu histórico completo</Typography>
             </Box>
-            {msgs.length > 0 && <IconButton aria-label="Borrar conversación" onClick={() => { setMsgs([]); fetch('./api/chat/clear', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); }}><DeleteOutlineRounded /></IconButton>}
+            {msgs.length > 0 && <IconButton aria-label="Borrar conversación" onClick={() => setSure(true)}><DeleteOutlineRounded /></IconButton>}
             <IconButton aria-label="Cerrar" onClick={() => setOpen(false)}><CloseRounded /></IconButton>
           </Stack>
+          {sure && msgs.length > 0 && (
+            <Stack direction="row" role="alert" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1, mx: 2.5, mb: 1, px: 2, py: 1, borderRadius: R.box, bgcolor: 'color-mix(in srgb, var(--mui-palette-error-main) 10%, transparent)' }}>
+              <Typography variant="body2" sx={{ flex: '1 1 160px' }}>¿Borrar la conversación? No se puede recuperar.</Typography>
+              <Button onClick={() => setSure(false)}>Cancelar</Button>
+              <Button color="error" onClick={() => { setSure(false); setMsgs([]); fetch('./api/chat/clear', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); }}>Borrar</Button>
+            </Stack>
+          )}
 
           <Stack ref={listRef} spacing={1.5} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', px: 2.5, py: 1 }}>
             {!online && (

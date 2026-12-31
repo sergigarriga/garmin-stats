@@ -17,8 +17,8 @@ def _data(days, every=3, weeks=0):
     data = {"generatedAt": _day(0) + "T08:00:00", "days": [{"d": _day(b)} for b in range(days - 1, -1, -1)], "activities": acts}
     if weeks:
         start = TODAY - timedelta(days=TODAY.weekday())
-        data["coach"] = {"plan": {"goal": "10K", "history": [1, 2, 3], "weeks": [
-            {"start": (start + timedelta(weeks=n - 3)).isoformat(), "sessions": [{"title": "Rodaje", "description": "Suave", "workout": [1], "strength": [2]}]}
+        data["coach"] = {"plan": {"goal": "10K", "history": [1, 2, 3], "memory": ["algo"], "weeks": [
+            {"start": (start + timedelta(weeks=n - 3)).isoformat(), "sessions": [{"title": "Rodaje", "description": "Suave", "workout": [1], "strength": [2], "target": "5:30"}]}
             for n in range(weeks)]}}
     return data
 
@@ -68,6 +68,7 @@ def test_plan_detail_only_for_near_weeks():
     monday = TODAY - timedelta(days=TODAY.weekday())
     assert detail == [monday.isoformat(), (monday + timedelta(weeks=1)).isoformat()]
     assert all(s["title"] == "Rodaje" for w in first["coach"]["plan"]["weeks"] for s in w["sessions"])
+    assert all("target" not in w["sessions"][0] for w in first["coach"]["plan"]["weeks"] if w["start"] not in detail) and first["coach"]["plan"]["memory"] == []
     assert first["partial"] and "whole" not in first and first["coach"]["plan"]["history"] == [3]
     assert json.dumps(data) == before  # no toca los datos de entrada
 

@@ -51,7 +51,11 @@ export default defineConfig(({ mode }) => ({
     rolldownOptions: mode === 'archivo' ? {} : {
       output: {
         // Lo que no cambia entre versiones (React y la base de MUI) va aparte: al publicar una versión nueva no se vuelve a bajar.
-        codeSplitting: { groups: [{ name: 'base', test: /node_modules\/(react|react-dom|scheduler|stylis|clsx|@emotion|@mui\/(system|utils|styled-engine|private-theming)|@mui\/material\/(esm\/)?(styles|colors|utils|internal|transitions|zero-styled|DefaultPropsProvider|InitColorSchemeScript|GlobalStyles|CssBaseline|useMediaQuery|useLazyRipple|SvgIcon|ButtonBase|Button|ButtonGroup|IconButton|Typography|Paper|Card|Stack|Box|Container|Toolbar|AppBar|CircularProgress|ToggleButton|ToggleButtonGroup)\/|@mui\/material\/[\w/]*(colors|styles))/ }] },
+        codeSplitting: { groups: [
+          // Piezas pequeñas que casi siempre bajan a la vez: cada archivo suelto cuesta casi 1 kB solo de cabeceras.
+          { name: 'tarjetas', priority: 1, includeDependenciesRecursively: false, test: /src\/(cards|useful)\.tsx|icons-material\/(esm\/)?(AutoAwesomeOutlined|LocalFireDepartmentRounded)\./ },
+          { name: 'iconos', priority: 1, includeDependenciesRecursively: false, test: /icons-material\/(esm\/)?(ChevronLeft|ChevronRight|ContentCopy|Bolt|Search|Replay|OpenInNew|Tune)Rounded\./ },
+          { name: 'base', test: /node_modules\/(react|react-dom|scheduler|stylis|clsx|@emotion|@mui\/(system|utils|styled-engine|private-theming)|@mui\/material\/(esm\/)?(styles|colors|utils|internal|transitions|zero-styled|DefaultPropsProvider|InitColorSchemeScript|GlobalStyles|CssBaseline|useMediaQuery|useLazyRipple|SvgIcon|ButtonBase|Button|ButtonGroup|IconButton|Typography|Paper|Card|Stack|Box|Container|Toolbar|AppBar|CircularProgress|ToggleButton|ToggleButtonGroup)\/|@mui\/material\/[\w/]*(colors|styles))/ }] },
       },
     },
   },

@@ -28,6 +28,7 @@ import EmojiEventsRounded from '@mui/icons-material/EmojiEventsRounded';
 import EventNoteRounded from '@mui/icons-material/EventNoteRounded';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
 import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
+import TouchAppRounded from '@mui/icons-material/TouchAppRounded';
 import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import NewReleasesRounded from '@mui/icons-material/NewReleasesRounded';
@@ -79,6 +80,8 @@ export const RELEASES: Release[] = [
         body: 'Mismas esquinas y mismos espacios en todas las pantallas. La cabecera y la barra de abajo son de cristal, y la barra se mueve como el agua: prueba a arrastrar el dedo por ella. Y si un texto de la IA te sirve (o no), díselo con 👍 o 👎.' },
       { icon: <BoltRounded />, color: C.orange, title: 'Abre más rápido',
         body: 'Todas las pantallas aparecen antes, también con mala cobertura. Puedes ampliar con dos dedos lo que quieras leer mejor, y el aviso de la mañana ya dice tu preparación en el título.' },
+      { icon: <TouchAppRounded />, color: C.green, title: 'Más cómoda con el dedo',
+        body: 'Letra más grande, botones más fáciles de tocar y nombres de entreno completos. En tu menú puedes actualizar los datos y apagar el aviso de la mañana cuando quieras.' },
     ],
   },
   {

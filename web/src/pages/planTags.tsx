@@ -47,7 +47,7 @@ export function TimeTag({ avail, warn }: { avail?: number | null; warn?: { avail
   if (warn) {
     return (
       <Tooltip title="La sesión pasa de tu tiempo de ese día. Reajusta el plan con tu tiempo o cambia el día.">
-        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'flex-start', gap: 0.5, px: 1, py: 0.25, borderRadius: R.control, fontSize: 12, fontWeight: 600,
+        <Box component="span" sx={{ display: 'inline-flex', alignItems: 'flex-start', gap: 0.5, px: 1, py: 0.25, borderRadius: R.control, fontSize: 13, fontWeight: 600,
           lineHeight: 1.3, color: 'warning.main', bgcolor: (t) => alpha(t.palette.warning.main, 0.12), maxWidth: '100%' }}>
           <WarningAmberRounded sx={{ fontSize: 14, mt: '1px', flexShrink: 0 }} />
           {/* sin cortar "62 de 60 min" por la mitad: si no cabe, baja entero a la línea siguiente */}
@@ -59,7 +59,7 @@ export function TimeTag({ avail, warn }: { avail?: number | null; warn?: { avail
   }
   if (avail === undefined) return null;
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: 13, color: 'text.secondary', whiteSpace: 'nowrap' }}>
       <ScheduleRounded sx={{ fontSize: 14 }} />{avail == null ? 'Libre' : avail === 0 ? 'Sin tiempo' : minLabel(avail)}
     </Box>
   );

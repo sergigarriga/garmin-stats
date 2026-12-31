@@ -47,6 +47,11 @@ type Parts = typeof import('./chartParts');
 let turn: Promise<unknown> = Promise.resolve();
 const inTurn = (draw: () => void) => { if (opening()) turn = turn.then(painted).then(parts.load).then(draw); else { parts.load(); draw(); } };
 
+// Hasta que se empieza a bajar por la página solo se dibuja lo que está casi a la vista; con el primer movimiento, se van adelantando.
+let moved = false;
+const onMove = new Set<() => void>();
+if (typeof window !== 'undefined') window.addEventListener('scroll', () => { moved = true; onMove.forEach((f) => f()); onMove.clear(); }, { once: true, passive: true });
+
 /** Una gráfica: su hueco (del mismo alto) desde el principio, y el dibujo cuando está a punto de verse en pantalla. */
 function chart<K extends keyof Parts>(name: K): Parts[K] {
   function Late(props: { height?: number }) {
@@ -55,9 +60,17 @@ function chart<K extends keyof Parts>(name: K): Parts[K] {
     const [near, setNear] = useState(false);
     useEffect(() => {
       if (near || !ref.current) return;
-      const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); inTurn(() => startTransition(() => setNear(true))); } }, { rootMargin: '600px' });
-      io.observe(ref.current);
-      return () => io.disconnect();
+      const el = ref.current;
+      let io: IntersectionObserver;
+      const watch = () => {
+        io?.disconnect();
+        io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); onMove.delete(watch); inTurn(() => startTransition(() => setNear(true))); } },
+          { rootMargin: moved ? '800px' : '80px' });
+        io.observe(el);
+      };
+      watch();
+      if (!moved) onMove.add(watch);
+      return () => { io.disconnect(); onMove.delete(watch); };
     }, [near]);
     const C = P?.[name] as ((p: object) => ReactElement) | undefined;
     return near && C ? <C {...props} /> : <Box ref={ref} sx={{ width: '100%', height: props.height }} />;

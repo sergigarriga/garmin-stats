@@ -33,8 +33,9 @@ export default function InjuryDialog({ value, onClose }: { value: Injury | 'new'
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [sure, setSure] = useState(false);
   useEffect(() => {
-    setErr(null);
+    setErr(null); setSure(false);
     setArea(inj?.area ?? ''); setSev(inj?.severity ?? 2); setStart(inj?.start ?? isoLocal(new Date())); setNotes(inj?.notes ?? '');
   }, [value]);  // eslint-disable-line react-hooks/exhaustive-deps
   const act = async (body: Record<string, unknown>) => {
@@ -59,8 +60,15 @@ export default function InjuryDialog({ value, onClose }: { value: Injury | 'new'
             multiline minRows={2} slotProps={{ htmlInput: { maxLength: 500 } }} />
           {inj?.end && <Alert severity="success">Recuperada el {dateShort(toDate(inj.end))}.</Alert>}
           {err && <Alert severity="error">{err}</Alert>}
+          {sure && inj ? (
+            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end', alignItems: 'center' }}>
+              <Typography variant="body2" sx={{ mr: 'auto' }}>¿Borrarla del historial?</Typography>
+              <Button onClick={() => setSure(false)}>Cancelar</Button>
+              <Button variant="contained" color="error" disableElevation disabled={busy} onClick={() => act({ action: 'delete', id: inj.id })}>Borrar</Button>
+            </Stack>
+          ) : (
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end' }}>
-            {inj && <Button color="error" disabled={busy} onClick={() => act({ action: 'delete', id: inj.id })} sx={{ mr: 'auto' }}>Borrar</Button>}
+            {inj && <Button color="error" disabled={busy} onClick={() => setSure(true)} sx={{ mr: 'auto' }}>Borrar</Button>}
             {inj && !inj.end && <Button variant="outlined" color="success" disabled={busy} onClick={() => act({ action: 'close', id: inj.id })}>Ya estoy bien</Button>}
             {inj?.end && <Button variant="outlined" disabled={busy} onClick={() => act({ action: 'reopen', id: inj.id })}>Ha vuelto</Button>}
             <Button variant="contained" disableElevation disabled={busy || (isNew && !area.trim())}
@@ -68,6 +76,7 @@ export default function InjuryDialog({ value, onClose }: { value: Injury | 'new'
               {busy ? 'Guardando…' : 'Guardar'}
             </Button>
           </Stack>
+          )}
         </Stack>
       </DialogContent>
     </Dialog>

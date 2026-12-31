@@ -312,7 +312,7 @@ export function stepPace(st: WorkoutStep, refs?: Partial<Record<PaceRef, number>
 }
 
 declare global {
-  interface Window { __READY__?: Promise<unknown>; __API__?: { path: string; answer: Promise<Response | void> }; __GARMIN__?: GarminData; __ACTS__?: Record<number, ActivityDetail> }
+  interface Window { __READY__?: Promise<unknown>; __API__?: Record<string, Promise<Response | void>>; __GARMIN__?: GarminData; __ACTS__?: Record<number, ActivityDetail> }
 }
 
 /** Versión de esta página (la pone vite.config.ts). Se lee del HTML para que los demás archivos no cambien si el código no cambia. */

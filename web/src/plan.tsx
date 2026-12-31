@@ -108,11 +108,11 @@ export function PlanDialog() {
     : `${eur(b.prices.monthly)}/mes`;
 
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} fullScreen={mobile}
+    <Dialog open={open} onClose={() => setOpen(false)} fullScreen={mobile} aria-labelledby="my-plan-title"
       slotProps={{ paper: { sx: mobile ? {} : { borderRadius: R.dialog, width: '100%', maxWidth: 500 } } }}>
       <Box sx={{ p: { xs: 2.5, sm: 3 }, pt: { xs: 'calc(env(safe-area-inset-top) + 20px)', sm: 3 }, pb: { xs: 'calc(env(safe-area-inset-bottom) + 28px)', sm: 3 } }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
-          <Typography variant="h5" component="h2" sx={{ fontWeight: 600 }}>Tu plan</Typography>
+          <Typography id="my-plan-title" variant="h5" component="h2" sx={{ fontWeight: 600 }}>Tu plan</Typography>
           <IconButton onClick={() => setOpen(false)} aria-label="Cerrar"><CloseRounded /></IconButton>
         </Stack>
 
@@ -199,7 +199,7 @@ export function PlanDialog() {
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
                           <Typography sx={{ fontWeight: 600 }}>{o.title}</Typography>
-                          {o.tag && <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 11, fontWeight: 600, fontFamily: theme.typography.fontFamily, bgcolor: BRAND, color: '#fff' }}>{o.tag}</Box>}
+                          {o.tag && <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 12, fontWeight: 600, fontFamily: theme.typography.fontFamily, bgcolor: BRAND, color: '#fff' }}>{o.tag}</Box>}
                         </Stack>
                         <Typography variant="body2" color="text.secondary">{o.sub}</Typography>
                       </Box>
@@ -225,7 +225,7 @@ export function PlanDialog() {
                   <Typography variant="overline" color="text.secondary">Incluido en tu plan</Typography>
                   <Button size="small" onClick={() => setShowCompare((v) => !v)}
                     endIcon={<ExpandMoreRounded sx={{ transform: showCompare ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />}
-                    sx={{ fontSize: 12, color: 'text.secondary', textTransform: 'none', minWidth: 0 }}>
+                    sx={{ fontSize: 13, color: 'text.secondary', textTransform: 'none', minWidth: 0 }}>
                     {showCompare ? 'Ocultar gratis' : 'Comparar con gratis'}
                   </Button>
                 </Stack>

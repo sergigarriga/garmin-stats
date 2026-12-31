@@ -156,14 +156,14 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
       </Typography>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
         {quick.map((q) => (
-          <Chip key={q.label} label={q.label} disabled={!sel.length} onClick={() => apply(q.v)} size="small"
+          <Chip key={q.label} label={q.label} disabled={!sel.length} onClick={() => apply(q.v)}
             color={selValue !== undefined && selValue === q.v ? 'primary' : 'default'}
             variant={selValue !== undefined && selValue === q.v ? 'filled' : 'outlined'} />
         ))}
         <TextField size="small" placeholder="Otro" value={custom} disabled={!sel.length} onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') applyCustom(); }} onBlur={() => custom && applyCustom()}
           slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': 'Otros minutos' }, input: { endAdornment: <InputAdornment position="end">min</InputAdornment> } }}
-          sx={{ width: 108, '& .MuiInputBase-root': { borderRadius: R.control, height: 32, fontSize: 13 } }} />
+          sx={{ width: 116, '& .MuiInputBase-root': { borderRadius: R.control, height: 36, fontSize: 16 } }} />
       </Stack>
       {err && <Alert severity="error" sx={{ mt: 1.5 }}>{err}</Alert>}
       <Stack direction="row" sx={{ mt: 2, gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -286,8 +286,8 @@ export function WeatherCard({ value, lastRun, onSaved }: {
                     </Typography>
                     <Box sx={{ my: 0.5 }}><WeatherIcon code={d.code} size={22} /></Box>
                     <Typography sx={{ fontSize: 13, fontWeight: 600, lineHeight: 1.2 }}>{d.tmax ?? '–'}°</Typography>
-                    <Typography sx={{ fontSize: 12, color: 'text.secondary', lineHeight: 1.2 }}>{d.tmin ?? '–'}°</Typography>
-                    <Typography sx={{ fontSize: 11, color: (d.rainProb ?? 0) >= 50 ? WX_COLOR.rain[mode] : 'text.secondary', mt: 0.25, lineHeight: 1.2 }}>
+                    <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.2 }}>{d.tmin ?? '–'}°</Typography>
+                    <Typography sx={{ fontSize: 12, color: (d.rainProb ?? 0) >= 50 ? WX_COLOR.rain[mode] : 'text.secondary', mt: 0.25, lineHeight: 1.2 }}>
                       {d.rainProb != null ? `${d.rainProb} %` : ''}
                     </Typography>
                   </Box>

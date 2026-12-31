@@ -65,7 +65,7 @@ function RelationCard({ r }: { r: RelationResult }) {
           <BarChart height={150} sx={chartSx} hideLegend borderRadius={10}
             margin={{ top: 22, bottom: 4, left: 8, right: 8 }}
             xAxis={[{ data: r.groups.map((g) => g.label), scaleType: 'band', disableLine: true, disableTicks: true, categoryGapRatio: 0.35,
-              tickLabelInterval: () => true, tickLabelStyle: { fontSize: 11 } }]}
+              tickLabelInterval: () => true, tickLabelStyle: { fontSize: 12 } }]}
             yAxis={[{ disableLine: true, disableTicks: true, position: 'none', min: 0, max: Math.max(...r.groups.map((g) => g.mean)) * 1.22 }]}
             series={[{ data: r.groups.map((g) => g.mean), color, label: r.yName, barLabel: (item) => (item.value == null ? '' : r.fmtY(item.value)),
               barLabelPlacement: 'outside', valueFormatter: (v) => (v == null ? '–' : r.fmtY(v)) }]}
@@ -102,7 +102,7 @@ function Coverage({ data }: { data: GarminData }) {
               return (
                 <Tooltip key={m.month} title={`${monthShort(toDate(`${m.month}-01`))}: ${m.worn} de ${m.days} días`}>
                   <Box sx={{ width: 26, height: 26, borderRadius: '7px', bgcolor: pct === 0 ? alpha(color, 0.08) : alpha(color, 0.25 + 0.75 * pct),
-                    display: 'grid', placeItems: 'center', fontSize: 11, fontWeight: 600, color: pct > 0.6 ? '#fff' : 'text.secondary' }}>
+                    display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600, color: pct > 0.6 ? '#fff' : 'text.secondary' }}>
                     {monthShort(toDate(`${m.month}-01`)).slice(0, 1).toUpperCase()}
                   </Box>
                 </Tooltip>

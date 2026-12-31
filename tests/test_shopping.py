@@ -101,6 +101,9 @@ def test_packs_cheapest_cover_and_exclusions():
     ln = line("arroz", 1500, "g")  # 2 kg en dos paquetes de 1 kg sale mejor que 3 de medio
     assert ln["product"]["id"] == "1" and ln["packs"] == 2 and ln["cost"] == 2.4
     assert {a["id"] for a in ln["alternatives"]} == {"2"}  # el vasito de microondas no vale para "arroz"
+    alt = ln["alternatives"][0]  # solo lo que enseña la ventana de cambio, con su precio por kilo o por unidad
+    assert {"id", "name", "fmt", "packs", "cost"} < set(alt) and not {"url", "brand", "aisle", "price"} & set(alt)
+    assert ("perKgL" in alt and "perUnit" in alt) or "unitPrice" in alt
     ln = line("pechuga de pollo", 600, "g")
     assert ln["product"]["id"] != "21"  # rebozada: no
     assert all(a["id"] != "21" for a in ln["alternatives"])

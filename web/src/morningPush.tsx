@@ -150,7 +150,7 @@ export function MorningPushCard({
               {busy ? 'Activando…' : iosNeedsInstall ? 'Ver cómo en iPhone' : 'Activar avisos'}
             </Button>
             <Button size="small" color="inherit" onClick={dismiss}
-              sx={{ px: 1.5, py: 0.5, fontSize: 12, color: 'text.secondary', textTransform: 'none' }}>
+              sx={{ px: 1.5, py: 0.5, fontSize: 13, color: 'text.secondary', textTransform: 'none' }}>
               Ahora no
             </Button>
           </Stack>

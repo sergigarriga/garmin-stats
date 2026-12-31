@@ -131,7 +131,7 @@ export function RingCard({ icon, color, label, value, max, center, sub, caption,
     <Card sx={{ ...CARD_SX, p: { xs: 1.5, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', alignSelf: { xs: 'center', sm: 'flex-start' } }}>
         {!small && <IconBubble color={color} size={32}>{icon}</IconBubble>}
-        <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 12, sm: 14 } }}>{label}</Typography>
+        <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 13, sm: 14 } }}>{label}</Typography>
         {help && !small && <InfoTip k={help} />}
       </Stack>
       <Box sx={{ position: 'relative', width: size, height: size, my: 1 }}>

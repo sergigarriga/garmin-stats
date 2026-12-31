@@ -1,6 +1,6 @@
 // Mensaje de bienvenida con IA al abrir la app: cómo vas hoy, lo que has hecho y una valoración.
 // Una vez por franja del día (mañana / tarde / noche) y cuando hay algo nuevo; el menú lo vuelve a abrir siempre.
-import { useCallback, useEffect, useState } from 'react';
+import { startTransition, useCallback, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -72,6 +72,17 @@ function fallbackBrief(data: GarminData | undefined, hasData: boolean): BriefTex
   };
 }
 
+/** Una idea por línea: se lee de un vistazo mejor que un párrafo seguido. */
+const sentences = (t: string) => t.replace(/([.!?…])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«])/g, '$1\n').split('\n');
+
+/** Solo sale solo en «Hoy»: si has abierto otra página a propósito, no la tapa y espera a que vuelvas. */
+const atHome = () => ['', '#', '#hoy'].includes(window.location.hash);
+const home = () => new Promise<void>((ok) => {
+  if (atHome()) { ok(); return; }
+  const on = () => { if (atHome()) { window.removeEventListener('hashchange', on); ok(); } };
+  window.addEventListener('hashchange', on);
+});
+
 export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
   name?: string; ready: boolean; hasData: boolean; entitled: boolean; data?: GarminData; go: (page: string) => void;
 }) {
@@ -90,8 +101,9 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
       if (dead || !r.brief) return;
       setBrief(r);
       if (r.key && r.key === s.key) return;
+      await home();
       for (let i = 0; i < 20 && document.documentElement.dataset.modal === '1'; i++) await new Promise((ok) => setTimeout(ok, 1500));
-      if (!dead) { setOpen(true); markSeen(r.key); }
+      if (!dead && atHome()) { startTransition(() => setOpen(true)); markSeen(r.key); }
     }).catch(() => { /* sin mensaje esta vez */ });
     return () => { dead = true; };
   }, [ready]);
@@ -133,11 +145,11 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
   const Icon = b.tone === 'attention' ? ErrorOutlineRounded : b.tone === 'positive' ? CheckCircleRounded : WbSunnyRounded;
 
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 460, p: 3 } } }}>
+    <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby="brief-title" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 460, p: 3 } } }}>
       {loading ? (
         <Stack spacing={2} sx={{ py: 4, alignItems: 'center' }}>
           <CircularProgress size={28} />
-          <Typography variant="body2" color="text.secondary">Preparando tu resumen de hoy…</Typography>
+          <Typography id="brief-title" variant="body2" color="text.secondary">Preparando tu resumen de hoy…</Typography>
         </Stack>
       ) : (
         <Stack spacing={2}>
@@ -145,18 +157,18 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
             <IconBubble color={color} size={44}><Icon /></IconBubble>
             <Box>
               <Typography variant="caption" color="text.secondary">{GREETING[b.slot]}{first ? `, ${first}` : ''}</Typography>
-              <Typography variant="h6" sx={{ lineHeight: 1.25, fontWeight: 600 }}>{b.title}</Typography>
+              <Typography id="brief-title" variant="h6" component="h2" sx={{ lineHeight: 1.25, fontWeight: 600 }}>{b.title}</Typography>
             </Box>
           </Stack>
-          <Typography sx={{ lineHeight: 1.55 }}>{b.body}</Typography>
+          <Stack spacing={0.75}>{sentences(b.body).map((x, i) => <Typography key={i} sx={{ lineHeight: 1.5 }}>{x}</Typography>)}</Stack>
           {b.next_step && (
             <Box sx={{ p: 1.5, borderRadius: R.box, bgcolor: `color-mix(in srgb, ${color} 12%, transparent)` }}>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 500 }}>Para lo que queda de día</Typography>
               <Typography variant="body2">{b.next_step}</Typography>
             </Box>
           )}
+          {!b.local && <Useful id="resumen" sx={{ mt: '8px !important', mb: '-8px !important' }} />}
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
-            {!b.local && <Useful id="resumen" sx={{ mr: 'auto !important' }} />}
             <Button onClick={() => setOpen(false)}>Cerrar</Button>
             {hasData && <Button data-t="resumen-ver-dia" variant="contained" disableElevation onClick={() => { setOpen(false); go('dia'); }}>Ver mi día</Button>}
           </Stack>

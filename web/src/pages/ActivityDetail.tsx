@@ -59,7 +59,7 @@ function RouteMap({ track, color }: { track: [number, number][]; color: string }
     return () => { (map as unknown as { _animatingZoom: boolean })._animatingZoom = false; map.remove(); };
   }, [track, color, mode]);
   return <Box ref={ref} sx={{ height: { xs: 280, md: 380 }, borderRadius: R.card, overflow: 'hidden', zIndex: 0,
-    '& .leaflet-control-attribution': { fontSize: 11 } }} />;
+    '& .leaflet-control-attribution': { fontSize: 12 } }} />;
 }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {

@@ -467,6 +467,10 @@ def _handle(event):
         subs = [x for x in subs if x.get("endpoint") != sub["endpoint"]] + [sub]
         _put_json(_sp("push.json"), subs[-10:])
         return _json(200, {"ok": True, "devices": len(subs[-10:])})
+    if path == "/api/push/unsubscribe":
+        subs = [x for x in _get_json(_sp("push.json"), []) if x.get("endpoint") != payload.get("endpoint")]
+        _put_json(_sp("push.json"), subs)
+        return _json(200, {"ok": True, "devices": len(subs)})
     if path == "/api/push/test":
         _lambda.invoke(FunctionName=os.environ["NOTIFY_FUNCTION"], InvocationType="Event",
                        Payload=json.dumps({"uid": user["uid"]}).encode())
@@ -824,21 +828,25 @@ def _calendar_feed(token: str):
 
 # ------------------------------------------------------------------ cuenta
 def _me(user: dict):
-    onb = _get_json(_sp("onboarding.json"), {})
-    coach = _get_json(_sp("coach.json"), {})
+    # Todo a la vez: es lo primero que pide la app al abrirse, y un archivo detrás de otro sumaba unos 350 ms.
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        files = [pool.submit(_get_json, _sp(name), empty) for name, empty in
+                 (("onboarding.json", {}), ("coach.json", {}), ("sync_status.json", {}), ("push.json", []))]
+        spend, has_data = pool.submit(_month_spend, user["uid"]), pool.submit(_exists, _site("data.js"))
+    onb, coach, sync, push = (f.result() for f in files)
     return _json(200, {
         "email": user["email"], "name": user.get("name") or "", "role": user.get("role", "friend"),
         "status": user.get("status"), "budgetUsd": user.get("budgetUsd") or FRIEND_BUDGET,
-        "monthSpendUsd": _month_spend(user["uid"]),
+        "monthSpendUsd": spend.result(),
         "consented": bool(user.get("consentAt")),
-        "hasData": _exists(_site("data.js")), "hasGoal": bool(onb.get("goal")), "hasPlan": bool(coach.get("plan")),
+        "hasData": has_data.result(), "hasGoal": bool(onb.get("goal")), "hasPlan": bool(coach.get("plan")),
         "source": U.source(user), "google": _google_view(user),
-        "planJob": coach.get("job"), "sync": _get_json(_sp("sync_status.json"), {}),
+        "planJob": coach.get("job"), "sync": sync,
         "owner": OWNER,
         "plan": BILL.plan_of(user), "entitled": BILL.entitled(user),
         "seenRelease": user.get("seenRelease"),
         "since": user.get("consentAt") or user.get("joinedAt") or user.get("invitedAt"),
-        "pushEnabled": bool(_get_json(_sp("push.json"), [])),
+        "pushEnabled": bool(push),
         "vapidPublicKey": os.environ.get("VAPID_PUBLIC_KEY") or None,
     })
 

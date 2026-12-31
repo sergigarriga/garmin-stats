@@ -492,13 +492,36 @@ Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes n
 - **Dos archivos de datos** (`src/garmin_stats/sitefile.py`): `first.js` trae lo justo para la primera pantalla (120 días, 60 actividades o
   más, el plan sin el detalle de las semanas lejanas) y `data.js`, todo. La app pinta con el primero y pide el segundo por detrás. Con
   `partial: true` faltan datos: un total «de siempre» sale de `whole` o espera al completo.
+- **Pintar por partes:** al abrir sale primero el marco (cabecera y barra) y, en la tarea siguiente, la página (`framed` en `App.tsx`). Lo de más
+  abajo (`Below`, `Steps`, `after` con hueco) hace cola y sale de uno en uno (`turn` en `early.tsx`): el móvil no se queda parado.
+- **Peticiones adelantadas:** `index.html` pide `./api/me` (y la comida o la compra en su página) mientras baja la app; `request()` recoge esa
+  respuesta de `window.__API__` en vez de pedirla otra vez.
 - **Primera pantalla ligera** (`early.tsx`, `later.tsx`): lo que no se ve al abrir va en su archivo con `after(...)` (ventanas, avisos), en
-  `<Below>` (más abajo) o en `<Steps>` (listas largas), y las gráficas se dibujan de una en una al acercarse. Lo que llega de la API se
+  `<Below>` (más abajo) o en `<Steps>` (listas largas), y las gráficas se dibujan de una en una: hasta que la persona empieza a bajar, solo
+  las que están casi a la vista. Lo que llega de la API se
   guarda dentro de `startTransition`. `index.html` pide a la vez los datos y el archivo de la página (`pageFiles.ts`).
+- **Resumen del día** (`brief.tsx`): sale solo únicamente en «Hoy», para no tapar otra página abierta a propósito, y va en una frase por línea.
+- **Toda ventana lleva nombre** para lectores de pantalla: `DialogTitle` o `aria-labelledby` con el `id` de su título.
 - **No leer medidas al montar** (`offsetWidth`, `document.fonts.ready`…): obliga a recolocar la página entera. Se usa `ResizeObserver`.
 - **Letra y compresión:** `web/tools/letra.py` parte la letra en básica y resto; `web/tools/comprimir.mjs` comprime a tope (brotli 11) los
   archivos de `site/assets` al desplegar.
+- **Archivos sueltos:** cada uno cuesta casi 1 kB de cabeceras. Los iconos y piezas que bajan siempre juntos se agrupan en `vite.config.ts`
+  (`iconos`, `tarjetas`). Las respuestas de la API llevan solo lo que la pantalla enseña (`_alternative` en `shopping.py`).
 - **Medida (31-12-2026):** Lighthouse da 100 en velocidad en las 13 páginas, en móvil. El margen es corto: unos 212 kB y 64 ms de bloqueo.
+
+## Reglas de uso en el móvil (31-12-2026)
+
+Comprobadas contra las guías de Apple (HIG), Android/Material, WCAG 2.2, web.dev y las diez heurísticas de Nielsen.
+
+- **Letra:** 12 px es lo mínimo (Apple pide 11); los textos secundarios van a 13. Solo los atajos bajan a 11 en pantallas de 320 px.
+- **Dedo:** todo lo que se toca mide unos 48 px (Android) o 44 (iPhone). Si el botón es más pequeño, `zone()` en `theme.ts` agranda su zona de toque
+  sin que se vea. Los días de «Tu tiempo» miden 39 de ancho porque son siete en una fila.
+- **Nada cortado:** los nombres de entreno saltan de línea; `noWrap` solo donde el dato completo se ve en otro sitio.
+- **Todo gesto tiene su botón:** tirar para actualizar también está en el menú («Actualizar datos»).
+- **Lo que no se puede deshacer pregunta antes**, y el botón dice lo que hace («Borrar», «Cancelar»; nunca «Sí» o «No»).
+- **Los avisos se apagan donde se encienden** (menú, `disablePush` en `pwa.ts`, `POST /api/push/unsubscribe`). Apagados, no se encienden solos.
+- **Teclado:** marco visible en lo elegido y nunca tapado por la cabecera o la barra (`scroll-padding` en `index.html`).
+- **Cada página lleva su nombre** en el título del navegador, y los campos un borde con contraste 3:1.
 
 ## Qué gusta más (31-12-2026)
 

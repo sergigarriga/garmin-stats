@@ -1,4 +1,5 @@
 // El formulario para crear el plan (también en la bienvenida).
+import LocalFireDepartmentRounded from '@mui/icons-material/LocalFireDepartmentRounded';
 import { useState } from 'react';
 import { haptic } from '../haptics';
 import Alert from '@mui/material/Alert';
@@ -116,7 +117,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Nivel</Typography>
           <ToggleButtonGroup exclusive value={ambition} onChange={(_, v) => v && setAmbition(v)} size="small">
             <ToggleButton value="realista">Realista</ToggleButton>
-            <ToggleButton value="exigente">🔥 Exigente: quiero un reto</ToggleButton>
+            <ToggleButton value="exigente"><LocalFireDepartmentRounded sx={{ fontSize: 16, mr: 0.5 }} />Exigente: quiero un reto</ToggleButton>
           </ToggleButtonGroup>
         </Box>
         <Box>

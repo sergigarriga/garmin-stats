@@ -11,7 +11,8 @@ from datetime import date, timedelta
 DAYS = 120        # cubre los 90 días que enseñan las páginas de entrada y las medias de 30 que calculan
 ACTIVITIES = 60   # como mínimo, aunque sean más antiguas (última VO2max, comparaciones)
 YEAR = 365        # el «1 año» de la web
-DETAIL = ("description", "workout", "strength")  # de cada sesión: solo se ve al abrirla
+DETAIL = ("description", "workout", "strength", "target", "weather_note")  # de cada sesión: solo se ve al abrirla o al desplegar su semana
+LATER = ("aiUsage",)  # lo que sale al final de una página
 
 
 def _js(data: dict) -> str:
@@ -29,7 +30,7 @@ def _short_coach(coach: dict | None, today: date) -> dict | None:
         return coach
     weeks = [w if ok else {**w, "sessions": [{k: v for k, v in s.items() if k not in DETAIL} for s in w["sessions"]]}
              for w, ok in zip(plan["weeks"], near, strict=True)]
-    return {**coach, "plan": {**plan, "weeks": weeks, "history": (plan.get("history") or [])[-1:]}}
+    return {**coach, "plan": {**plan, "weeks": weeks, "history": (plan.get("history") or [])[-1:], "memory": []}}
 
 
 def _whole(days: list[dict], acts: list[dict]) -> dict:
@@ -53,7 +54,7 @@ def first_screen(data: dict) -> dict:
         out |= {"days": days[-DAYS:], "activities": acts[-n:], "whole": _whole(days, acts), "partial": True}
     if data.get("coach") and (coach := _short_coach(data["coach"], date.fromisoformat(data["generatedAt"][:10]))) is not data["coach"]:
         out |= {"coach": coach, "partial": True}
-    return out
+    return {k: v for k, v in out.items() if k not in LATER} if out.get("partial") else out
 
 
 def files(data: dict) -> dict[str, str]:

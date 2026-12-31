@@ -84,7 +84,7 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
         <IconBubble color={color}><SportIcon group={a.group} /></IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="overline" color="text.secondary">Tu último entreno · {dayLabel(a.start)}</Typography>
-          <Typography variant="subtitle1" noWrap>{a.name ?? a.group}</Typography>
+          <Typography variant="subtitle1" sx={{ lineHeight: 1.3 }}>{a.name ?? a.group}</Typography>
         </Box>
       </Stack>
       {stats.length > 0 && (

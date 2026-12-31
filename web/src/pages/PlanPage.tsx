@@ -8,7 +8,8 @@ import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import { Tip as Tooltip } from '../later';
-import { after } from '../early';
+import LocalFireDepartmentRounded from '@mui/icons-material/LocalFireDepartmentRounded';
+import { after, Below } from '../early';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -327,14 +328,14 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
           <Typography variant="body2" color="text.secondary">Nivel del plan</Typography>
           <Seg size="small" value={plan.ambition ?? 'realista'} disabled={busy}
-            onChange={(_, v) => v && v !== (plan.ambition ?? 'realista') && ask(v === 'exigente' ? '¿Pasar al modo exigente? 🔥' : '¿Pasar al modo realista?',
+            onChange={(_, v) => v && v !== (plan.ambition ?? 'realista') && ask(v === 'exigente' ? '¿Pasar al modo exigente?' : '¿Pasar al modo realista?',
               (v === 'exigente' ? 'Mantiene tu objetivo, sube el volumen y pone 2 sesiones de calidad por semana.' : 'Prioriza llegar sano y ajusta el objetivo si no es realista.')
               + ' Se reajusta todo el plan: tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : ''), () => run('./api/plan/ambition', { ambition: v }))}>
             <ToggleButton value="realista">Realista</ToggleButton>
-            <ToggleButton value="exigente">🔥 Exigente</ToggleButton>
+            <ToggleButton value="exigente"><LocalFireDepartmentRounded sx={{ fontSize: 16, mr: 0.5 }} />Exigente</ToggleButton>
           </Seg>
           {busy && (
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <Stack role="status" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <CircularProgress size={14} />
               <Typography variant="caption" color="text.secondary">{cancelling ? 'Cancelando…' : 'Reajustando el plan (1-3 min)…'}</Typography>
               <Button size="small" color="error" onClick={cancel} disabled={cancelling} sx={{ minWidth: 0 }}>Cancelar</Button>
@@ -416,7 +417,13 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
         </Card>
       )}
 
-      {/* semana */}
+      <SessionDialog s={sel} refs={refs} todayIso={todayIso} go={go} onClose={() => setSel(null)}
+        onRedo={async (x) => setView(await api('./api/plan/redo', { date: x.date, type: x.type, today: todayIso }))}
+        onUndo={async () => setView(await api('./api/plan/redo-undo', { today: todayIso }))} />
+      <WatchDialog open={watchOpen} onClose={() => setWatchOpen(false)} weekStart={week.start} sessions={week.sessions} onView={setView} refs={refs} tri={tri} />
+
+      {/* semana: queda por debajo de la primera pantalla */}
+      <Below height={640}>
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mt: 4, mb: 1.5 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h6" component="h2">Semana {wi + 1}</Typography>
@@ -425,10 +432,6 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
         <Button variant="outlined" size="small" startIcon={<WatchRounded />} data-t="reloj" onClick={() => setWatchOpen(true)}
           sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>Pasar al reloj</Button>
       </Stack>
-      <SessionDialog s={sel} refs={refs} todayIso={todayIso} go={go} onClose={() => setSel(null)}
-        onRedo={async (x) => setView(await api('./api/plan/redo', { date: x.date, type: x.type, today: todayIso }))}
-        onUndo={async () => setView(await api('./api/plan/redo-undo', { today: todayIso }))} />
-      <WatchDialog open={watchOpen} onClose={() => setWatchOpen(false)} weekStart={week.start} sessions={week.sessions} onView={setView} refs={refs} tri={tri} />
       {small ? (
         <Card data-new="compliance" sx={{ ...CARD_SX, p: 0.5 }}>
           {week.sessions.map((s, i) => <DayRow key={`${s.date}-${s.type}`} s={s} onOpen={() => setSel(s)} first={i === 0} wx={wxBy[s.date]} />)}
@@ -443,6 +446,8 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           )))}
         </Box>
       )}
+
+      </Below>
 
       <PlanBelow data={data} plan={plan} tri={tri} todayIso={todayIso} busy={busy} avail={avail} wx={wx} onOpen={setSel}
         onAvail={(a, c) => { setAvail(a); if (c) setView((v) => ({ ...c, job: v?.job })); }}

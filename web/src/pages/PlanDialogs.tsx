@@ -145,7 +145,7 @@ export function ConfirmDialog({ ask, close }: { ask: Ask | null; close: () => vo
       <DialogContent>
         <Typography color="text.secondary">{ask?.text}</Typography>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>
-          <Button onClick={() => close()}>No</Button>
+          <Button onClick={() => close()}>Cancelar</Button>
           <Button variant="contained" color={ask?.danger ? 'error' : 'primary'} disableElevation onClick={() => { const a = ask?.action; close(); a?.(); }}>{ask?.danger ?? 'Sí, reajustar'}</Button>
         </Stack>
       </DialogContent>

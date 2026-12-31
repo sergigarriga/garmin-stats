@@ -41,7 +41,7 @@ export function WelcomeTour({ me }: { me: Me | null }) {
   const s = SLIDES[i];
   const last = i === SLIDES.length - 1;
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="xs"
+    <Dialog open={open} onClose={close} fullWidth maxWidth="xs" aria-labelledby="tour-title"
       slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <Box sx={{ p: 3, pt: 4, textAlign: 'center' }}>
         <Box sx={{ width: 72, height: 72, mx: 'auto', borderRadius: '50%', display: 'grid', placeItems: 'center', color: '#FFFFFF',
@@ -49,7 +49,7 @@ export function WelcomeTour({ me }: { me: Me | null }) {
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2.5, fontWeight: 600 }}>
           {i === 0 ? 'BIENVENIDA A RUNCH' : `${i + 1} DE ${SLIDES.length}`}
         </Typography>
-        <Typography sx={{ fontSize: 24, fontWeight: 600, mt: 0.5 }}>{s.title}</Typography>
+        <Typography id="tour-title" component="h2" sx={{ fontSize: 24, fontWeight: 600, mt: 0.5 }}>{s.title}</Typography>
         <Typography color="text.secondary" sx={{ mt: 1.5, minHeight: 96 }}>{s.body}</Typography>
         <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, mt: 2 }}>
           {SLIDES.map((_, k) => <Box key={k} sx={{ width: k === i ? 22 : 8, height: 8, borderRadius: 999, transition: 'all .3s',

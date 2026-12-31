@@ -48,7 +48,7 @@ interface Product { id: string; name: string; brand?: string; fmt?: string; pack
 interface Alt extends Product { packs?: number | null; cost: number; byWeight?: boolean; qty?: number | null }
 export interface Line {
   key: string; name: string; amount: number; unit: 'g' | 'ml' | 'ud'; aisle: string; pantry: boolean; product: Product | null;
-  packs: number | null; cost: number | null; alternatives: Alt[]; warning: string | null; searchUrl: string; matchedBy?: string;
+  packs: number | null; cost: number | null; alternatives: Alt[]; warning: string | null; searchUrl?: string; matchedBy?: string;
   byWeight?: boolean; qty?: number | null; leftover?: number; leftoverUnit?: string; approx?: boolean; swapped?: boolean;
   removed: boolean; checked: boolean; skip: boolean; usedCost?: number; also?: { key: string; name: string; amount: number }[];
 }
@@ -152,7 +152,7 @@ function LineRow({ l, onOpen, onCheck }: { l: Line; onOpen: () => void; onCheck:
             <OpenInNewRounded fontSize="small" />
           </IconButton>
         ) : (
-          <IconButton size="small" href={l.searchUrl} target="_blank" rel="noopener noreferrer" aria-label={`Buscar ${l.name} en Mercadona`}>
+          <IconButton size="small" href={l.searchUrl ?? ''} target="_blank" rel="noopener noreferrer" aria-label={`Buscar ${l.name} en Mercadona`}>
             <SearchRounded fontSize="small" />
           </IconButton>
         )}

@@ -41,7 +41,7 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
   };
   const statusColor = s.status === 'done' ? 'success.main' : s.status === 'partial' ? 'warning.main' : s.status === 'today' ? BRAND_INK : 'text.secondary';
   return (
-    <Dialog open={!!s} onClose={onClose} fullWidth maxWidth="sm" scroll="paper"
+    <Dialog open={!!s} onClose={onClose} fullWidth maxWidth="sm" scroll="paper" aria-labelledby="session-title"
       slotProps={{ paper: { sx: { borderRadius: R.dialog, m: { xs: 1, sm: 2 }, width: { xs: 'calc(100% - 16px)', sm: undefined }, maxHeight: 'calc(100% - 24px)' } } }}>
       <Box sx={{ p: { xs: 2, sm: 3 }, overflowY: 'auto' }}>
         <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1 }}>
@@ -52,9 +52,9 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
                 {s.status === 'moved' && s.moved_to ? `Pasado al ${dateFmt(toDate(s.moved_to), { weekday: 'long', day: 'numeric' })}` : STATUS_TEXT[s.status]}
               </Box>
             </Typography>
-            <Typography sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, mt: 0.25 }}>{s.title}</Typography>
+            <Typography id="session-title" component="h2" sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, mt: 0.25 }}>{s.title}</Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
-              <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 12, fontWeight: 600, color: inkOf(color, mode), bgcolor: alpha(color, 0.14) }}>{SESSION_TYPE[s.type].label}</Box>
+              <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 13, fontWeight: 600, color: inkOf(color, mode), bgcolor: alpha(color, 0.14) }}>{SESSION_TYPE[s.type].label}</Box>
               <Typography variant="body2" color="text.secondary">
                 {[s.distance_km ? `${dec1(s.distance_km)} km` : null, s.duration_min ? `${s.duration_min} min` : null, s.target].filter(Boolean).join(' · ')}
               </Typography>
