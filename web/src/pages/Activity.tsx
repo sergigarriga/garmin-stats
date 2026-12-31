@@ -41,7 +41,7 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
         action={<RangeToggle value={range} onChange={setRange} />} />
       <KeyFacts facts={activityFacts(data)} />
       <Below height={1800}>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
         <Box sx={{ gridColumn: { lg: '1 / -1' } }}>
           <ChartCard help="steps" title="Pasos" subtitle={useWeeks ? 'Media diaria por semana' : 'Cada día'}>
             <BarChart height={300} sx={chartSx} grid={{ horizontal: true }} hideLegend borderRadius={6}

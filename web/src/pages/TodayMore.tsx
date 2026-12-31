@@ -24,7 +24,7 @@ export function TodayDetail({ data, go }: { data: GarminData; go: (tab: string) 
       <PageHeader title="Tu día" subtitle="Consejos, tu día hora a hora y tus métricas" />
       <KeyFacts facts={[...sleepFacts(data), ...heartFacts(data), ...activityFacts(data)]} />
 
-      <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', mb: 2 }}>
+      <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', mb: 2 }}>
         <Typography variant="h6">Para ti</Typography>
         {data.ai && <AiBadge at={data.ai.generatedAt} />}
       </Stack>

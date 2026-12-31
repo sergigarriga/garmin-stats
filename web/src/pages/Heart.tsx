@@ -44,7 +44,7 @@ export default function Heart({ data }: { data: GarminData }) {
       <KeyFacts facts={heartFacts(data)} />
 
       <Below height={1900}>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
         <ChartCard help="rhr" title="FC en reposo" subtitle="Más baja suele indicar mejor forma y recuperación">
           <LineChart height={280} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[timeAxis(dates)]} yAxis={[{ ...yClean }]}

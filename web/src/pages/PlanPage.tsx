@@ -36,7 +36,7 @@ import AcUnitRounded from '@mui/icons-material/AcUnitRounded';
 import { request } from '../api';
 import EventRepeatRounded from '@mui/icons-material/EventRepeatRounded';
 import { dateFmt, dateLong, dec1, distText, duration, speedText } from '../format';
-import { inkOf, R, useResolvedMode } from '../theme';
+import { cols, inkOf, R, useResolvedMode, room } from '../theme';
 import { Seg } from '../liquid';
 import { CARD_SX, PageHeader, press } from '../ui';
 import { ABOVE_COVER, Cover, Useful } from '../useful';
@@ -124,7 +124,7 @@ export function WeatherNote({ s, sx }: { s: PlanSession; sx?: object }) {
     <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', gap: 0.5, alignItems: 'flex-start', lineHeight: 1.35, ...sx }}>
       <NoteIcon text={s.weather_note || ''} />
       <span>{s.weather_note}{s.weather_note && s.best_time ? ' · ' : ''}
-        {s.best_time && <Box component="span" sx={{ whiteSpace: 'nowrap' }}>mejor {s.best_time}</Box>}</span>
+        {s.best_time && <Box component="span" sx={{ display: 'inline-block' }}>mejor {s.best_time}</Box>}</span>
     </Typography>
   );
 }
@@ -201,7 +201,7 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
     <Box {...(s.type === 'rest' ? {} : press(onOpen))} data-t="sesion" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.5,
       borderTop: first ? 0 : 1, borderColor: 'divider', borderRadius: today ? '16px' : 0, cursor: s.type === 'rest' ? 'default' : 'pointer',
       bgcolor: today ? alpha(c, mode === 'dark' ? 0.16 : 0.09) : 'transparent' }}>
-      <Box sx={{ width: 40, textAlign: 'center', flexShrink: 0 }}>
+      <Box sx={{ width: 'calc(40px + (1rem - 16px) * 1.4)', textAlign: 'center', flexShrink: 0 }}>
         <Typography variant="caption" sx={{ display: 'block', color: today ? inkOf(c, mode) : 'text.secondary', fontWeight: 600, textTransform: 'uppercase', lineHeight: 1.1 }}>
           {dateFmt(toDate(s.date), { weekday: 'short' }).replace('.', '')}
         </Typography>
@@ -348,7 +348,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
 
       {/* resumen */}
       <Card sx={{ ...CARD_SX, mb: 2 }}>
-        <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
+        <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
           <Box><Typography variant="caption" color="text.secondary">Faltan</Typography>
             <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{weeksLeft} semanas</Typography>
             <Typography variant="caption" color="text.secondary">semana {wi + 1} de {plan.weeks.length}</Typography></Box>
@@ -424,8 +424,8 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
 
       {/* semana: queda por debajo de la primera pantalla */}
       <Below height={640}>
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mt: 4, mb: 1.5 }}>
-        <Box sx={{ minWidth: 0 }}>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 2, rowGap: 1, mt: 4, mb: 1.5 }}>
+        <Box sx={{ flex: room(140, 12), minWidth: 0 }}>
           <Typography variant="h6" component="h2">Semana {wi + 1}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ textWrap: 'pretty' }}>{focusText(week.focus)}</Typography>
         </Box>

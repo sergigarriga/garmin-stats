@@ -514,6 +514,13 @@ Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes n
 Comprobadas contra las guías de Apple (HIG), Android/Material, WCAG 2.2, web.dev y las diez heurísticas de Nielsen.
 
 - **Letra:** 12 px es lo mínimo (Apple pide 11); los textos secundarios van a 13. Solo los atajos bajan a 11 en pantallas de 320 px.
+- **El tamaño lo elige cada uno:** en el iPhone la app sigue Ajustes → Pantalla y brillo → Tamaño del texto (y los de Accesibilidad). Safari solo lo
+  cuenta a través de su letra de sistema: `index.html` la mide en un elemento aparte y suma la diferencia (de −3 a +16 px) a la letra de `<html>`,
+  al abrir y al volver a la app. En Mac, Android y ordenador no hace nada. Al escribir una pantalla:
+  - `fontSize: 14` en `sx` ya crece solo (`fs` en `theme.ts`). Un texto como `'14px'` se queda fijo: solo para la barra de abajo, los ejes de las
+    gráficas y lo que va dentro de un círculo o una casilla. `fsMax(n, vw)` crece con tope: pestañas y los siete días en fila.
+  - Rejillas con `cols(n)`: pierden columnas cuando la letra no cabe. Un texto con un número al lado, con `room()` y `flexWrap`: el número baja.
+  - Una sola columna es `minmax(0, 1fr)`, no `1fr`: si no, un texto largo ensancha la tarjeta más que la pantalla.
 - **Dedo:** todo lo que se toca mide unos 48 px (Android) o 44 (iPhone). Si el botón es más pequeño, `zone()` en `theme.ts` agranda su zona de toque
   sin que se vea. Los días de «Tu tiempo» miden 39 de ancho porque son siete en una fila.
 - **Nada cortado:** los nombres de entreno saltan de línea; `noWrap` solo donde el dato completo se ve en otro sitio.

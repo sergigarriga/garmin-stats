@@ -26,7 +26,7 @@ import RemoveRounded from '@mui/icons-material/RemoveRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import { call } from './api';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
-import { R } from './theme';
+import { R, fs } from './theme';
 
 type Offer = 'monthly' | 'yearly' | 'founder';
 export interface Billing {
@@ -138,7 +138,7 @@ export function PlanDialog() {
                         : b.trialEnd ? 'Prueba de Runch Plus' : 'Plan gratis'}
                     </Typography>
                     {badge && <Chip label={badge.label} size="small" color={badge.color} variant="filled"
-                      sx={{ fontWeight: 600, height: 24, borderRadius: R.control }} />}
+                      sx={{ fontWeight: 600, borderRadius: R.control }} />}
                   </Stack>
                   {!paid && (
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
@@ -233,7 +233,7 @@ export function PlanDialog() {
                   <Stack divider={<Divider />} sx={{ px: 2 }}>
                     {FEATURES.map((f) => (
                       <Stack key={f.label} direction="row" spacing={1.5} sx={{ alignItems: 'center', py: 1 }}>
-                        <Box sx={{ width: 22, height: 22, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: brandTint(14), color: BRAND_INK, flexShrink: 0 }}>
+                        <Box sx={{ width: fs(22), height: fs(22), borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: brandTint(14), color: BRAND_INK, flexShrink: 0 }}>
                           <CheckRounded sx={{ fontSize: 14 }} />
                         </Box>
                         <Typography variant="body2" sx={{ flex: 1 }}>{f.label}</Typography>

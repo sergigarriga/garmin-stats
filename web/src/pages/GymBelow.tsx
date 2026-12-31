@@ -40,7 +40,7 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
   const recent = data.activities.filter((a) => a.type === 'strength_training').slice(-6).reverse();
   return (
     <>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1.4fr' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1.4fr' } }}>
         <Card data-new="gym" sx={{ ...CARD_SX }}>
           <Typography variant="subtitle1">Series por músculo</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Media semanal de las últimas 4 semanas. Los ejercicios que ayudan cuentan media serie.</Typography>

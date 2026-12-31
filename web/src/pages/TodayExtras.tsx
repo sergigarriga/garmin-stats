@@ -10,7 +10,7 @@ import CloseRounded from '@mui/icons-material/CloseRounded';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { isoLocal, toDate, type Alert, type GarminData } from '../data';
 import { dateShort } from '../format';
-import { CATEGORY, useResolvedMode } from '../theme';
+import { cols, CATEGORY, useResolvedMode, room } from '../theme';
 import { CARD_SX, IconBubble, InfoTip } from '../ui';
 // ------------------------------------------------------------------ avisos
 const DISMISS_KEY = 'garmin-stats:dismissed';
@@ -80,7 +80,7 @@ export function ReadinessCard({ data }: { data: GarminData }) {
   return (
     <Card sx={{ ...CARD_SX, mb: 2 }}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2, md: 5 }} sx={{ alignItems: { md: 'center' } }}>
-        <Stack direction="row" spacing={3} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" spacing={3} sx={{ alignItems: 'center', flexWrap: { xs: 'wrap', md: 'nowrap' } }}>
           <Box sx={{ position: 'relative', width: 150, height: 150, flexShrink: 0 }}>
             <Ring size={150} value={r.score} max={100} color={color} track={alpha(color, 0.16)} />
             <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center' }}>
@@ -88,17 +88,18 @@ export function ReadinessCard({ data }: { data: GarminData }) {
               <Typography variant="caption" color="text.secondary">de 100</Typography>
             </Box>
           </Box>
-          <Box>
+          {/* Con la letra muy grande, el texto baja debajo del anillo */}
+          <Box sx={{ flex: { xs: room(100, 14), md: 'initial' }, minWidth: 0 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <Typography variant="overline" color="text.secondary">Preparación</Typography>
               <InfoTip k="readiness" />
             </Stack>
-            <Typography sx={{ fontSize: 28, fontWeight: 500, color, lineHeight: 1.2 }}>{r.label}</Typography>
+            <Typography sx={{ fontSize: 'calc(min(28px, 7.2vw) + (1rem - 16px))', fontWeight: 500, color, lineHeight: 1.2 }}>{r.label}</Typography>
             <Typography sx={{ mt: 0.5, maxWidth: 340 }}>{r.message}</Typography>
             {r.date !== today && <Typography variant="caption" color="text.secondary">Con datos del {dateShort(toDate(r.date))}</Typography>}
           </Box>
         </Stack>
-        <Box sx={{ flex: 1, display: 'grid', gap: { xs: 1.5, sm: 2 }, columnGap: { xs: 2, sm: 3 }, gridTemplateColumns: '1fr 1fr' }}>
+        <Box sx={{ flex: 1, display: 'grid', gap: { xs: 1.5, sm: 2 }, columnGap: { xs: 2, sm: 3 }, gridTemplateColumns: cols(2) }}>
           {r.parts.map((p) => {
             const c = READY_COLOR(p.score, mode);
             return (

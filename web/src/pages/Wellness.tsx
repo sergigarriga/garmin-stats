@@ -116,7 +116,7 @@ export function CheckIn({ data }: { data: GarminData }) {
         <Box sx={{ pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
           <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: active.length || healed.length ? 1 : 0, gap: 1 }}>
             <Typography variant="body2" color="text.secondary">Molestias y lesiones</Typography>
-            <Button size="small" startIcon={<AddRounded />} disabled={!online} onClick={() => setInjDialog('new')}>Añadir</Button>
+            <Button size="small" startIcon={<AddRounded />} disabled={!online} onClick={() => setInjDialog('new')} sx={{ flexShrink: 0 }}>Añadir</Button>
           </Stack>
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
             {active.map((i) => (

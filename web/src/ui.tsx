@@ -4,7 +4,7 @@ import type { HelpEntry, HelpKey } from './glossary';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { R } from './theme';
+import { R, fs } from './theme';
 
 export const CARD_SX = { p: { xs: 2, sm: 3 }, bgcolor: 'background.paper' } as const;
 
@@ -19,7 +19,7 @@ export function IconBubble({ color, children, size = 40 }: { color: string; chil
   return (
     <Box sx={{
       width: size, height: size, borderRadius: size > 36 ? R.box : R.control, display: 'grid', placeItems: 'center', flexShrink: 0,
-      color, bgcolor: `color-mix(in srgb, ${color} 12%, transparent)`, '& svg': { fontSize: size * 0.55 },
+      color, bgcolor: `color-mix(in srgb, ${color} 12%, transparent)`, '& svg': { fontSize: `${size * 0.55}px` },
     }}>
       {children}
     </Box>
@@ -97,7 +97,7 @@ export function InfoTip({ k }: { k: HelpKey }) {
         data-t={`ayuda-${k}`} onPointerDown={(ev: React.PointerEvent) => { finger.current = ev.pointerType !== 'mouse'; }}
         onClick={(ev: React.MouseEvent) => { ev.stopPropagation(); if (open && Date.now() - openedAt.current > 500) setOpen(false); else show(); }}
         sx={{
-          width: 18, height: 18, p: 0, borderRadius: '50%', border: '1.5px solid', borderColor: 'text.disabled',
+          width: fs(18), height: fs(18), p: 0, borderRadius: '50%', border: '1.5px solid', borderColor: 'text.disabled',
           bgcolor: 'transparent', color: 'text.secondary', fontSize: 12, fontWeight: 600, lineHeight: 1, cursor: 'pointer',
           display: 'inline-grid', placeItems: 'center', flexShrink: 0, fontFamily: 'inherit', verticalAlign: 'middle',
           transition: 'all .15s', '&:hover, &:focus-visible': { borderColor: 'primary.main', color: 'primary.main' },

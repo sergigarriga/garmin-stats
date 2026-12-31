@@ -18,7 +18,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { loadActivity, type Activity, type ActivityDetail as Detail, type GarminData, type LegKind } from '../data';
 import { dateLong, dec1, distOf, distText, duration, int, pace, speedOf, speedText, time } from '../format';
-import { R, POWER_ZONES, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
+import { cols, R, POWER_ZONES, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
 import { CARD_SX, IconBubble, InfoTip, SectionTitle } from '../ui';
 import { ChartCard, TABLE_SX, chartSx } from '../cards';
 import { yClean } from '../charts';
@@ -75,7 +75,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 /** Fila de marcas de la sesión (vatios por duración, tiempos por distancia). */
 function Best({ items }: { items: { label: string; value: string; sub?: string }[] }) {
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(3, 1fr)', sm: `repeat(${Math.max(3, items.length)}, 1fr)` } }}>
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(3), sm: `repeat(${Math.max(3, items.length)}, 1fr)` } }}>
       {items.map((i) => (
         <Box key={i.label}>
           <Typography variant="caption" color="text.secondary">{i.label}</Typography>
@@ -247,7 +247,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
 
   return (
     <Box>
-      <Stack direction="row" sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center' }}>
+      <Stack direction="row" sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1, justifyContent: 'space-between', alignItems: 'center' }}>
         <Button startIcon={<ArrowBackRounded />} onClick={back} sx={{ ml: -1 }}>Volver</Button>
         {/* Mientras actualiza solo se ve el indicador de siempre (cabecera / bolita de arriba): el botón se quita para no duplicarlo. */}
         {onRefresh && !refreshing && (
@@ -267,7 +267,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
       </Stack>
 
       <Card sx={{ ...CARD_SX, mb: 2 }}>
-        <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', md: `repeat(${Math.min(stats.length, 5)}, 1fr)` } }}>
+        <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: cols(2), sm: 'repeat(3, 1fr)', md: `repeat(${Math.min(stats.length, 5)}, 1fr)` } }}>
           {stats.map((s) => <Stat key={s.label} {...s} />)}
         </Box>
         {a.loadSrc && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>{LOAD_NOTE[a.loadSrc]}</Typography>}
@@ -296,7 +296,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
           {d.track.length > 1 && (
             <Card sx={{ ...CARD_SX, p: 1, mb: 2 }}><RouteMap track={d.track} color={color} /></Card>
           )}
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' },
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' },
             '& > :last-child:nth-child(odd)': { gridColumn: '1 / -1' } }}>
             {pick('hr').some((v) => v != null) && (
               <ChartCard title="Pulso" help="zones" subtitle={a.hr ? `Media ${a.hr} lpm${d.minHr ? ` · mínimo ${d.minHr}` : ''}` : undefined}>
@@ -392,7 +392,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
           {a.sets && a.sets.length > 0 && (
             <>
               <SectionTitle>Ejercicios</SectionTitle>
-              <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
+              <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1fr' } }}>
                 {Object.entries(a.sets.reduce<Record<string, typeof a.sets>>((m, s) => { (m[s.name ?? s.ex] ??= []).push(s); return m; }, {}))
                   .map(([ex, ss]) => {
                     const reps = ss!.reduce((t, s) => t + s.reps, 0);
@@ -436,7 +436,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
             <>
               <SectionTitle>Técnica de carrera</SectionTitle>
               <Card sx={{ ...CARD_SX }}>
-                <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
+                <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
                   {a.cad ? <Stat label="Cadencia" value={`${a.cad} ppm`} sub="pasos por minuto" /> : null}
                   {d.stride ? <Stat label="Zancada" value={`${dec1(d.stride)} m`} /> : null}
                   {d.gct ? <Stat label="Contacto con el suelo" value={`${d.gct} ms`} sub="menos = más reactivo" /> : null}

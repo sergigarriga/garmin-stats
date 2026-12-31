@@ -53,6 +53,23 @@ export const SPORTS: Record<string, { light: string; dark: string }> = {
  */
 export const R = { card: '16px', box: '12px', control: '10px', seg: '14px', tag: '6px', dialog: '20px' } as const;
 
+/**
+ * Tamaño de letra que sigue el ajuste del iPhone (index.html pone en `<html>` 16 px + lo que se haya subido o bajado).
+ * Como hace Apple, todos los textos cambian lo mismo: con +4, uno de 13 pasa a 17 y uno de 28 a 32. Nunca menos de 11 px.
+ * En `sx`, `fontSize: 14` ya pasa por aquí solo; un texto como `'14px'` se queda fijo.
+ */
+export const fs = (n: number) => (n >= 16 ? `calc(1rem + ${n - 16}px)` : `max(11px, calc(1rem - ${16 - n}px))`);
+/** Igual que `fs`, con tope según el ancho del móvil: para lo que no puede partirse (pestañas, los 7 días de la semana). */
+export const fsMax = (n: number, vw: number) => `min(${fs(n)}, max(${n}px, ${vw}vw))`;
+/** `flex` de un texto con un número o un botón al lado: pide `n` px, y `k` más por cada punto de letra. Si no caben juntos (fila con `flexWrap`), lo otro baja. */
+export const room = (n: number, k: number) => `1 1 calc(${n}px + (1rem - 16px) * ${k})`;
+
+/** Los iconos de los botones también crecen con la letra (los de serie miden 18, 20 o 22 px fijos). */
+const buttonIcon = (size?: string) => {
+  const n = size === 'small' ? 18 : size === 'large' ? 22 : 20;
+  return { '& > *:nth-of-type(1)': { fontSize: `min(${fs(n)}, ${n + 8}px)` } };
+};
+
 /** Color del carril de los selectores (pestañas y rangos). */
 export const TRACK = 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)';
 /** Ficha elegida dentro del carril: blanca en claro y un gris más claro que la tarjeta en oscuro (si no, no se ve). */
@@ -60,7 +77,7 @@ export const SEG_CHIP = 'var(--seg-chip)';
 /** Selector con carril: las opciones van juntas y la elegida es una ficha. Se usa con el componente `Seg` (liquid.tsx). */
 export const SEG_SX = {
   p: 0.5, gap: 0.5, flexWrap: 'nowrap', borderRadius: R.seg, bgcolor: TRACK,
-  '& .MuiToggleButton-root': { border: '0 !important', bgcolor: 'transparent', minHeight: '0 !important',
+  '& .MuiToggleButton-root': { border: '0 !important', bgcolor: 'transparent', minHeight: '0 !important', fontSize: fsMax(14, 5.1),
     '&::after': { content: '""', position: 'absolute', inset: '-4px 0' } },  // el borde del carril también cuenta como botón
   '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'transparent !important' },
   // La ficha la coloca `Seg` (liquid.tsx): se estira hacia la opción nueva
@@ -92,6 +109,9 @@ export function useCat() {
   const mode = useResolvedMode();
   return (c: Category) => CATEGORY[c][mode];
 }
+
+/** `n` columnas iguales; con la letra muy grande, las que quepan (la segunda cuenta es 0 con el tamaño normal). */
+export const cols = (n: number) => `repeat(auto-fill, minmax(max(${(100 / (n + 1)).toFixed(3)}% + 1px, min(100%, (1rem - 16px) * 16)), 1fr))`;
 
 const font = '"Google Sans Flex Variable", "Google Sans", Roboto, system-ui, -apple-system, sans-serif';
 
@@ -134,18 +154,20 @@ export const makeTheme = () => createTheme({
     },
   },
   shape: { borderRadius: 12 },
+  unstable_sxConfig: { fontSize: { themeKey: 'typography', transform: (v) => (typeof v === 'number' ? fs(v) : v as string) } },
   typography: {
     fontFamily: font,
+    ...{ pxToRem: fs },  // los tamaños propios de MUI (no está en sus tipos)
     h3: { fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15 },
     h4: { fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.2 },
     h5: { fontWeight: 500, letterSpacing: '-0.01em', lineHeight: 1.25 },
-    h6: { fontWeight: 500, fontSize: 18, letterSpacing: '-0.005em', lineHeight: 1.35 },
+    h6: { fontWeight: 500, fontSize: fs(18), letterSpacing: '-0.005em', lineHeight: 1.35 },
     subtitle1: { fontWeight: 500, lineHeight: 1.4 },
     subtitle2: { fontWeight: 500, lineHeight: 1.4 },
     body1: { lineHeight: 1.5 },
     body2: { lineHeight: 1.45 },
-    caption: { display: 'inline-block', fontSize: 13, lineHeight: 1.4, letterSpacing: 0 },
-    overline: { display: 'inline-block', fontSize: 12, fontWeight: 600, lineHeight: 1.5, letterSpacing: '0.04em' },
+    caption: { display: 'inline-block', fontSize: fs(13), lineHeight: 1.4, letterSpacing: 0 },
+    overline: { display: 'inline-block', fontSize: fs(12), fontWeight: 600, lineHeight: 1.5, letterSpacing: '0.04em' },
     button: { textTransform: 'none', fontWeight: 500, letterSpacing: 0 },
   },
   // Todo lo que se abre o se mueve arranca rápido y frena suave
@@ -182,6 +204,8 @@ export const makeTheme = () => createTheme({
     },
     MuiButton: {
       styleOverrides: {
+        startIcon: ({ ownerState }) => buttonIcon(ownerState.size),
+        endIcon: ({ ownerState }) => buttonIcon(ownerState.size),
         root: {
           borderRadius: R.control,
           transition: 'transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s ease, border-color .18s ease, box-shadow .18s ease',
@@ -230,12 +254,12 @@ export const makeTheme = () => createTheme({
     MuiAppBar: { defaultProps: { elevation: 0, color: 'transparent' } },
     MuiTab: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 500, fontSize: 14, minHeight: 48, borderRadius: R.control },
+        root: { textTransform: 'none', fontWeight: 500, fontSize: fs(14), minHeight: 48, borderRadius: R.control },
       },
     },
     MuiToggleButton: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 500, fontSize: 14, lineHeight: 1.45, paddingInline: 12, paddingBlock: 6, [TOUCH]: { paddingBlock: 10, minHeight: 44 } },
+        root: { textTransform: 'none', fontWeight: 500, fontSize: fs(14), lineHeight: 1.45, paddingInline: 12, paddingBlock: 6, [TOUCH]: { paddingBlock: 10, minHeight: 44 } },
       },
     },
     // Opciones sueltas (lo normal). Para el selector con carril, añadir SEG_SX.
@@ -254,7 +278,11 @@ export const makeTheme = () => createTheme({
         },
       },
     },
-    MuiChip: { styleOverrides: { root: { fontWeight: 500, borderRadius: 8, '&.MuiChip-clickable': { position: 'relative', [TOUCH]: zone(`${OUT} 0`) } } } },
+    // Los iconos crecen con la letra, con tope para que quepan en sus cuadritos
+    MuiSvgIcon: { styleOverrides: { fontSizeSmall: { fontSize: `min(${fs(20)}, 26px)` }, fontSizeMedium: { fontSize: `min(${fs(24)}, 32px)` } } },
+    MuiChip: { styleOverrides: { sizeSmall: { minHeight: 24 }, root: { height: 'auto', minHeight: 32, fontWeight: 500, borderRadius: 8, '&.MuiChip-clickable': { position: 'relative', [TOUCH]: zone(`${OUT} 0`) } } } },
+    // Etiqueta de un campo relleno: centrada sobre el borde también con la letra grande
+    MuiInputLabel: { styleOverrides: { root: { '&.MuiInputLabel-outlined.MuiInputLabel-shrink': { transform: 'translate(14px, calc(-9px - (1rem - 16px) * .54)) scale(.75)' } } } },
     MuiOutlinedInput: { styleOverrides: { root: { borderRadius: R.box,
       // Borde con contraste 3:1: el gris de serie casi no se ve
       '&:not(.Mui-focused, .Mui-error, .Mui-disabled) .MuiOutlinedInput-notchedOutline': { borderColor: 'color-mix(in srgb, var(--mui-palette-text-primary) 55%, transparent)' } } } },
@@ -288,7 +316,7 @@ export const makeTheme = () => createTheme({
       defaultProps: { arrow: false, enterDelay: 400 },
       styleOverrides: {
         tooltip: ({ theme }) => ({
-          backgroundColor: '#3C4043', color: '#F1F3F4', fontSize: 13, fontWeight: 400,
+          backgroundColor: '#3C4043', color: '#F1F3F4', fontSize: fs(13), fontWeight: 400,
           borderRadius: 8, padding: '6px 10px', maxWidth: 280,
           ...theme.applyStyles('dark', { backgroundColor: '#E3E3E3', color: '#1F1F1F' }),
         }),

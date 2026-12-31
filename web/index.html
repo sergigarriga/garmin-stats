@@ -92,6 +92,22 @@
     </style>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192-v2.png" />
+    <!-- iPhone: la letra sigue el tamaño de Ajustes → Pantalla y brillo (theme.ts, `fs`). Safari solo lo cuenta a través de su letra de sistema:
+         se mide en un elemento aparte y se suma a los 16 px de la app. Tope: +16 px (el doble, más o menos). Al volver a la app se mira otra vez. -->
+    <script>
+      (function () {
+        var h = document.documentElement;
+        if (!(navigator.maxTouchPoints > 1 && window.CSS && CSS.supports('font', '-apple-system-body'))) return;
+        function read() {
+          var p = document.createElement('span'); p.style.cssText = 'font:-apple-system-body;position:absolute;visibility:hidden'; h.appendChild(p);
+          var more = parseFloat(getComputedStyle(p).fontSize) - 17; p.remove();
+          var size = more ? 16 + Math.max(-3, Math.min(16, more)) + 'px' : '';
+          if (size !== h.style.fontSize) { h.style.fontSize = size; dispatchEvent(new Event('letter-size')); }
+        }
+        read();
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) read(); });
+      })();
+    </script>
     <!-- Tema elegido en la app: se aplica antes de pintar nada, para que no haya un destello claro. -->
     <script>try { var m = localStorage.getItem('mui-mode'); if (m === 'light' || m === 'dark') document.documentElement.dataset.theme = m; } catch (e) {}</script>
     <!-- Los datos y el archivo de la página que se abre se piden ya, a la vez que la app (main.tsx espera a los datos).

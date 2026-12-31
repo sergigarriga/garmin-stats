@@ -12,7 +12,7 @@ import FlagRounded from '@mui/icons-material/FlagRounded';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
 import { mmss, toDate, type GarminData, type PaceZone } from '../data';
 import { dateShort, dec1, duration, int, monthShort } from '../format';
-import { ZONES, useCat, useResolvedMode } from '../theme';
+import { cols, ZONES, useCat, useResolvedMode, room } from '../theme';
 import { bandAxis, yClean } from '../charts';
 import { CARD_SX, IconBubble, InfoTip, PageHeader, SectionTitle, press } from '../ui';
 import { PillTabs, chartSx } from '../cards';
@@ -123,13 +123,13 @@ export default function Paces({ data, go }: { data: GarminData; go: (k: string) 
             )}
           </Card>
 
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1.3fr 1fr' } }}>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1.3fr 1fr' } }}>
             <Card sx={{ ...CARD_SX }}>
               <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Tus ritmos de entreno</Typography>
               <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
                 {p.list.map((r) => (
-                  <Stack key={r.key} direction="row" spacing={2} sx={{ alignItems: 'center', py: 1 }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Stack key={r.key} direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, alignItems: 'center', py: 1 }}>
+                    <Box sx={{ flex: room(100, 8), minWidth: 0 }}>
                       <Typography sx={{ fontWeight: 500 }}>{r.label}</Typography>
                       <Typography variant="caption" color="text.secondary">{r.use}</Typography>
                     </Box>
@@ -148,7 +148,7 @@ export default function Paces({ data, go }: { data: GarminData; go: (k: string) 
               </Card>
               <Card sx={{ ...CARD_SX }}>
                 <Typography variant="subtitle1" sx={{ mb: 1 }}>Lo que puedes correr hoy</Typography>
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: cols(2), gap: 1.5 }}>
                   {p.races.map((r) => (
                     <Box key={r.distance}>
                       <Typography variant="caption" color="text.secondary">{r.distance}</Typography>

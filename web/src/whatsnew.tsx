@@ -29,6 +29,7 @@ import EventNoteRounded from '@mui/icons-material/EventNoteRounded';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
 import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
 import TouchAppRounded from '@mui/icons-material/TouchAppRounded';
+import FormatSizeRounded from '@mui/icons-material/FormatSizeRounded';
 import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import NewReleasesRounded from '@mui/icons-material/NewReleasesRounded';
@@ -82,6 +83,8 @@ export const RELEASES: Release[] = [
         body: 'Todas las pantallas aparecen antes, también con mala cobertura. Puedes ampliar con dos dedos lo que quieras leer mejor, y el aviso de la mañana ya dice tu preparación en el título.' },
       { icon: <TouchAppRounded />, color: C.green, title: 'Más cómoda con el dedo',
         body: 'Letra más grande, botones más fáciles de tocar y nombres de entreno completos. En tu menú puedes actualizar los datos y apagar el aviso de la mañana cuando quieras.' },
+      { icon: <FormatSizeRounded />, color: C.blue, title: 'La letra, a tu tamaño',
+        body: 'En el iPhone, Runch usa el tamaño de texto que tengas en Ajustes → Pantalla y brillo. Si lo cambias, la app cambia contigo.' },
     ],
   },
   {

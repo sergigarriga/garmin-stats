@@ -9,7 +9,7 @@ import TrendingDownRounded from '@mui/icons-material/TrendingDownRounded';
 import FlagRounded from '@mui/icons-material/FlagRounded';
 import { toDate, type GarminData, type WeekStats } from '../data';
 import { dateShort, dec1, hm, int } from '../format';
-import { R, CATEGORY, useResolvedMode } from '../theme';
+import { cols, R, CATEGORY, useResolvedMode } from '../theme';
 import { CARD_SX } from '../ui';
 import { AiBadge } from '../cards';
 import { Rich } from '../rich';
@@ -39,12 +39,12 @@ export function WeekCard({ data }: { data: GarminData }) {
   const color = CATEGORY.energy[mode];
   return (
     <Card sx={{ ...CARD_SX }}>
-      <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="overline" color="text.secondary">{dateShort(toDate(L.start))} – {dateShort(toDate(L.end))}</Typography>
         {w.generatedAt && <AiBadge at={w.generatedAt} />}
       </Stack>
       <Typography variant="h6" sx={{ mt: 0.5, mb: 2, textWrap: 'pretty' }}>{w.title ?? (L.daysWorn < 2 ? 'Semana con muy pocos datos del reloj' : 'Tu semana')}</Typography>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', md: 'repeat(6, 1fr)' }, mb: (w.went_well?.length || w.worse?.length) ? 2.5 : 0 }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(2), sm: 'repeat(3, 1fr)', md: 'repeat(6, 1fr)' }, mb: (w.went_well?.length || w.worse?.length) ? 2.5 : 0 }}>
         <Delta label="Sueño medio" a={L.sleepH} b={P.sleepH} fmt={hm} good="up" />
         <Delta label="Pasos al día" a={L.steps} b={P.steps} fmt={int} good="up" />
         <Delta label="Pulso en reposo" a={L.rhr} b={P.rhr} fmt={(v) => `${dec1(v)} lpm`} good="down" />

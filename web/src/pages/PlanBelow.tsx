@@ -63,7 +63,7 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
     <>
       {/* tu tiempo y el tiempo que hará */}
       {online && (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, mt: 2, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1fr' }, mt: 2, alignItems: 'start' }}>
           <TimeEditor value={avail} busy={busy} warnings={timeWarnings}
             onSaved={onAvail}
             onReplan={onReplan} />
@@ -87,7 +87,7 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
       </Card>
 
       {/* coach */}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: last?.kind === 'adapt' ? '1fr 1fr' : '1fr' }, mt: 2 }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: last?.kind === 'adapt' ? '1fr 1fr' : '1fr' }, mt: 2 }}>
         <Card sx={{ ...CARD_SX }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
             <IconBubble color={TYPE.race[mode]}><PsychologyRounded /></IconBubble>
@@ -134,7 +134,7 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
           sx={{ bgcolor: 'transparent', borderTop: i ? 1 : 0, borderColor: 'divider', '&::before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ExpandMoreRounded />} sx={{ '& .MuiAccordionSummary-content': { minWidth: 0 } }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.25, sm: 2 }} sx={{ alignItems: { sm: 'center' }, width: '100%', minWidth: 0, pr: 1 }}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', minWidth: { sm: 92 }, gap: 1 }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', flexWrap: 'wrap', minWidth: { sm: 92 }, columnGap: 1 }}>
                 <Typography sx={{ fontWeight: 600 }}>Semana {i + 1}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', display: { sm: 'none' } }}>
                   {weekText(w)}

@@ -21,7 +21,7 @@ import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import { sliceRange, toDate, type GarminData, type Range } from '../data';
 import { computeRelations, type RelationResult } from '../relations';
 import { dateFmt, dateShort, int, monthShort } from '../format';
-import { R, CATEGORY, useResolvedMode, type Category } from '../theme';
+import { cols, R, CATEGORY, useResolvedMode, type Category, fs, room } from '../theme';
 import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
 import { AiBadge, InsightList, RangeToggle, chartSx } from '../cards';
 import { bandAxis } from '../charts';
@@ -101,7 +101,7 @@ function Coverage({ data }: { data: GarminData }) {
               const pct = m.days ? m.worn / m.days : 0;
               return (
                 <Tooltip key={m.month} title={`${monthShort(toDate(`${m.month}-01`))}: ${m.worn} de ${m.days} días`}>
-                  <Box sx={{ width: 26, height: 26, borderRadius: '7px', bgcolor: pct === 0 ? alpha(color, 0.08) : alpha(color, 0.25 + 0.75 * pct),
+                  <Box sx={{ width: fs(26), height: fs(26), borderRadius: '7px', bgcolor: pct === 0 ? alpha(color, 0.08) : alpha(color, 0.25 + 0.75 * pct),
                     display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600, color: pct > 0.6 ? '#fff' : 'text.secondary' }}>
                     {monthShort(toDate(`${m.month}-01`)).slice(0, 1).toUpperCase()}
                   </Box>
@@ -148,7 +148,7 @@ function AiUsageCard({ data }: { data: GarminData }) {
           </Typography>
         </Box>
       </Stack>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
         {tiles.map((t) => (
           <Box key={t.label} sx={{ p: 2, borderRadius: R.box, bgcolor: alpha(color, mode === 'dark' ? 0.1 : 0.06) }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 500 }}>{t.label}</Typography>
@@ -216,15 +216,15 @@ function AiByUserCard() {
       <Typography variant="body2" color="text.secondary">Este mes {usd(monthTotal)} · total {usd(total)}</Typography>
       <Box sx={{ mt: 2 }}>
         {sorted.map((r) => (
-          <Stack key={r.email} direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'center', py: 1.5, borderTop: 1, borderColor: 'divider', '&:last-child': { pb: 0 } }}>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{r.name || r.email.split('@')[0]}{r.role === 'owner' ? ' (tú)' : ''}</Typography>
+          <Stack key={r.email} direction="row" spacing={2} sx={{ flexWrap: 'wrap', rowGap: 0.5, justifyContent: 'space-between', alignItems: 'center', py: 1.5, borderTop: 1, borderColor: 'divider', '&:last-child': { pb: 0 } }}>
+            <Box sx={{ minWidth: 0, flex: room(100, 10) }}>
+              <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{r.name || r.email.split('@')[0]}{r.role === 'owner' ? ' (tú)' : ''}</Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                 {AI_STATUS[r.status] ?? r.status} · {r.calls ?? 0} {(r.calls ?? 0) === 1 ? 'llamada' : 'llamadas'}
                 {r.lastAi ? ` · última ${dateFmt(new Date(r.lastAi), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}
               </Typography>
             </Box>
-            <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+            <Box sx={{ textAlign: 'right', flexShrink: 0, ml: 'auto' }}>
               <Typography variant="body2" sx={{ fontWeight: 600, color, whiteSpace: 'nowrap' }}>{usd(r.totalCostUsd)} total</Typography>
               <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>este mes {usd(r.monthSpendUsd)} de {usd(r.budgetUsd, 0)}</Typography>
             </Box>
@@ -259,7 +259,7 @@ export default function Insights({ data }: { data: GarminData }) {
       <Below ready={!data.partial} height={2600}>
       <SectionTitle help="relation">Lo que más te influye</SectionTitle>
       {clear.length ? (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1fr' } }}>
           {clear.map((r) => <RelationCard key={r.id} r={r} />)}
         </Box>
       ) : (

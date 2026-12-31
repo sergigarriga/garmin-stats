@@ -53,7 +53,7 @@ export function Shortcuts({ data, go }: { data: GarminData; go: (k: string) => v
   return (
     <Card component="nav" aria-label="Atajos para apuntar" data-new="shortcuts"
       sx={{ mb: 2, px: { xs: 0.5, sm: 1.5 }, py: { xs: 1, sm: 1.5 }, bgcolor: 'background.paper', width: { sm: 'fit-content' }, maxWidth: '100%',
-        display: 'grid', gridTemplateColumns: { xs: `repeat(${items.length}, minmax(0, 1fr))`, sm: `repeat(${items.length}, 92px)` } }}>
+        display: 'grid', gridTemplateColumns: { xs: `repeat(auto-fill, minmax(max(${Math.floor(1e5 / items.length) / 1e3}%, min(33.333%, (1rem - 16px) * 50)), 1fr))`, sm: `repeat(${items.length}, 92px)` } }}>
       {items.map((s) => (
         <ButtonBase key={s.key} data-shortcut={s.key} data-t={`atajo-${s.key}`} aria-label={`${s.label}: ${s.hint}`} title={s.hint} onClick={() => { haptic('tap'); s.run(); }}
           sx={{ minWidth: 0, minHeight: 68, py: 1, borderRadius: R.card, display: 'flex', flexDirection: 'column', gap: 1,
@@ -63,7 +63,7 @@ export function Shortcuts({ data, go }: { data: GarminData; go: (k: string) => v
             '@media (hover: hover)': { '&:hover': { bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 5%, transparent)' } },
             '&.Mui-focusVisible': { outline: '2px solid', outlineColor: sectionInk(s.section), outlineOffset: -2 } }}>
           <IconBubble color={sectionInk(s.section)} size={44}>{s.icon}</IconBubble>
-          <Box component="span" sx={{ fontSize: 'clamp(11px, 3.4vw, 13px)', fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.01em',
+          <Box component="span" sx={{ fontSize: 'clamp(11px, clamp(11px, 3.4vw, 13px) + (1rem - 16px), 7vw)', fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.01em',
             maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</Box>
         </ButtonBase>
       ))}

@@ -20,7 +20,7 @@ import { request } from './api';
 import { haptic } from './haptics';
 import { ChatGrow } from './chatGrow';
 import { BRAND, BRAND_DARK } from './brand/colors';
-import { R } from './theme';
+import { R, fs } from './theme';
 import { Useful } from './useful';
 
 type Msg = { role: 'user' | 'assistant'; content: string; error?: boolean; retry?: boolean };
@@ -51,7 +51,7 @@ function Formatted({ text }: { text: string }) {
           <Typography key={i} component="li" sx={{ display: 'flex', gap: 1.5, fontSize: 14, lineHeight: 1.55 }}>
             <Box sx={{ height: '1lh', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
               {ordered ? (
-                <Box sx={{ width: 22, height: 22, borderRadius: '50%', bgcolor: `color-mix(in srgb, ${BRAND} 16%, transparent)`,
+                <Box sx={{ width: fs(22), height: fs(22), borderRadius: '50%', bgcolor: `color-mix(in srgb, ${BRAND} 16%, transparent)`,
                   color: BRAND, fontSize: 12, fontWeight: 600, display: 'grid', placeItems: 'center' }}>{i + 1}</Box>
               ) : (
                 <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: BRAND }} />
@@ -251,7 +251,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
     <>
       {showFab && <Fab data-chat-btn data-t="chat" variant="extended" onClick={() => setOpen(true)} aria-label="Pregunta a la IA"
         sx={{ position: 'fixed', right: { xs: 16, md: 28 }, bottom: { xs: 88, md: 28 }, zIndex: 20, textTransform: 'none',
-          bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK }, borderRadius: R.card, px: 2.5, height: 56, boxShadow: '0 2px 6px rgba(0,0,0,.2), 0 6px 18px rgba(0,0,0,.12)' }}>
+          bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK }, borderRadius: R.card, px: 2.5, height: 'auto', minHeight: 56, boxShadow: '0 2px 6px rgba(0,0,0,.2), 0 6px 18px rgba(0,0,0,.12)' }}>
         <AutoAwesomeRounded sx={{ mr: 1 }} /> Pregunta
       </Fab>}
       <Drawer anchor={mobile ? 'bottom' : 'right'} open={open} onClose={() => setOpen(false)}

@@ -40,7 +40,7 @@ import { GLASS, slide, slot, useDir } from './liquid';
 import NewReleasesOutlined from '@mui/icons-material/NewReleasesOutlined';
 import LockRounded from '@mui/icons-material/LockRounded';
 import { BRAND, BRAND_INK, brandTint, sectionInk } from './brand/colors';
-import { R, SEG_CHIP } from './theme';
+import { R, SEG_CHIP, fsMax, fs } from './theme';
 
 // Cada pantalla es un archivo aparte: al abrir la app solo baja «Hoy». El resto se descarga solo, por detrás, en cuanto
 // la primera pantalla está puesta (`warmUp`), así que al cambiar de pestaña ya está ahí y también sin conexión.
@@ -150,7 +150,7 @@ function AccountButton({ settled, ...props }: MenuProps & { settled: boolean }) 
             bgcolor: anchor ? brandTint(16) : brandTint(10),
             '&:hover': { bgcolor: brandTint(18), borderColor: BRAND } }}>
           <Box sx={{ width: 28, height: 28, borderRadius: '50%', display: 'grid', placeItems: 'center',
-            bgcolor: BRAND, color: '#FFFFFF', fontSize: 13, fontWeight: 600, lineHeight: 1 }}>
+            bgcolor: BRAND, color: '#FFFFFF', fontSize: '13px', fontWeight: 600, lineHeight: 1 }}>
             {((me?.name || me?.email || 'R').trim()[0] || 'R').toUpperCase()}
           </Box>
         </IconButton>
@@ -202,7 +202,7 @@ function SubTabs({ section, page, go, owner }: { section: Section; page: string;
           <Box key={k} component="button" onClick={() => { haptic('tap'); go(k); }}
             sx={{ position: 'relative', zIndex: 1, px: { xs: many ? 0.5 : 1, sm: 2 }, py: { xs: 1.25, sm: 1 }, border: 0,
               '&::after': { content: '""', position: 'absolute', inset: '-4px 0' }, borderRadius: R.control, cursor: 'pointer',
-              font: 'inherit', fontSize: { xs: many ? 13 : 14, sm: 14 }, fontWeight: on ? 600 : 500, whiteSpace: 'nowrap', minWidth: 0,
+              font: 'inherit', fontSize: { xs: many ? fsMax(13, 3.65) : fsMax(14, 4.8), sm: 14 }, fontWeight: on ? 600 : 500, whiteSpace: 'nowrap', minWidth: 0,
               color: on ? sectionInk(section.key) : 'text.secondary', background: 'transparent',
               transition: 'color .2s ease, transform .18s ease', '&:active': { transform: 'scale(0.96)' } }}>
             {OWNER_ONLY.has(k) ? (
@@ -272,14 +272,14 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
                 transition: 'color .3s ease, transform .45s cubic-bezier(.34,1.4,.64,1)',
                 transform: on ? 'scale(1.04)' : 'scale(1)',
                 '&:active': { transform: 'scale(0.94)' },
-                '& svg': { fontSize: 24, transition: 'transform .5s cubic-bezier(.34,1.4,.64,1)' },
+                '& svg': { fontSize: '24px', transition: 'transform .5s cubic-bezier(.34,1.4,.64,1)' },
                 '&:hover svg': { transform: 'translateY(-1px)' } }}>
               <Box sx={{ position: 'relative', display: 'flex' }}>
                 {sec.icon}
                 {sec.owner && <LockRounded aria-label="solo para ti" sx={{ position: 'absolute', right: -7, top: -4, fontSize: '12px !important', p: '1px',
                   borderRadius: '50%', bgcolor: BRAND, color: '#FFFFFF' }} />}
               </Box>
-              <Box component="span" sx={{ fontSize: 12, fontWeight: on ? 600 : 500, lineHeight: 1 }}>{sec.label}</Box>
+              <Box component="span" sx={{ fontSize: '12px', fontWeight: on ? 600 : 500, lineHeight: 1 }}>{sec.label}</Box>
             </Box>
           );
         })}
@@ -287,7 +287,7 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
       <Box component="button" data-chat-btn data-t="chat" aria-label="Pregúntale a la IA" onClick={() => { haptic('tap'); window.dispatchEvent(new Event('open-chat')); }}
         sx={{ ...chatBtn, width: 64, height: 64, borderRadius: R.dialog, cursor: 'pointer', display: 'grid', placeItems: 'center',
           transition: 'transform .3s cubic-bezier(.34,1.4,.64,1)', '&:active': { transform: 'scale(0.9)' },
-          color: '#FFFFFF', '& svg': { fontSize: 24 } }}>
+          color: '#FFFFFF', '& svg': { fontSize: '24px' } }}>
         <AutoAwesomeRounded />
       </Box>
     </Box>
@@ -491,7 +491,7 @@ export default function App() {
                     position: 'relative', '&::after': { content: '""', position: 'absolute', inset: '-9px -8px' } }}>
                   <Wordmark height={26} />
                 </Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2, maxWidth: '100%' }} noWrap aria-live={syncing ? 'polite' : 'off'}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2, maxWidth: '100%', fontSize: `min(${fs(13)}, 14.5px)` }} noWrap aria-live={syncing ? 'polite' : 'off'}>
                   {statusLabel}
                 </Typography>
               </Box>

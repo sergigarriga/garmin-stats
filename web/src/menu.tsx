@@ -30,7 +30,7 @@ import type { DialogKey } from './extras';
 import { haptic } from './haptics';
 import { IosPushHelpDialog } from './morningPush';
 import { canPromptInstall, disablePush, enablePushResult, isIos, isStandalone, onInstallChange, promptInstall } from './pwa';
-import { R } from './theme';
+import { R, fs, fsMax } from './theme';
 import { press } from './ui';
 
 export const initialOf = (me: Me | null) => ((me?.name || me?.email || 'R').trim()[0] || 'R').toUpperCase();
@@ -57,7 +57,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
   const activeMode = opts.find((o) => o.v === mode)?.v ?? 'system';
   const initial = initialOf(me);
   const planBadge = me?.plan === 'comp' ? 'Cortesía' : me?.plan === 'founder' && me?.entitled ? 'Fundadores' : me?.entitled ? 'Plus' : 'Gratis';
-  const itemSx = { minHeight: 44, mx: 0.5, px: 1.5, py: 1, borderRadius: R.box, gap: 0.5 } as const;
+  const itemSx = { whiteSpace: 'normal', minHeight: 44, mx: 0.5, px: 1.5, py: 1, borderRadius: R.box, gap: 0.5 } as const;
   const iconBoxSx = {
     width: 32, height: 32, borderRadius: R.control, display: 'grid', placeItems: 'center', flexShrink: 0,
     bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)', color: 'text.secondary',
@@ -68,7 +68,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
       <Menu anchorEl={anchor} open={!!anchor} onClose={close}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { mt: 1, width: 296, maxWidth: 'calc(100vw - 24px)', borderRadius: R.card, p: 1,
+        slotProps={{ paper: { sx: { mt: 1, width: 'calc(296px + (1rem - 16px) * 12)', maxWidth: 'calc(100vw - 24px)', borderRadius: R.card, p: 1,
           border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
           boxShadow: 'var(--glass-edge), 0 10px 36px rgba(0,0,0,.18)' } } }}>
         {me && (
@@ -79,7 +79,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
               display: 'flex', alignItems: 'center', gap: 1.5,
               transition: 'background-color .15s ease, transform .15s ease',
               '&:hover': { borderColor: brandTint(38) }, '&:active': { transform: 'scale(0.985)' } }}>
-            <Box sx={{ width: 38, height: 38, borderRadius: '50%', display: 'grid', placeItems: 'center',
+            <Box sx={{ width: fs(38), height: fs(38), borderRadius: '50%', display: 'grid', placeItems: 'center',
               bgcolor: BRAND, color: '#FFFFFF', fontWeight: 600, fontSize: 14, flexShrink: 0 }}>
               {initial}
             </Box>
@@ -92,20 +92,20 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
                   {planBadge}
                 </Box>
               </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }} noWrap>{me.email}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25, overflowWrap: 'anywhere' }}>{me.email}</Typography>
             </Box>
           </Box>
         )}
 
         {/* Selector compacto de tema en una sola fila */}
-        <Box sx={{ mx: 0.5, mb: 1, p: 0.5, borderRadius: R.seg, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 0.5,
+        <Box sx={{ mx: 0.5, mb: 1, p: 0.5, borderRadius: R.seg, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 0.5,
           bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)' }}>
           {opts.map((o) => {
             const sel = o.v === activeMode;
             return (
               <Box key={o.v} component="button" type="button" onClick={() => { haptic('tap'); setMode(o.v); }}
                 sx={{ py: 0.75, px: 1, border: 0, borderRadius: R.control, cursor: 'pointer', font: 'inherit',
-                  fontSize: 13, fontWeight: sel ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5,
+                  fontSize: fsMax(13, 4.2), fontWeight: sel ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5,
                   color: sel ? BRAND_INK : 'text.secondary', bgcolor: sel ? 'background.paper' : 'transparent',
                   boxShadow: sel ? '0 1px 3px rgba(0,0,0,.12)' : 'none', transition: 'all .18s ease' }}>
                 {o.icon}{o.label}

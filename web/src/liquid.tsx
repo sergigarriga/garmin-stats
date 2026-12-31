@@ -55,7 +55,8 @@ export function Seg({ sx, ...props }: ToggleButtonGroupProps) {
     // Con la letra puesta cambian los anchos. Por evento: leer `document.fonts.ready` obliga a recalcular la página entera ahí mismo.
     const again = () => place(false);
     document.fonts?.addEventListener('loadingdone', again);
-    return () => { ro.disconnect(); document.fonts?.removeEventListener('loadingdone', again); };
+    window.addEventListener('letter-size', again);  // index.html: ha cambiado el tamaño de letra del iPhone
+    return () => { ro.disconnect(); document.fonts?.removeEventListener('loadingdone', again); window.removeEventListener('letter-size', again); };
   }, []);
   useLayoutEffect(() => { if (first.current) first.current = false; else place(true); }, [props.value]);
   return <ToggleButtonGroup ref={ref} exclusive size="small" {...props} sx={{ ...SEG_SX, ...(sx as object) }} />;

@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 import { BarChart } from '../later';
 import { type GarminData, toDate, type Tri, type TriPrediction, type TriSport } from '../data';
 import { dateShort, dec1, duration, hmShort, int, pace, speedOf } from '../format';
-import { R, SPORTS, useResolvedMode } from '../theme';
+import { cols, R, SPORTS, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
 import { CARD_SX, InfoTip, SectionTitle, press } from '../ui';
 import { PillTabs, chartSx } from '../cards';
@@ -118,7 +118,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
         <Card sx={CARD_SX}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="subtitle1">Tu forma en cada disciplina</Typography><InfoTip k="ctlSport" /></Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Carga media de 42 días; la línea son los últimos 6 meses</Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: cols(2), gap: 2 }}>
             {sports.map((k) => {
               const t = b.ctl[k].trend, before = t.length > 4 ? t[t.length - 5] : null, d = before != null ? b.ctl[k].now - before : 0;
               return (

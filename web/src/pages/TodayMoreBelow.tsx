@@ -14,7 +14,7 @@ import Speed from '@mui/icons-material/Speed';
 import FitnessCenter from '@mui/icons-material/FitnessCenter';
 import { mean, type Activity, type GarminData, type Day } from '../data';
 import { dateShort, distText, int, dec1, speedText } from '../format';
-import { R, SPORTS, useCat, useResolvedMode } from '../theme';
+import { cols, R, SPORTS, useCat, useResolvedMode } from '../theme';
 import { CARD_SX, IconBubble, SectionTitle } from '../ui';
 import { MetricCard } from '../cards';
 import { SportIcon } from './sport';
@@ -57,7 +57,7 @@ export function DayBelow({ data, go }: { data: GarminData; go: (tab: string) => 
       )}
 
       <SectionTitle>Tus métricas</SectionTitle>
-      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), lg: 'repeat(3, 1fr)' } }}>
         <MetricCard icon={<Favorite />} color={cat('heart')} label="FC en reposo" help="rhr" value={latest?.rhr != null ? int(latest.rhr) : '—'} unit={latest?.rhr != null ? 'lpm' : undefined}
           delta={(() => { const v = vs30(days, latest, (d) => d.rhr); return v != null ? { value: v, unit: 'lpm', goodWhen: 'down' as const } : undefined; })()}
           spark={series(days, (d) => d.rhr)} onClick={() => go('corazon')} />

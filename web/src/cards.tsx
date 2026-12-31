@@ -22,7 +22,7 @@ import type { AiCard } from './data';
 import { Rich } from './rich';
 import { RANGES, type Range } from './data';
 import { dateFmt, signed } from './format';
-import { SEG_SX, CATEGORY, useResolvedMode } from './theme';
+import { SEG_SX, CATEGORY, useResolvedMode, fs, fsMax } from './theme';
 import { Seg } from './liquid';
 import { Ring, Spark } from './miniCharts';
 import useMediaQuery from '@mui/material/useMediaQuery';
@@ -104,7 +104,7 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
       <Box>
         <Typography component="div" sx={{ fontSize: { xs: 24, sm: 32 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em',
           fontVariantNumeric: 'tabular-nums', color: value === '—' || value === '–' ? 'text.disabled' : 'text.primary' }}>
-          {value}
+          {value}<wbr />
           {unit && <Box component="span" sx={{ fontSize: { xs: 13, sm: 16 }, fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>{unit}</Box>}
         </Typography>
         {delta && <DeltaText delta={delta} />}
@@ -137,13 +137,13 @@ export function RingCard({ icon, color, label, value, max, center, sub, caption,
       <Box sx={{ position: 'relative', width: size, height: size, my: 1 }}>
         <Ring size={size} value={value} max={max} color={color} track={alpha(color, mode === 'dark' ? 0.2 : 0.12)} />
         <Box sx={{ position: 'absolute', inset: 0, px: small ? 1.5 : 3, display: 'grid', placeContent: 'center' }}>
-          <Typography sx={{ fontSize: small ? 17 : 32, fontWeight: 500, lineHeight: 1.05, letterSpacing: '-0.02em',
+          <Typography sx={{ fontSize: small ? `min(${fs(17)}, 20px)` : 32, fontWeight: 500, lineHeight: 1.05, letterSpacing: '-0.02em',
             fontVariantNumeric: 'tabular-nums', color: empty ? 'text.disabled' : 'text.primary' }}>{center}</Typography>
           {sub && !small && <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.2, mt: 0.25 }}>{sub}</Typography>}
         </Box>
       </Box>
       {caption && !small && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
-      {small && sub && <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>{sub}</Typography>}
+      {small && sub && <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, fontSize: fsMax(13, 4.4) }}>{sub}</Typography>}
     </Card>
   );
 }
@@ -200,6 +200,7 @@ export const chartSx = {
   '& .MuiChartsGrid-line': { stroke: 'color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)' },
   '& .MuiChartsAxis-tickLabel': { fill: 'var(--mui-palette-text-secondary) !important', fontSize: '12px !important' },
   '& .MuiChartsReferenceLine-label': { fill: 'var(--mui-palette-text-secondary) !important', fontSize: '12px !important' },
+  '& [class*="MuiBarLabel"]': { fontSize: `min(${fs(14)}, 17px)` },  // la cifra de encima de cada barra
   '& .MuiChartsLegend-root': { marginInline: 0 },
   '& .MuiChartsLegend-label': { fontSize: 13 },
   '& .MuiLineChart-area': { fillOpacity: 0.16 },
@@ -226,7 +227,7 @@ export function AiBadge({ at }: { at?: string }) {
 export function AiCards({ cards }: { cards: AiCard[] }) {
   const mode = useResolvedMode();
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: `repeat(${Math.min(cards.length, 3)}, 1fr)` } }}>
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `repeat(${Math.min(cards.length, 3)}, 1fr)` } }}>
       {cards.map((c, i) => {
         const color = CATEGORY[c.category]?.[mode] ?? CATEGORY.energy[mode];
         return (

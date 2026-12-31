@@ -24,7 +24,7 @@ import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { call, type Me } from './api';
 import { relative } from './format';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
-import { R } from './theme';
+import { R, fs } from './theme';
 import { FavouritesPanel, type UsageItem } from './usage';
 
 export const GARMIN_KEY_URL = 'https://connect.garmin.com/app/settings/personalApiToken';
@@ -41,7 +41,7 @@ export function GarminKeySteps() {
     <Stack component="ol" spacing={1.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
       {steps.map((s, i) => (
         <Stack key={i} component="li" direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-          <Box sx={{ width: 24, height: 24, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
+          <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
             bgcolor: BRAND, color: '#FFFFFF' }}>{i + 1}</Box>
           <Typography variant="body2" sx={{ pt: 0.25 }}>{s}</Typography>
         </Stack>
@@ -184,7 +184,7 @@ function UsagePanel({ open, view }: { open: boolean; view: 'top' | 'people' }) {
       {list.map((u) => (
         <Box key={u.email} sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontWeight: 500 }} noWrap>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
+            <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
             <Typography variant="caption" color={u.lastSeen ? 'text.secondary' : 'text.disabled'} sx={{ whiteSpace: 'nowrap' }}>
               {u.lastSeen ? `Visto ${relative(new Date(u.lastSeen * 1000), new Date())}` : 'Aún sin registro'}
             </Typography>
@@ -271,7 +271,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                 <Box key={u.email} sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 500 }} noWrap>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
+                      <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{u.email}</Typography>
                     </Box>
                     <Chip size="small" label={`${STATUS[u.status]?.label ?? u.status}${u.source === 'google' && u.status === 'active' ? ' · Google' : ''}`} color={STATUS[u.status]?.color ?? 'default'} />
@@ -310,7 +310,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                 {waitlist.map((w) => (
                   <Stack key={w.email} direction="row" spacing={1} sx={{ alignItems: 'center', p: 1.5, borderRadius: R.box, border: 1, borderColor: 'divider' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{w.name || w.email.split('@')[0]}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{w.name || w.email.split('@')[0]}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
                         {w.email}{w.requestedAt ? ` · ${relative(new Date(w.requestedAt * 1000), new Date())}` : ''}
                       </Typography>

@@ -11,7 +11,7 @@ import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
 import DirectionsWalk from '@mui/icons-material/DirectionsWalk';
 import { mean, useNow, type Activity, type GarminData } from '../data';
 import { dateShort, distOf, hm, hmShort, int, dec1, speedOf, speedText } from '../format';
-import { R, SPORTS, useCat, useResolvedMode } from '../theme';
+import { cols, R, SPORTS, useCat, useResolvedMode } from '../theme';
 import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
 import { RingCard } from '../cards';
 import { SportIcon } from './sport';
@@ -88,7 +88,7 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
         </Box>
       </Stack>
       {stats.length > 0 && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${stats.length}, 1fr)`, gap: 1, mt: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: cols(stats.length), gap: 1, mt: 2 }}>
           {stats.map((x, i) => (
             <Box key={i}>
               <Typography component="span" sx={{ fontSize: 20, fontWeight: 600 }}>{x.v}</Typography>
@@ -145,7 +145,7 @@ export default function TodayBelow({ data, go }: { data: GarminData; go: (tab: s
           </Box>
         </Card>
       )}
-      <Box sx={{ display: 'grid', gap: { xs: 1, sm: 2 }, gridTemplateColumns: 'repeat(3, 1fr)' }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1, sm: 2 }, gridTemplateColumns: cols(3) }}>
         <RingCard icon={<DirectionsWalk />} color={cat('activity')} label="Pasos" help="steps"
           value={latest?.steps ?? 0} max={latest?.stepGoal ?? 10000}
           center={latest?.steps != null ? int(latest.steps) : '—'} sub={latest ? `de ${int(latest.stepGoal ?? 10000)}` : 'sin datos'}

@@ -72,8 +72,8 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
               })}
             </Stack>
           </Box>
-          <TextField label="Alergias o lo que no comes (opcional)" value={allergies} onChange={(e) => setAllergies(e.target.value)} size="small"
-            placeholder="p. ej. frutos secos, kiwi" slotProps={{ htmlInput: { maxLength: 160 } }} />
+          <TextField label="Alergias o lo que no comes" value={allergies} onChange={(e) => setAllergies(e.target.value)} size="small"
+            placeholder="Opcional: frutos secos, kiwi…" slotProps={{ htmlInput: { maxLength: 160 }, inputLabel: { shrink: true } }} />
           <Box>
             <Typography sx={{ mb: 1 }}>Tiempo para cocinar</Typography>
             <ToggleButtonGroup exclusive size="small" value={p.cooking} onChange={(_, c) => c && set({ cooking: c })}>
@@ -81,8 +81,8 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
               <ToggleButton value="normal">Normal</ToggleButton>
             </ToggleButtonGroup>
           </Box>
-          <TextField label="Presupuesto (opcional)" value={budget} onChange={(e) => setBudget(e.target.value)} size="small" inputMode="decimal"
-            slotProps={{ input: { endAdornment: <InputAdornment position="end">€/semana</InputAdornment> } }} />
+          <TextField label="Presupuesto" placeholder="Opcional" value={budget} onChange={(e) => setBudget(e.target.value)} size="small" inputMode="decimal"
+            slotProps={{ inputLabel: { shrink: true }, input: { endAdornment: <InputAdornment position="end">€/semana</InputAdornment> } }} />
           <Typography variant="caption" color="text.secondary" sx={{ mt: -1.5 }}>
             Las calorías salen de tu objetivo de Comida (con sus límites) y de lo que gastas según el reloj; los días de tirada larga o calidad, más hidratos.
             Los cambios valen para el próximo menú.

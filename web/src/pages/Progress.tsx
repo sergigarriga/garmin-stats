@@ -8,7 +8,7 @@ import { alpha } from '@mui/material/styles';
 import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined';
 import { isoLocal, toDate, type Activity, type Day, type GarminData, type RecordItem } from '../data';
 import { dateFmt, dateLong, dateShort, dec1, duration, int } from '../format';
-import { CATEGORY, SPORTS, useResolvedMode } from '../theme';
+import { cols, CATEGORY, SPORTS, useResolvedMode } from '../theme';
 import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
 import { PillTabs, chartSx } from '../cards';
 import { LineChart } from '../later';
@@ -69,7 +69,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
         <Box sx={{ position: 'relative', height: 18, minWidth: weeks.length * (CELL + GAP) }}>
           {months.map((m) => (
             <Typography key={`${m.i}${m.label}`} variant="caption" color="text.secondary"
-              sx={{ position: 'absolute', left: m.i * (CELL + GAP) + 26 }}>{m.label}</Typography>
+              sx={{ position: 'absolute', left: m.i * (CELL + GAP) + 26, fontSize: '13px' }}>{m.label}</Typography>
           ))}
         </Box>
         {/* Un solo globo para todas las casillas (son cientos) y casillas sin componentes: así la página no se para al pintarlas. */}
@@ -81,7 +81,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
             onClick={(e) => { const id = (e.target as HTMLElement).dataset?.act; if (id) go(`act-${id}`); else show(e.target); }}>
             <Stack sx={{ gap: `${GAP}px`, mr: 0.5, width: 22 }}>
               {['L', '', 'X', '', 'V', '', 'D'].map((l, i) => (
-                <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: 12 }}>{l}</Typography>
+                <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: '12px' }}>{l}</Typography>
               ))}
             </Stack>
             {weeks.map((col, w) => (
@@ -98,7 +98,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
       </Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
         <Typography variant="caption" color="text.secondary">Pasos frente a tu objetivo:</Typography>
-        {[0, 1, 2, 3, 4].map((l) => <Box key={l} sx={{ width: CELL, height: CELL, borderRadius: '4px', bgcolor: shade(l) }} />)}
+        <Stack direction="row" spacing={1}>{[0, 1, 2, 3, 4].map((l) => <Box key={l} sx={{ width: CELL, height: CELL, borderRadius: '4px', bgcolor: shade(l) }} />)}</Stack>
         <Typography variant="caption" color="text.secondary" sx={{ pl: 1 }}>· punto blanco = día con entreno (pulsa para verlo)</Typography>
       </Stack>
     </Card>
@@ -170,7 +170,7 @@ export function Records({ data, go }: { data: GarminData; go: (k: string) => voi
     <>
       <SectionTitle>Tus récords</SectionTitle>
       {tabs && <PillTabs label="Récords de" value={group} onChange={setPicked} items={groups.map((g) => ({ value: g, label: g }))} sx={{ mb: 2 }} />}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
         {recs.map((r) => {
           const color = (REC_COLOR[r.group] ?? CATEGORY.recovery)[mode];
           return (

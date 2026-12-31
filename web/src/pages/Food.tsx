@@ -231,10 +231,10 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
     <Box>
       <PageHeader title="Comida" subtitle="Lo que comes frente a lo que gastas"
         corner={<IconButton aria-label="Ajustes de Comida" onClick={() => setSettings(true)}><TuneRounded /></IconButton>} />
-      <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center' }}>
+      <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap' }}>
         <Button data-new="food" variant="contained" disableElevation size="large" startIcon={<AddAPhotoRounded />} data-t="comida-anadir" onClick={() => setAdd(true)}
-          sx={{ flex: { xs: 1, sm: 'none' }, px: 3, py: 1.5 }}>Añadir comida</Button>
-        <Button variant="outlined" size="large" startIcon={<ReplayRounded />} data-t="comida-repetir" onClick={() => setRepeat(true)} sx={{ py: 1.5 }}>Repetir</Button>
+          sx={{ flex: { xs: '999 1 auto', sm: 'none' }, px: 3, py: 1.5, whiteSpace: 'nowrap' }}>Añadir comida</Button>
+        <Button variant="outlined" size="large" startIcon={<ReplayRounded />} data-t="comida-repetir" onClick={() => setRepeat(true)} sx={{ flex: { xs: '1 1 auto', sm: 'none' }, py: 1.5 }}>Repetir</Button>
       </Stack>
       {v.fuel && (
         <Alert icon={<BoltRounded />} severity="info" sx={{ borderRadius: R.box, mb: 2 }}>{v.fuel.text}</Alert>

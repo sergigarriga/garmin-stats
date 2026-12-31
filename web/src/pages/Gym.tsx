@@ -5,7 +5,7 @@ import { after } from '../early';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
 import { type GarminData } from '../data';
 import { dec1, int } from '../format';
-import { useCat } from '../theme';
+import { cols, useCat } from '../theme';
 import { CARD_SX, PageHeader } from '../ui';
 import { EmptyState } from '../cards';
 import { KeyFacts, gymFacts } from '../highlights';
@@ -33,7 +33,7 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
     <Box>
       <PageHeader title="Gimnasio" subtitle="Lo que registra tu reloj en cada serie: récords, volumen por músculo y progresión" />
       <KeyFacts facts={gymFacts(data)} />
-      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, mb: 2 }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' }, mb: 2 }}>
         {[
           { l: 'Sesiones', v: int(g.totals.sessions), s: `${g.totals.withSets} con series` },
           { l: 'Series registradas', v: int(g.totals.sets), s: noKg ? `${noKg} sin peso` : 'todas con peso' },
@@ -42,8 +42,8 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
         ].map((x) => (
           <Card key={x.l} sx={{ ...CARD_SX, p: { xs: 2, sm: 2.5 } }}>
             <Typography variant="caption" color="text.secondary">{x.l}</Typography>
-            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }} noWrap>{x.v}</Typography>
-            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{x.s}</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }}>{x.v}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{x.s}</Typography>
           </Card>
         ))}
       </Box>

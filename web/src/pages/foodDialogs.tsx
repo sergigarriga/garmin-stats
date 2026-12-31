@@ -33,7 +33,7 @@ import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import { isoLocal, toDate } from '../data';
 import { dateShort, dec1, int } from '../format';
-import { R } from '../theme';
+import { R, room } from '../theme';
 import { type FoodEntry, type FoodItem, type FoodView, type Meal } from './foodToday';
 import { CLAMP2, MEALS, MEAL_LABEL, defaultMeal } from './Food';
 
@@ -231,11 +231,11 @@ export function AddDialog({ open, onClose, v, act, onSaved }: {
           <TextField label="Nota (opcional)" placeholder="Sin aceite, media ración, con 2 cucharadas de aceite…" value={note}
             onChange={(e) => setNote(e.target.value)} fullWidth />
           <MealChips value={meal} onChange={setMeal} />
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 2 }}>
             <TextField type="date" label="Día" value={day} onChange={(e) => setDay(e.target.value)} size="small"
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: isoLocal(new Date()) } }} sx={{ flex: 1 }} />
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: isoLocal(new Date()) } }} sx={{ flex: room(150, 5) }} />
             <TextField type="time" label="Hora" value={time} onChange={(e) => setTime(e.target.value)} size="small"
-              slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 120 }} />
+              slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 'calc(120px + (1rem - 16px) * 5)' }} />
           </Stack>
           {err && <Alert severity={v.budget.over ? 'info' : 'warning'}>{err}</Alert>}
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
@@ -323,11 +323,11 @@ export function EditDialog({ entry, onClose, v, act }: { entry: FoodEntry | null
           <ItemsEditor rows={rows} setRows={setRows} hide={hide} />
           <Divider />
           <MealChips value={meal} onChange={setMeal} />
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 2 }}>
             <TextField type="date" label="Día" value={day} onChange={(e) => setDay(e.target.value)} size="small"
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: isoLocal(new Date()) } }} sx={{ flex: 1 }} />
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: isoLocal(new Date()) } }} sx={{ flex: room(150, 5) }} />
             <TextField type="time" label="Hora" value={time} onChange={(e) => setTime(e.target.value)} size="small"
-              slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 120 }} />
+              slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 'calc(120px + (1rem - 16px) * 5)' }} />
           </Stack>
           <TextField label="Nota" placeholder="Sin aceite, media ración…" value={note} onChange={(e) => setNote(e.target.value)} fullWidth size="small" />
           {!v.budget.over && (

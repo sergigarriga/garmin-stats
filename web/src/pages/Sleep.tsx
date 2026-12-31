@@ -8,7 +8,7 @@ import { BarChart, LineChart, ChartsReferenceLine } from '../later';
 import { Below } from '../early';
 import { lastWith, mean, rolling, sliceRange, toDate, weekly, type GarminData, type Range } from '../data';
 import { clockFromNoon, dateLong, hm, hmShort, int } from '../format';
-import { SLEEP_STAGES, useCat, useResolvedMode } from '../theme';
+import { cols, SLEEP_STAGES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
 import { KeyFacts, sleepFacts } from '../highlights';
 import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
@@ -80,10 +80,10 @@ export default function Sleep({ data }: { data: GarminData }) {
                   return v > 0 ? <Box key={s.key} sx={{ flex: v, bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} /> : null;
                 })}
               </Box>
-              <Box sx={{ mt: 1.5, display: 'grid', gap: 1, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, auto)' }, justifyContent: { sm: 'start' }, columnGap: { sm: 3 } }}>
+              <Box sx={{ mt: 1.5, display: 'grid', gap: 1, gridTemplateColumns: { xs: cols(2), sm: 'repeat(4, auto)' }, justifyContent: { sm: 'start' }, columnGap: { sm: 3 } }}>
                 {STAGES.map((s) => (
                   <Stack key={s.key} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} />
+                    <Box sx={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} />
                     <Typography variant="body2">
                       {s.label} <Box component="span" sx={{ color: 'text.secondary' }}>
                         {hmShort(night[s.key])} · {total ? Math.round(((night[s.key] ?? 0) / total) * 100) : 0} %
@@ -98,7 +98,7 @@ export default function Sleep({ data }: { data: GarminData }) {
       )}
 
       <Below height={1600}>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '2fr 1fr' } }}>
         <ChartCard help="sleepStages" title="Duración y fases" subtitle={useWeeks ? 'Media por semana' : 'Cada noche'}>
           <BarChart
             height={300} sx={chartSx} grid={{ horizontal: true }}

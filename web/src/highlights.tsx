@@ -5,7 +5,7 @@ import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import { mean, mmss, type Day, type GarminData } from './data';
 import { dec1, hm, int } from './format';
-import { CATEGORY, useResolvedMode, type Category } from './theme';
+import { CATEGORY, useResolvedMode, type Category, room } from './theme';
 import { CARD_SX } from './ui';
 
 type Tone = 'good' | 'watch' | 'neutral';
@@ -21,11 +21,11 @@ export function KeyFacts({ facts }: { facts: (Fact | null)[] }) {
   return (
     <Card sx={{ ...CARD_SX, mb: 2, pb: { xs: 0.5, sm: 1.5 } }}>
       <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>Lo importante</Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: `repeat(${list.length}, 1fr)` }, columnGap: 3 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `repeat(${list.length}, 1fr)` }, columnGap: 3 }}>
         {list.map((f, k) => (
-          <Box key={f.label} sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1.5,
+          <Box key={f.label} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1, py: 1.5,
             borderTopStyle: 'solid', borderTopColor: 'divider', borderTopWidth: { xs: k ? '1px' : 0, md: 0 } }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box sx={{ flex: room(100, 8), minWidth: 0 }}>
               <Typography variant="body2" color="text.secondary">{f.label}</Typography>
               <Typography variant="body2" sx={{ mt: 0.25, lineHeight: 1.35, fontWeight: f.tone === 'neutral' ? 400 : 500,
                 color: f.tone === 'neutral' ? 'text.primary' : TONE[f.tone][mode] }}>{f.note}</Typography>

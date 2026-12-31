@@ -23,7 +23,7 @@ import LocationOnRounded from '@mui/icons-material/LocationOnRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import { call } from '../api';
 import { isoLocal, refreshData, toDate, type Availability, type CoachView, type Place, type WeatherBlock } from '../data';
-import { R, useCat, useResolvedMode } from '../theme';
+import { R, useCat, useResolvedMode, fs, fsMax } from '../theme';
 import { Seg } from '../liquid';
 import { CARD_SX, IconBubble } from '../ui';
 import { minLabel, minShort } from './planTags';
@@ -56,7 +56,7 @@ function Tile({ top, bottom, short, selected, marked, onClick }: { top: ReactNod
       bgcolor: selected ? 'color-mix(in srgb, var(--mui-palette-primary-main) 14%, transparent)' : 'transparent',
       color: selected ? 'primary.main' : 'text.primary', position: 'relative' }}>
       <Typography variant="caption" sx={{ fontWeight: 600, lineHeight: 1.1, color: selected ? 'primary.main' : 'text.secondary', textTransform: 'capitalize' }}>{top}</Typography>
-      <Typography sx={{ fontSize: 13, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' }} aria-label={short ? bottom : undefined}>
+      <Typography sx={{ fontSize: short ? { xs: fsMax(13, 3.7), sm: 13 } : 13, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' }} aria-label={short ? bottom : undefined}>
         {short ? <><Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{short}</Box>
           <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{bottom}</Box></> : bottom}
       </Typography>
@@ -143,7 +143,7 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
       ) : (
         <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 0.5, mx: -0.5, px: 0.5, scrollbarWidth: 'thin' }}>
           {next14.map((d) => (
-            <Box key={d} sx={{ display: 'grid', flex: '0 0 64px' }}>
+            <Box key={d} sx={{ display: 'grid', flex: '0 0 auto', minWidth: 64 }}>
               <Tile top={d === todayIso ? 'hoy' : dateFmt(toDate(d), { weekday: 'short', day: 'numeric' }).replace('.', '')}
                 bottom={minLabel(availFor(draft, d) ?? null)} marked={d in draft.days} selected={sel.includes(d)} onClick={() => toggle(d)} />
             </Box>
@@ -163,7 +163,7 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
         <TextField size="small" placeholder="Otro" value={custom} disabled={!sel.length} onChange={(e) => setCustom(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') applyCustom(); }} onBlur={() => custom && applyCustom()}
           slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': 'Otros minutos' }, input: { endAdornment: <InputAdornment position="end">min</InputAdornment> } }}
-          sx={{ width: 116, '& .MuiInputBase-root': { borderRadius: R.control, height: 36, fontSize: 16 } }} />
+          sx={{ width: 'calc(4rem + 52px)', '& .MuiInputBase-root': { borderRadius: R.control, height: fs(36), fontSize: 16 } }} />
       </Stack>
       {err && <Alert severity="error" sx={{ mt: 1.5 }}>{err}</Alert>}
       <Stack direction="row" sx={{ mt: 2, gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -281,13 +281,13 @@ export function WeatherCard({ value, lastRun, onSaved }: {
               return (
                 <Tooltip key={d.date} title={`${d.text}${d.windows[0] ? ` · mejor franja ${d.windows[0].from}-${d.windows[0].to}` : ''}`}>
                   <Box sx={{ py: 1, borderRadius: R.box, minWidth: 0, bgcolor: bad ? (t) => alpha(t.palette.warning.main, 0.08) : 'transparent' }}>
-                    <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 600, textTransform: 'capitalize', lineHeight: 1.2 }}>
+                    <Typography variant="caption" sx={{ display: 'block', fontSize: fsMax(13, 4.2), color: 'text.secondary', fontWeight: 600, textTransform: 'capitalize', lineHeight: 1.2 }}>
                       {d.date === isoLocal(new Date()) ? 'hoy' : dateFmt(toDate(d.date), { weekday: 'short' }).replace('.', '')}
                     </Typography>
                     <Box sx={{ my: 0.5 }}><WeatherIcon code={d.code} size={22} /></Box>
-                    <Typography sx={{ fontSize: 13, fontWeight: 600, lineHeight: 1.2 }}>{d.tmax ?? '–'}°</Typography>
-                    <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.2 }}>{d.tmin ?? '–'}°</Typography>
-                    <Typography sx={{ fontSize: 12, color: (d.rainProb ?? 0) >= 50 ? WX_COLOR.rain[mode] : 'text.secondary', mt: 0.25, lineHeight: 1.2 }}>
+                    <Typography sx={{ fontSize: fsMax(13, 4.4), fontWeight: 600, lineHeight: 1.2 }}>{d.tmax ?? '–'}°</Typography>
+                    <Typography sx={{ fontSize: fsMax(13, 4.4), color: 'text.secondary', lineHeight: 1.2 }}>{d.tmin ?? '–'}°</Typography>
+                    <Typography sx={{ fontSize: fsMax(12, 3.8), color: (d.rainProb ?? 0) >= 50 ? WX_COLOR.rain[mode] : 'text.secondary', mt: 0.25, lineHeight: 1.2 }}>
                       {d.rainProb != null ? `${d.rainProb} %` : ''}
                     </Typography>
                   </Box>

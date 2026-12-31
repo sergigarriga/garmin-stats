@@ -16,7 +16,7 @@ import DirectionsBikeRounded from '@mui/icons-material/DirectionsBikeRounded';
 import { call } from '../api';
 import { isoLocal, refreshData, toDate, type Bike, type GarminData } from '../data';
 import { dateShort, dec1, int, monthShort } from '../format';
-import { POWER_ZONES, SPORTS, useResolvedMode } from '../theme';
+import { cols, POWER_ZONES, SPORTS, useResolvedMode } from '../theme';
 import { Seg } from '../liquid';
 import { bandAxis, yClean } from '../charts';
 import { CARD_SX, IconBubble, InfoTip, press } from '../ui';
@@ -152,7 +152,7 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
             )}
             {(b.longest || b.fastest) && (
               <Card sx={CARD_SX}>
-                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: cols(2), gap: 2 }}>
                   {b.longest && <Box {...press(() => go(`act-${b.longest!.id}`))} sx={{ cursor: 'pointer' }}>
                     <Typography variant="caption" color="text.secondary">Salida más larga</Typography>
                     <Typography sx={{ fontWeight: 600 }}>{dec1(b.longest.km)} km</Typography>

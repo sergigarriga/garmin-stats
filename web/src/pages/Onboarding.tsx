@@ -32,7 +32,7 @@ import { GoogleHealthConnect } from '../googleHealth';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { CreateForm } from './PlanCreate';
 import { BRAND, BRAND_DARK } from '../brand/colors';
-import { R } from '../theme';
+import { R, fs } from '../theme';
 
 type Step = 'welcome' | 'garmin' | 'goal' | 'download';
 
@@ -146,7 +146,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
                   'Bajamos tu historial y el coach te prepara el plan. Ya está.',
                 ].map((t, i) => (
                   <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-                    <Box sx={{ width: 24, height: 24, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
+                    <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
                       bgcolor: BRAND, color: '#FFFFFF' }}>{i + 1}</Box>
                     <Typography variant="body2" sx={{ pt: 0.25 }}>{t}</Typography>
                   </Stack>
@@ -223,7 +223,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
                   'Deja que reciba tus datos de Apple Salud (iPhone) o Health Connect (Android).',
                 ].map((t, i) => (
                   <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-                    <Box sx={{ width: 24, height: 24, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
+                    <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
                       bgcolor: BRAND, color: '#FFFFFF' }}>{i + 1}</Box>
                     <Typography variant="body2" sx={{ pt: 0.25 }}>{t}</Typography>
                   </Stack>

@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography';
 import { BarChart, LineChart, ScatterChart, ChartsReferenceLine } from '../later';
 import { isoLocal, sliceRange, toDate, type Activity, type GarminData, type Range } from '../data';
 import { dateShort, dec1, distText, duration, int, monthShort, pace, speedText } from '../format';
-import { SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
+import { cols, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, monthStep, timeAxis, yClean } from '../charts';
 import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
 import { ChartCard, InsightList, PillTabs, TABLE_SX, chartSx, AiBadge } from '../cards';
@@ -94,7 +94,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
 
   return (
     <>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
         <ChartCard help="volume" title="Horas por semana" subtitle="Por deporte">
           <BarChart height={300} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[bandAxis(weeks, { weekly: true })]} yAxis={[{ ...yClean }]}
@@ -166,7 +166,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
       {data.predictions.length > 0 && (
         <>
           <SectionTitle help="predictions">Predicciones de carrera</SectionTitle>
-          <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
+          <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
             {data.predictions.map((p) => (
               <Card key={p.distance} sx={{ ...CARD_SX, p: { xs: 2, sm: 3 } }}>
                 <Typography variant="subtitle2" color="text.secondary">{p.distance}</Typography>

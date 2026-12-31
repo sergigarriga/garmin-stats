@@ -8,7 +8,7 @@ import { Ring } from '../miniCharts';
 import LocalFireDepartmentRounded from '@mui/icons-material/LocalFireDepartmentRounded';
 import { isoLocal, streaks, type GarminData } from '../data';
 import { int } from '../format';
-import { CATEGORY, useResolvedMode } from '../theme';
+import { cols, CATEGORY, useResolvedMode, fs } from '../theme';
 import { CARD_SX } from '../ui';
 
 // ------------------------------------------------------------------ objetivos y rachas
@@ -19,8 +19,8 @@ function MiniRing({ value, max, color, center, sub }: { value: number; max: numb
     <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <Ring size={size} value={value} max={max} color={color} track={alpha(color, 0.16)} thick={0.16} />
       <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', px: 2.5 }}>
-        <Typography sx={{ fontSize: center.length > 5 ? 17 : center.length > 3 ? 20 : 22, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{center}</Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2 }}>{sub}</Typography>
+        <Typography sx={{ fontSize: center.length > 5 ? `min(${fs(17)}, 19px)` : center.length > 3 ? `min(${fs(20)}, 24px)` : `min(${fs(22)}, 28px)`, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{center}</Typography>
+        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, fontSize: `min(${fs(13)}, 14.5px)` }}>{sub}</Typography>
       </Box>
     </Box>
   );
@@ -46,7 +46,7 @@ export function Goals({ data }: { data: GarminData }) {
     { key: 'train', label: 'Entrenos', value: acts.length, max: 3, cat: 'training' as const, sub: 'sesiones' },
   ];
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' } }}>
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(2), lg: 'repeat(4, 1fr)' } }}>
       {goals.map((g) => {
         const color = CATEGORY[g.cat][mode];
         const done = g.value >= g.max;
