@@ -75,8 +75,9 @@ import { call } from '../account';
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import EventRepeatRounded from '@mui/icons-material/EventRepeatRounded';
 import { dateLong, dateShort, dec1, distText, duration, speedText } from '../format';
-import { SEG_SX, R, useCat, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx } from '../ui';
+import { R, useCat, useResolvedMode } from '../theme';
+import { Seg } from '../liquid';
+import { CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx, press, Useful } from '../ui';
 import { bandAxis, yClean } from '../charts';
 import { SESSION_TYPE, SessionDialog, WorkoutView } from '../sessionDetail';
 import { BRAND_INK } from '../brand/colors';
@@ -240,6 +241,9 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
   const [goal, setGoal] = useState('Media maratón');
   const [date, setDate] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 7 * 16); return isoLocal(d); });
   const [goalTime, setGoalTime] = useState('');
+  // Los mismos límites que pone el servidor (coach.create): así se ve antes de esperar al plan
+  const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return isoLocal(d); };
+  const dateMin = inDays(14), dateMax = inDays(210), dateOk = date >= dateMin && date <= dateMax;
   const [days, setDays] = useState(4);
   const [longDay, setLongDay] = useState('domingo');
   const [notes, setNotes] = useState('');
@@ -280,11 +284,11 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
       <Stack spacing={2.5}>
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Objetivo</Typography>
-          <ToggleButtonGroup exclusive fullWidth value={tri ? 'tri' : 'run'} onChange={(_, v) => pickKind(v)} size="small" data-new="tri-plan"
-            sx={{ ...SEG_SX, mb: 1.5 }}>
+          <Seg fullWidth value={tri ? 'tri' : 'run'} onChange={(_, v) => pickKind(v)} size="small" data-new="tri-plan"
+            sx={{ mb: 1.5 }}>
             <ToggleButton value="run">Carrera a pie</ToggleButton>
             <ToggleButton value="tri">Triatlón</ToggleButton>
-          </ToggleButtonGroup>
+          </Seg>
           <ToggleButtonGroup exclusive value={goal} onChange={(_, v) => v && setGoal(v)} size="small">
             {tri ? TRI_GOALS.map((g) => <ToggleButton key={g.name} value={g.name}>{g.label}</ToggleButton>)
               : GOALS.map((g) => <ToggleButton key={g} value={g}>{g}</ToggleButton>)}
@@ -293,7 +297,8 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
         </Box>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField label="Fecha de la carrera" type="date" value={date} onChange={(e) => setDate(e.target.value)} fullWidth
-            slotProps={{ inputLabel: { shrink: true } }} />
+            error={!dateOk} helperText={dateOk ? undefined : 'Elige una fecha entre 2 y 30 semanas desde hoy.'}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: dateMin, max: dateMax } }} />
           <TextField label="Tiempo objetivo (opcional)" placeholder={tri?.time ?? '1:45:00'} helperText={tri ? 'Total, con las transiciones' : undefined} value={goalTime} onChange={(e) => setGoalTime(e.target.value)} fullWidth />
         </Stack>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
@@ -344,7 +349,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
         {err && <Alert severity="error">{err}</Alert>}
         {!online && <Alert severity="info">Para crear el plan abre la web desde http://localhost:8765.</Alert>}
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
-          <Button variant="contained" size="large" disabled={busy || !online} onClick={submit}
+          <Button variant="contained" size="large" disabled={busy || !online || !dateOk} onClick={submit}
             sx={{ px: 3, boxShadow: 'none' }}
             startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <AutoAwesomeRounded />}>
             {busy ? (onSubmit ? 'Guardando…' : 'Diseñando tu plan… (1-3 min)') : (submitLabel ?? 'Crear plan')}
@@ -388,7 +393,7 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
   const c = TYPE[s.type][mode];
   const today = s.status === 'today';
   return (
-    <Card onClick={s.type === 'rest' ? undefined : onOpen} sx={{ ...CARD_SX, p: 2, display: 'flex', flexDirection: 'column', gap: 1, minHeight: 150, position: 'relative',
+    <Card {...(s.type === 'rest' ? {} : press(onOpen))} data-t="sesion" sx={{ ...CARD_SX, p: 2, display: 'flex', flexDirection: 'column', gap: 1, minHeight: 150, position: 'relative',
       cursor: s.type === 'rest' ? 'default' : 'pointer', outline: today ? `2px solid ${c}` : 'none', opacity: s.status === 'missed' || s.status === 'moved' ? 0.7 : 1 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="caption" sx={{ fontWeight: 600, color: today ? c : 'text.secondary', textTransform: 'capitalize' }}>
@@ -407,8 +412,8 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
       )}
       {(s.status === 'today' || s.status === 'upcoming') && <WeatherNote s={s} />}
       {s.actual && (
-        <Typography variant="caption" onClick={(e) => { e.stopPropagation(); go(`act-${s.actual!.id}`); }}
-          sx={{ color: 'success.main', fontWeight: 500, cursor: 'pointer', mt: 'auto' }}>
+        <Typography component="button" type="button" variant="caption" onClick={(e: React.MouseEvent) => { e.stopPropagation(); go(`act-${s.actual!.id}`); }}
+          sx={{ p: 0, border: 0, bgcolor: 'transparent', textAlign: 'left', color: 'success.main', fontWeight: 500, cursor: 'pointer', mt: 'auto' }}>
           Hecho: {actualText(s)}{s.actual.pace && speedText({ ...s.actual, group: s.actual.group ?? 'Correr' }) ? ` · ${speedText({ ...s.actual, group: s.actual.group ?? 'Correr' })}` : ''}
           {(() => { const st = sets?.(s.actual!.id); return st && st.length ? ` · ${new Set(st.map((x) => x.ex)).size} ejercicios, ${st.length} series` : ''; })()}
         </Typography>
@@ -425,7 +430,7 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
   const c = TYPE[s.type][mode];
   const today = s.status === 'today';
   return (
-    <Box onClick={s.type === 'rest' ? undefined : onOpen} role={s.type === 'rest' ? undefined : 'button'} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.5,
+    <Box {...(s.type === 'rest' ? {} : press(onOpen))} data-t="sesion" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.5,
       borderTop: first ? 0 : 1, borderColor: 'divider', borderRadius: today ? '16px' : 0, cursor: s.type === 'rest' ? 'default' : 'pointer',
       bgcolor: today ? alpha(c, mode === 'dark' ? 0.16 : 0.09) : 'transparent' }}>
       <Box sx={{ width: 40, textAlign: 'center', flexShrink: 0 }}>
@@ -529,7 +534,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
     if (s) setSel(s);
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   const refs = planRefs(data);
-  const [confirm, setConfirm] = useState<null | { title: string; text: string; action: () => void }>(null);
+  const [confirm, setConfirm] = useState<null | { title: string; text: string; action: () => void; danger?: string }>(null);
   const [cancelling, setCancelling] = useState(false);
   const cancel = async () => { setCancelling(true); try { await api('./api/plan/cancel', {}); } catch { /* el polling lo resuelve */ } };
   const small = useMediaQuery('(max-width:599px)');
@@ -584,22 +589,21 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
   const wxBy: Record<string, WeatherDay> = Object.fromEntries((wx?.days ?? []).map((d) => [d.date, d]));
   const timeWarnings = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.timeWarn).length;
 
-  const run = async (path: string, confirmText?: string, body: Record<string, unknown> = {}) => {
-    if (confirmText && !window.confirm(confirmText)) return;
+  const run = async (path: string, body: Record<string, unknown> = {}) => {
     setBusy(true); setErr(null);
     try { setView(await settle(await api(path, body))); } catch (e) { setErr((e as Error).message); setView(await api('./api/plan').catch(() => view)); }
     finally { setBusy(false); setCancelling(false); }
   };
   const weekText = (w: Plan['weeks'][number]) => { const l = weekLoad(w, tri); return `${w.start <= todayIso ? `${dec1(l.done)} / ` : ''}${dec1(l.plan)} ${l.u}`; };
-  const ask = (title: string, text: string, action: () => void) => setConfirm({ title, text, action });
+  const ask = (title: string, text: string, action: () => void, danger?: string) => setConfirm({ title, text, action, danger });
 
   return (
     <Box>
       <PageHeader title="Plan" subtitle={`${plan.goal} · ${dateLong(toDate(plan.raceDate))}`}
         corner={online ? (
           <>
-            <Tooltip title="Ver el plan en tu calendario"><IconButton data-new="calendar" onClick={() => setCalOpen(true)} aria-label="Calendario"><CalendarMonthOutlined /></IconButton></Tooltip>
-            <Tooltip title="Borrar plan"><IconButton aria-label="Borrar plan" onClick={() => run('./api/plan/delete', '¿Borrar el plan? Se guarda una copia en el historial.')}><DeleteOutlineRounded /></IconButton></Tooltip>
+            <Tooltip title="Ver el plan en tu calendario"><IconButton data-new="calendar" data-t="calendario" onClick={() => setCalOpen(true)} aria-label="Calendario"><CalendarMonthOutlined /></IconButton></Tooltip>
+            <Tooltip title="Borrar plan"><IconButton aria-label="Borrar plan" disabled={busy} onClick={() => ask('¿Borrar el plan?', 'Se guarda una copia en el historial. Para tener otro tendrás que crearlo de nuevo.', () => run('./api/plan/delete'), 'Borrar')}><DeleteOutlineRounded /></IconButton></Tooltip>
           </>
         ) : undefined}
         action={online ? (
@@ -611,14 +615,13 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
       {online && (
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
           <Typography variant="body2" color="text.secondary">Nivel del plan</Typography>
-          <ToggleButtonGroup exclusive size="small" value={plan.ambition ?? 'realista'} disabled={busy}
+          <Seg size="small" value={plan.ambition ?? 'realista'} disabled={busy}
             onChange={(_, v) => v && v !== (plan.ambition ?? 'realista') && ask(v === 'exigente' ? '¿Pasar al modo exigente? 🔥' : '¿Pasar al modo realista?',
               (v === 'exigente' ? 'Mantiene tu objetivo, sube el volumen y pone 2 sesiones de calidad por semana.' : 'Prioriza llegar sano y ajusta el objetivo si no es realista.')
-              + ' Se reajusta todo el plan: tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : ''), () => run('./api/plan/ambition', undefined, { ambition: v }))}
-            sx={{ ...SEG_SX }}>
+              + ' Se reajusta todo el plan: tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : ''), () => run('./api/plan/ambition', { ambition: v }))}>
             <ToggleButton value="realista">Realista</ToggleButton>
             <ToggleButton value="exigente">🔥 Exigente</ToggleButton>
-          </ToggleButtonGroup>
+          </Seg>
           {busy && (
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <CircularProgress size={14} />
@@ -635,7 +638,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           <Typography color="text.secondary">{confirm?.text}</Typography>
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>
             <Button onClick={() => setConfirm(null)}>No</Button>
-            <Button variant="contained" disableElevation onClick={() => { const a = confirm?.action; setConfirm(null); a?.(); }}>Sí, reajustar</Button>
+            <Button variant="contained" color={confirm?.danger ? 'error' : 'primary'} disableElevation onClick={() => { const a = confirm?.action; setConfirm(null); a?.(); }}>{confirm?.danger ?? 'Sí, reajustar'}</Button>
           </Stack>
         </DialogContent>
       </Dialog>
@@ -665,6 +668,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           <Button size="small" onClick={() => setMoreSummary((m) => !m)} sx={{ display: { md: 'none' }, mt: 0.5, ml: -1 }}>
             {moreSummary ? 'Leer menos' : 'Leer más'}
           </Button>
+          <Useful id="plan" />
         </Box>
       </Card>
 
@@ -681,7 +685,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
               <Typography sx={{ mt: 1, color: 'text.secondary', '& b': { color: 'text.primary' } }}><Rich>{t.session.description}</Rich></Typography>
               <WeatherNote s={t.session} sx={{ mt: 1, fontSize: 13 }} />
               {t.session.timeWarn && <Box sx={{ mt: 1 }}><TimeTag warn={t.session.timeWarn} /></Box>}
-              {t.session.redo_from && <Typography variant="caption" sx={{ display: 'block', mt: 1, fontWeight: 600, color: BRAND_INK }}>Retomado del {toDate(t.session.redo_from).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })} · <Box component="span" onClick={() => setSel(t.session)} sx={{ textDecoration: 'underline', cursor: 'pointer' }}>deshacer</Box></Typography>}
+              {t.session.redo_from && <Typography variant="caption" sx={{ display: 'block', mt: 1, fontWeight: 600, color: BRAND_INK }}>Retomado del {toDate(t.session.redo_from).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })} · <Box component="button" type="button" onClick={() => setSel(t.session)} sx={{ font: 'inherit', color: 'inherit', p: 0, border: 0, bgcolor: 'transparent', textDecoration: 'underline', cursor: 'pointer' }}>deshacer</Box></Typography>}
               <WorkoutView s={t.session} refs={refs} />
             </Box>
             {(t.tip || t.weatherTip || t.bestWindow) && (
@@ -714,7 +718,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           <Typography variant="h6" component="h2">Semana {wi + 1}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ textWrap: 'pretty' }}>{focusText(week.focus)}</Typography>
         </Box>
-        <Button variant="outlined" size="small" startIcon={<WatchRounded />} onClick={() => setWatchOpen(true)}
+        <Button variant="outlined" size="small" startIcon={<WatchRounded />} data-t="reloj" onClick={() => setWatchOpen(true)}
           sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>Pasar al reloj</Button>
       </Stack>
       <SessionDialog s={sel} refs={refs} todayIso={todayIso} go={go} onClose={() => setSel(null)}
@@ -819,7 +823,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           <AccordionDetails sx={{ pt: 0 }}>
             <Stack spacing={1.5}>
               {w.sessions.map((s) => (
-                <Stack key={`${s.date}-${s.type}`} direction="row" spacing={1.5} onClick={s.type === 'rest' ? undefined : () => setSel(s)}
+                <Stack key={`${s.date}-${s.type}`} direction="row" spacing={1.5} {...(s.type === 'rest' ? {} : press(() => setSel(s)))} data-t="sesion"
                   sx={{ alignItems: 'flex-start', minWidth: 0, cursor: s.type === 'rest' ? 'default' : 'pointer', borderRadius: R.box, p: 1, mx: -1,
                     '&:hover': s.type === 'rest' ? {} : { bgcolor: 'action.hover' } }}>
                   <StatusIcon s={s.status} />

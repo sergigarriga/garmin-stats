@@ -627,7 +627,7 @@ Resources:
           var req = event.request;
           var u = req.uri;
           // Archivos públicos sin datos: instalar la app e icono de la pantalla de inicio
-          if (u === '/manifest.webmanifest' || u === '/sw.js' || u.indexOf('/icons/') === 0 || u === '/favicon.ico'
+          if (u === '/manifest.webmanifest' || u === '/sw.js' || u.indexOf('/icons/') === 0 || u.indexOf('/fonts/') === 0 || u === '/favicon.ico'
               || u === '/apple-touch-icon.png' || u === '/apple-touch-icon-precomposed.png'
               || u === '/robots.txt' || u === '/sitemap.xml') return req;
           // Calendario del plan: las apps de calendario no mandan cookie. La dirección lleva un código secreto
@@ -652,9 +652,17 @@ Resources:
           if (u.indexOf('/api/') === 0) {
             return { statusCode: 401, statusDescription: 'Unauthorized', headers: { 'cache-control': { value: 'no-store' } } };
           }
-          var next = encodeURIComponent(u === '/index.html' ? '/' : u);
-          return { statusCode: 302, statusDescription: 'Found',
-                   headers: { location: { value: '/auth/login?next=' + next }, 'cache-control': { value: 'no-store' } } };
+          // Portada pública en la dirección principal (la que indexan los buscadores). El resto no existe sin sesión: 404 de verdad.
+          if (u === '/') { req.uri = '/landing.html'; return req; }
+          if (u === '/index.html' || u === '/landing.html') {
+            return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: '/' }, 'cache-control': { value: 'no-store' } } };
+          }
+          return { statusCode: 404, statusDescription: 'Not Found',
+                   headers: { 'content-type': { value: 'text/html; charset=utf-8' }, 'cache-control': { value: 'no-store' } },
+                   body: '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+                     + '<meta name="robots" content="noindex"><title>Página no encontrada · Runch</title>'
+                     + '<body style="margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;gap:12px;font:16px system-ui;background:#F6F4EE;color:#1F1F1F">'
+                     + '<h1 style="font-weight:500;margin:0">Esta página no existe</h1><a href="/" style="color:#5A6B32">Ir a la portada de Runch</a>' };
         }
 
   # Pasa el dominio público a la Lambda de login (para la dirección de vuelta de Google).

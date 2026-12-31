@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { PullToRefresh, useManualSync } from './sync';
 import { startTracking, track } from './track';
 import { DailyBrief } from './brief';
@@ -69,6 +69,8 @@ import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
 import ActivityDetail from './pages/ActivityDetail';
 import Chat from './Chat';
+import { press } from './ui';
+import { GLASS, slide, slot, useDir } from './liquid';
 import { GoogleHealthAlert, GoogleHealthDialog, useGoogleReturn } from './googleHealth';
 import { LATEST, WhatsNew } from './whatsnew';
 import { Spotlight } from './spotlight';
@@ -106,12 +108,22 @@ function usePageFromHash() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  const go = (k: string) => {
+  // La barra y las pestañas cambian al momento (`page`); la pantalla nueva se prepara por detrás sin cortar la animación (`shown`).
+  const shown = useDeferredValue(page);
+  const toTop = useRef(false);
+  const now = useRef(page);
+  now.current = page;
+  const go = useCallback((k: string) => {
+    if (k === now.current) window.scrollTo({ top: 0, behavior: 'instant' });
+    else toTop.current = true;
     window.location.hash = k;
-    // Página nueva: arriba al instante (con animación se ve la página nueva "bajando").
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  };
-  return [page, go] as const;
+  }, []);
+  // Página nueva: arriba al instante, justo cuando aparece (con animación se ve "bajando"). Al volver atrás manda el navegador.
+  useLayoutEffect(() => {
+    if (toTop.current) window.scrollTo({ top: 0, behavior: 'instant' });
+    toTop.current = false;
+  }, [shown]);
+  return [page, shown, go] as const;
 }
 
 function ModeMenu({
@@ -160,9 +172,9 @@ function ModeMenu({
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         slotProps={{ paper: { sx: { mt: 1, width: 296, maxWidth: 'calc(100vw - 24px)', borderRadius: R.card, p: 1,
           border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
-          boxShadow: '0 10px 36px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.06)' } } }}>
+          boxShadow: 'var(--glass-edge), 0 10px 36px rgba(0,0,0,.18)' } } }}>
         {me && (
-          <Box onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}
+          <Box {...press(() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); })} aria-label="Tu plan y suscripción" data-t="menu-tu-plan"
             sx={{ mx: 0.5, mt: 0.25, mb: 1, p: 1.5, borderRadius: R.box, cursor: 'pointer',
               background: `linear-gradient(135deg, ${brandTint(14)} 0%, ${brandTint(5)} 100%)`,
               border: '1px solid', borderColor: brandTint(20),
@@ -204,12 +216,12 @@ function ModeMenu({
           })}
         </Box>
 
-        <MenuItem sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-brief')); }}>
+        <MenuItem data-t="menu-resumen" sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-brief')); }}>
           <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><AutoAwesomeOutlined fontSize="small" /></Box></ListItemIcon>
           <ListItemText primary="Resumen del día" secondary="Cómo vas hoy y lo que has hecho"
             slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
         </MenuItem>
-        <MenuItem sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-whatsnew')); }}>
+        <MenuItem data-t="novedades" sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new Event('open-whatsnew')); }}>
           <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><NewReleasesOutlined fontSize="small" /></Box></ListItemIcon>
           <ListItemText primary="Novedades" secondary="Últimas mejoras añadidas"
             slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
@@ -253,7 +265,7 @@ function ModeMenu({
 
         <Divider sx={{ my: 1, mx: 1 }} />
 
-        <MenuItem sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}>
+        <MenuItem data-t="menu-tu-plan" sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}>
           <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><WorkspacePremiumOutlined fontSize="small" /></Box></ListItemIcon>
           <ListItemText primary="Tu plan y suscripción" secondary={me?.plan === 'comp' ? 'Invitación: todo incluido' : me?.entitled ? 'Gestionar Runch Plus' : 'Gratis · ver Runch Plus'}
             slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
@@ -327,9 +339,10 @@ const OWNER_ONLY = new Set(['analisis']);
 /** Selector de subpágina tipo "segmented control" con pastilla deslizante suave. */
 function SubTabs({ section, page, go, owner }: { section: Section; page: string; go: (k: string) => void; owner: boolean }) {
   const tabs = section.pages.filter((k) => !SUB_PARENT[k] && (owner || !OWNER_ONLY.has(k)));
+  const activeIdx = Math.max(0, tabs.indexOf(SUB_PARENT[page] ?? page));
+  const dir = useDir(activeIdx);
   if (tabs.length < 2) return null;
   const many = tabs.length > 3;  // 4 pestañas en el móvil: letra y márgenes algo menores
-  const activeIdx = Math.max(0, tabs.indexOf(SUB_PARENT[page] ?? page));
   return (
     <Box sx={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
       p: 0.5, borderRadius: R.seg, mb: 3, width: { xs: '100%', sm: 'fit-content' }, minWidth: { sm: tabs.length * 108 },
@@ -337,9 +350,7 @@ function SubTabs({ section, page, go, owner }: { section: Section; page: string;
       <Box aria-hidden sx={{
         position: 'absolute', top: 4, bottom: 4, borderRadius: R.control, bgcolor: SEG_CHIP,
         boxShadow: '0 1px 4px rgba(0,0,0,.10), 0 0 0 0.5px rgba(0,0,0,.04)',
-        width: `calc((100% - 8px) / ${tabs.length})`,
-        left: `calc(4px + (100% - 8px) / ${tabs.length} * ${activeIdx})`,
-        transition: 'left 320ms cubic-bezier(.22, 1, .36, 1), width 320ms cubic-bezier(.22, 1, .36, 1)',
+        ...slot(activeIdx, tabs.length), transition: slide(dir),
       }} />
       {tabs.map((k) => {
         const on = k === (SUB_PARENT[page] ?? page);
@@ -363,31 +374,53 @@ function SubTabs({ section, page, go, owner }: { section: Section; page: string;
 
 /** Barra inferior flotante tipo "cristal" (móvil): 4 secciones + botón del chat aparte. */
 function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section; go: (k: string) => void; last: Record<string, string>; sections: Section[] }) {
-  // Barra de cristal (a juego con la cabecera): iconos grises y la sección activa en el terracota del logo.
-  // El botón del chat va en terracota sólido para que destaque.
-  const glass = {
-    bgcolor: 'color-mix(in srgb, var(--mui-palette-background-paper) 72%, transparent)',
-    backdropFilter: 'blur(24px) saturate(180%)', WebkitBackdropFilter: 'blur(24px) saturate(180%)',
-    border: '0.5px solid color-mix(in srgb, var(--mui-palette-text-primary) 10%, transparent)',
-    boxShadow: '0 8px 32px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.5)',
-  } as const;
-  const chatBtn = { background: 'linear-gradient(135deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 55%, var(--pistacho)) 100%)', border: 0, boxShadow: `0 8px 24px ${brandTint(35)}, inset 0 1px 0 rgba(255,255,255,.3)` } as const;
+  // Barra de cristal: iconos grises y la sección activa en su color, dentro de una burbuja que se estira al moverse.
+  // También se puede arrastrar el dedo por la barra: la burbuja lo sigue y al soltar abre la sección de debajo.
+  const n = SECTIONS.length;
+  const active = Math.max(0, SECTIONS.findIndex((x) => x.key === current.key));
+  const dir = useDir(active);
+  const bar = useRef<HTMLDivElement>(null);
+  const down = useRef<{ x: number; moved: boolean } | null>(null);
+  const skipClick = useRef(false);
+  const [drag, setDrag] = useState<number | null>(null);  // posición del dedo en la barra, de 0 a 1
+  const under = drag == null ? active : Math.min(n - 1, Math.floor(drag * n));
+  const at = (x: number) => { const b = bar.current!.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - b.left - 4) / (b.width - 8))); };
+  const move = (e: React.PointerEvent) => {
+    const s = down.current;
+    if (!s || (!s.moved && Math.abs(e.clientX - s.x) < 12)) return;
+    if (!s.moved) { s.moved = true; bar.current?.setPointerCapture(e.pointerId); }
+    const to = at(e.clientX);
+    if (Math.min(n - 1, Math.floor(to * n)) !== under) haptic('tap');
+    setDrag(to);
+  };
+  const release = (e: React.PointerEvent) => {
+    const moved = down.current?.moved;
+    down.current = null; setDrag(null);
+    if (!moved) return;
+    skipClick.current = true; window.setTimeout(() => { skipClick.current = false; }, 60);
+    const sec = SECTIONS[Math.min(n - 1, Math.floor(at(e.clientX) * n))];
+    if (sec.key !== current.key) { track('tap', 'barra-arrastrar'); go(last[sec.key] ?? sec.pages[0]); }
+  };
+  const chatBtn = { background: 'linear-gradient(135deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 55%, var(--pistacho)) 100%)', border: 0, boxShadow: `0 8px 24px ${brandTint(35)}, inset 0 1px 0 rgba(255,255,255,.5), inset 0 0 0 1px rgba(255,255,255,.14), inset 0 -10px 16px -12px rgba(255,255,255,.55)` } as const;
   return (
     <Box component="nav" sx={{ position: 'fixed', zIndex: 20, left: 12, right: 12, bottom: 'max(10px, calc(env(safe-area-inset-bottom) - 12px))',
       display: 'flex', gap: 1, alignItems: 'center', maxWidth: 520, mx: 'auto', transform: 'translateZ(0)',
       // Con el teclado abierto se esconde: si no, se queda flotando encima del teclado o a media pantalla.
       'html[data-kb="1"] &': { display: 'none' } }}>
-      <Box sx={{ ...glass, flex: 1, height: 64, borderRadius: R.dialog, display: 'flex', p: 0.5, position: 'relative' }}>
-        {/* Burbuja que se desliza hasta la sección activa (efecto líquido, con rebote suave) */}
-        <Box aria-hidden sx={{ position: 'absolute', top: 4, bottom: 4, borderRadius: R.card, bgcolor: brandTint(15, sectionInk(current.key)),
-          width: `calc((100% - 8px) / ${SECTIONS.length})`,
-          left: `calc(4px + (100% - 8px) / ${SECTIONS.length} * ${Math.max(0, SECTIONS.findIndex((x) => x.key === current.key))})`,
-          transition: 'left 560ms cubic-bezier(.34,1.4,.64,1), width 560ms cubic-bezier(.34,1.4,.64,1), background-color .4s ease',
-          boxShadow: 'none' }} />
-        {SECTIONS.map((sec) => {
-          const on = sec.key === current.key;
+      <Box ref={bar} onPointerDown={(e: React.PointerEvent) => { down.current = { x: e.clientX, moved: false }; }} onPointerMove={move} onPointerUp={release}
+        onPointerCancel={() => { down.current = null; setDrag(null); }}
+        onClickCapture={(e: React.MouseEvent) => { if (skipClick.current) { e.stopPropagation(); e.preventDefault(); } }}
+        sx={{ ...GLASS, flex: 1, height: 64, borderRadius: R.dialog, display: 'flex', p: 0.5, position: 'relative', touchAction: 'pan-y', userSelect: 'none', WebkitUserSelect: 'none' }}>
+        <Box aria-hidden data-bubble sx={{ position: 'absolute', top: 4, bottom: 4, borderRadius: R.card, bgcolor: brandTint(15, sectionInk(SECTIONS[under].key)),
+          ...(drag == null ? slot(active, n) : slot(Math.min(n - 1, Math.max(0, drag * n - 0.5)), n)),
+          transition: `${drag == null ? slide(dir) : 'left 90ms linear, right 90ms linear'}, background-color .4s ease, transform .35s cubic-bezier(.3, 1.5, .5, 1)`,
+          transform: drag == null ? 'none' : 'scale(1.05, 1.1)', 'div:active > &': { transform: drag == null ? 'scale(1.03, 1.06)' : 'scale(1.05, 1.1)' },
+          boxShadow: 'inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent), inset 0 -6px 10px -8px color-mix(in srgb, #fff 60%, transparent)',
+          '[data-mui-color-scheme="dark"] &': { boxShadow: 'inset 0 1px 0 rgba(255,255,255,.16), inset 0 -6px 10px -8px rgba(255,255,255,.14)' } }} />
+        {SECTIONS.map((sec, i) => {
+          const on = i === under;
           return (
-            <Box key={sec.key} component="button" onClick={() => { haptic('tap'); go(last[sec.key] ?? sec.pages[0]); }} aria-label={sec.label}
+            <Box key={sec.key} component="button" onClick={() => { haptic('tap'); go(last[sec.key] ?? sec.pages[0]); }} aria-label={sec.label} aria-current={i === active ? 'page' : undefined}
               sx={{ flex: 1, border: 0, borderRadius: R.card, cursor: 'pointer', font: 'inherit', display: 'flex', flexDirection: 'column',
                 alignItems: 'center', justifyContent: 'center', gap: 0.25, color: on ? sectionInk(sec.key) : 'text.secondary',
                 position: 'relative', zIndex: 1, background: 'transparent',
@@ -406,7 +439,7 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
           );
         })}
       </Box>
-      <Box component="button" data-chat-btn aria-label="Pregúntale a la IA" onClick={() => { haptic('tap'); window.dispatchEvent(new Event('open-chat')); }}
+      <Box component="button" data-chat-btn data-t="chat" aria-label="Pregúntale a la IA" onClick={() => { haptic('tap'); window.dispatchEvent(new Event('open-chat')); }}
         sx={{ ...chatBtn, width: 64, height: 64, borderRadius: R.dialog, cursor: 'pointer', display: 'grid', placeItems: 'center',
           transition: 'transform .3s cubic-bezier(.34,1.4,.64,1)', '&:active': { transform: 'scale(0.9)' },
           color: '#FFFFFF', '& svg': { fontSize: 24 } }}>
@@ -416,48 +449,49 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
   );
 }
 
-/** Cuánto sobresale el desenfoque por debajo de la cabecera (px): empieza DEBAJO del logo y la barra, nunca encima. */
-const HEADER_FADE = 34;
+/** Cuánto sobresale el cristal por debajo de la cabecera (px): ahí se deshace hasta desaparecer. */
+const HEADER_FADE = 32;
 
-/** Arriba del todo (y con un diálogo abierto) es `false`: no hay faldón de desenfoque debajo. */
-function useScrolled(threshold = 4) {
-  const [scrolled, setScrolled] = useState(false);
+/** Cristal de la cabecera: el contenido pasa por detrás, cada vez más borroso y más tapado cuanto más arriba, sin
+ *  borde, línea ni escalón. Las distancias se miden desde el borde de abajo, así valen con cualquier alto.
+ *  - Velo: casi opaco arriba (se une a la barra de estado) y translúcido detrás del logo; cae en curva suave.
+ *  - Desenfoque: capas de menos a más fuerza que se relevan; con una sola se veía el texto doble (nítido y borroso).
+ *  - Con la página arriba del todo queda recogido tras la cabecera y sale al mismo ritmo que el scroll: nada se
+ *    enciende de golpe. No se anima la opacidad: mientras es menor que 1 el navegador apaga `backdrop-filter`.
+ *  El logo y los botones van en una capa superior y nunca se desenfocan. No recibe toques. */
+const GLASS_VEIL = `linear-gradient(to top, ${([[0, 0], [4, 5], [8, 15], [13, 31], [18, 48], [23, 61], [29, 70], [38, 77], [54, 82]] as const)
+  .map(([y, a]) => `color-mix(in srgb, var(--mui-palette-background-default) ${a}%, transparent) ${y}px`).join(', ')}, color-mix(in srgb, var(--mui-palette-background-default) 96%, transparent) 100%)`;
+/** [desenfoque px, empieza a verse a, entero a] en px desde abajo. */
+const GLASS_BLUR = [[1.5, 0, 7], [4, 3, 13], [9, 7, 20], [18, 13, 30]] as const;
+
+function HeaderGlass() {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    let raf = 0;
-    const read = () => { raf = 0; setScrolled(window.scrollY > threshold && document.documentElement.dataset.modal !== '1'); };
+    let raf = 0, last = -1;
+    const read = () => {
+      raf = 0;
+      const out = Math.min(Math.max(window.scrollY, 0), HEADER_FADE);
+      if (out !== last && ref.current) { last = out; ref.current.style.transform = `translateY(${out - HEADER_FADE}px)`; }
+    };
     const on = () => { if (!raf) raf = requestAnimationFrame(read); };
     read();
     window.addEventListener('scroll', on, { passive: true });
     window.addEventListener('pageshow', on);
-    const mo = new MutationObserver(on);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-modal'] });
-    return () => { window.removeEventListener('scroll', on); window.removeEventListener('pageshow', on); mo.disconnect(); if (raf) cancelAnimationFrame(raf); };
-  }, [threshold]);
-  return scrolled;
-}
-
-/** Faldón de desenfoque progresivo ESTRICTAMENTE DEBAJO del AppBar (`top: 100%`).
- *  Detrás y encima del logo el AppBar es 100 % color sólido (`background.default`), sin blur; justo por debajo del
- *  borde inferior del logo y la barra se extiende este faldón de 34 px donde el contenido se desenfoca y funde. */
-function HeaderBlur({ on }: { on: boolean }) {
-  const veil = (pct: number) => `color-mix(in srgb, var(--mui-palette-background-default) ${pct}%, transparent)`;
-  const layers: [number, string][] = [
-    [14, 'linear-gradient(to bottom, #000 0%, #000 18%, transparent 62%)'],
-    [6, 'linear-gradient(to bottom, #000 0%, #000 36%, transparent 88%)'],
-    [2, 'linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%)'],
-  ];
-  const base = { position: 'absolute', inset: 0, pointerEvents: 'none' } as const;
+    return () => { window.removeEventListener('scroll', on); window.removeEventListener('pageshow', on); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+  const layer = { position: 'absolute', inset: 0 } as const;
   return (
-    <Box aria-hidden data-header-blur sx={{
-      position: 'absolute', left: 0, right: 0, top: '100%', height: HEADER_FADE, pointerEvents: 'none',
-      opacity: on ? 1 : 0, visibility: on ? 'visible' : 'hidden',
-      transition: on ? 'opacity .22s ease' : 'opacity .22s ease, visibility 0s linear .22s',
-    }}>
-      {layers.map(([blur, mask]) => {
-        const filter = on ? `blur(${blur}px)` : 'none';
-        return <Box key={blur} sx={{ ...base, backdropFilter: filter, WebkitBackdropFilter: filter, maskImage: mask, WebkitMaskImage: mask }} />;
+    <Box ref={ref} aria-hidden data-header-glass sx={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: -HEADER_FADE, pointerEvents: 'none' }}>
+      {GLASS_BLUR.map(([blur, from, full]) => {
+        const filter = `blur(${blur}px)`; // sin `saturate`: teñía de rosa el fondo beige
+        const mask = `linear-gradient(to top, transparent ${from}px, #000 ${full}px)`;
+        return <Box key={blur} sx={{ ...layer, backdropFilter: filter, WebkitBackdropFilter: filter, maskImage: mask, WebkitMaskImage: mask,
+          '@media (prefers-reduced-transparency: reduce)': { display: 'none' } }} />;
       })}
-      <Box sx={{ ...base, background: `linear-gradient(to bottom, var(--mui-palette-background-default) 0%, ${veil(74)} 30%, ${veil(32)} 68%, transparent 100%)` }} />
+      <Box sx={{ ...layer, background: GLASS_VEIL,
+        // Al rebotar arriba (iOS) o recogido, tapa también lo que queda por encima.
+        '&::before': { content: '""', position: 'absolute', left: 0, right: 0, bottom: '100%', height: 200, bgcolor: 'background.default' },
+        '@media (prefers-reduced-transparency: reduce)': { background: `linear-gradient(to top, transparent, var(--mui-palette-background-default) ${HEADER_FADE}px)` } }} />
     </Box>
   );
 }
@@ -466,7 +500,7 @@ export default function App() {
   const { data, checking, fresh, clearFresh, check } = useGarminData(60_000);
   const [info, setInfo] = useState<string | null>(null);
   const now = useNow();
-  const [page, go] = usePageFromHash();
+  const [page, shown, go] = usePageFromHash();
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('md'));
   const [last, setLast] = useState<Record<string, string>>({});
@@ -480,7 +514,6 @@ export default function App() {
   useEffect(() => { if (signedIn) startTracking(); }, [signedIn]);
   useEffect(() => { if (signedIn) track('view', page.startsWith('act-') ? 'entreno-detalle' : page); }, [signedIn, page]);
   const [dialog, setDialog] = useState<null | 'admin' | 'key' | 'delete' | 'google'>(null);
-  const scrolled = useScrolled(4);
   // Vuelta de Google Health (reconectar desde la app): se avisa una vez.
   const googleReturn = useGoogleReturn();
   const hasData = !!data;
@@ -525,11 +558,24 @@ export default function App() {
   // Tras guardar algo (marca, test, cómo estás…) la API ya ha reescrito data.js: se vuelve a leer
   useEffect(() => { const on = () => { check(); }; window.addEventListener('gs-refresh', on); return () => window.removeEventListener('gs-refresh', on); }, [check]);
 
-  const actId = page.startsWith('act-') ? Number(page.slice(4)) : null;
+  const actOf = (p: string) => (p.startsWith('act-') ? Number(p.slice(4)) : null);
   // Invitadas: las páginas solo de la dueña llevan a Hoy.
-  const blocked = OWNER_ONLY.has(page) && !!me && !isOwner;
-  const pageKey = actId != null ? 'entreno' : blocked ? 'hoy' : (PAGES.some((p) => p.key === page) ? page : 'hoy');
+  const keyOf = (p: string) => (actOf(p) != null ? 'entreno' : OWNER_ONLY.has(p) && !!me && !isOwner ? 'hoy' : PAGES.some((x) => x.key === p) ? p : 'hoy');
+  const actId = actOf(page), pageKey = keyOf(page);
   const section = sectionOf(pageKey);
+  // Lo que se ve en pantalla: va un instante por detrás de la barra (ver usePageFromHash)
+  const shownAct = actOf(shown), shownKey = keyOf(shown), shownSection = sectionOf(shownKey);
+  const googleSource = me?.source === 'google';
+  const content = useMemo(() => {
+    if (!viewData) return null;
+    if (shownAct == null) return <ErrorBoundary key={shownKey}><Box className="gs-page-enter">{(PAGES.find((p) => p.key === shownKey) ?? PAGES[0]).render(viewData, go)}</Box></ErrorBoundary>;
+    return (
+      <ErrorBoundary key={shownAct}><Box className="gs-page-enter"><ActivityDetail data={viewData} id={shownAct} reload={actReload} refreshing={syncing}
+        onRefresh={googleSource ? undefined : () => { haptic('tap'); track('act', 'activity-refresh'); sync(shownAct); }}
+        back={() => (window.history.length > 1 ? window.history.back() : go('entreno'))} /></Box></ErrorBoundary>
+    );
+    // `now` cambia cada minuto: así los «hace 5 min» de las pantallas siguen al día
+  }, [viewData, shownAct, shownKey, go, actReload, syncing, googleSource, sync, now]);  // eslint-disable-line react-hooks/exhaustive-deps
   const sections = SECTIONS.filter((x) => !x.owner || isOwner);
   // El logo lleva al inicio: Hoy → Resumen, arriba del todo.
   const goHome = () => {
@@ -554,7 +600,6 @@ export default function App() {
     );
   }
 
-  const current = PAGES.find((p) => p.key === pageKey) ?? PAGES[0];
   const generated = new Date(viewData.generatedAt);
   const srcName = me?.source === 'google' ? 'Google Health' : 'Garmin';
   const statusLabel = syncing ? `Conectando con ${srcName}…` : hasData ? `Actualizado ${relative(generated, now)}` : 'Sin datos aún';
@@ -564,24 +609,23 @@ export default function App() {
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', pb: mobile ? 'calc(92px + env(safe-area-inset-bottom))' : 6 }}>
       {/* Cabecera fija (no "sticky"): no se mueve con el scroll, el rebote ni los diálogos. Con el teclado
           abierto iOS desplaza la vista: la cabecera la sigue (--vv-top) para no irse por arriba. */}
-      {/* Sin fondo propio ni línea: el desenfoque progresivo de detrás (HeaderBlur) hace de cabecera. */}
-      {/* iOS 26 difumina por su cuenta (efecto de borde) cualquier elemento `fixed` pegado arriba: logo e iconos salían
-          borrosos. Arriba del todo la cabecera va como parte de la página (`absolute`, nada fijo que difuminar) y solo
-          pasa a fija, con el desenfoque propio, al bajar. */}
-      <AppBar position="fixed" sx={{ pt: { xs: 'calc(env(safe-area-inset-top) + 10px)', sm: 'env(safe-area-inset-top)' }, bgcolor: 'background.default',
+      {/* Sin fondo propio ni línea: el cristal de detrás (HeaderGlass) hace de cabecera. La barra de estado del iPhone
+          es de color sólido (index.html), así iOS no pinta su propio desenfoque encima del logo. */}
+      <AppBar position="fixed" sx={{ pt: { xs: 'calc(env(safe-area-inset-top) + 10px)', sm: 'env(safe-area-inset-top)' }, bgcolor: 'transparent',
         backgroundImage: 'none', boxShadow: 'none',
         'html[data-kb="1"] &': { transform: 'translateY(var(--vv-top, 0px))' },
         // Con un diálogo a pantalla completa (novedades, comida…) la cabecera se quita de en medio para que no asome.
         'html:has(.MuiDialog-paperFullScreen) &': { visibility: 'hidden' } }}>
-        <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 2 }}>
+        <HeaderGlass />
+        <Container maxWidth="lg" sx={{ position: 'relative' }}>
           <Toolbar disableGutters sx={{ gap: { xs: 1, sm: 1.5 }, minHeight: { xs: 56, sm: 68 } }}>
             {mobile ? (
-              <Box sx={{ flex: 1, minWidth: 0, lineHeight: 1 }}>
+              <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '2px' }}>
                 <Box component="button" aria-label="Ir al inicio" onClick={goHome}
-                  sx={{ p: 0, border: 0, background: 'none', cursor: 'pointer', display: 'inline-flex', '&:active': { transform: 'scale(0.96)' } }}>
+                  sx={{ p: 0, border: 0, background: 'none', cursor: 'pointer', display: 'flex', '&:active': { transform: 'scale(0.96)' } }}>
                   <Wordmark height={26} />
                 </Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2 }} noWrap>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2, maxWidth: '100%' }} noWrap>
                   {statusLabel}
                 </Typography>
               </Box>
@@ -593,7 +637,7 @@ export default function App() {
             )}
             {!mobile && (
               <Tabs value={section.key} onChange={(_, v) => { const sec = SECTIONS.find((x) => x.key === v)!; go(last[sec.key] ?? sec.pages[0]); }}
-                sx={{ flex: 1, minWidth: 0, ml: 3, '& .MuiTabs-indicator': { height: 3, borderRadius: '3px 3px 0 0' } }}>
+                sx={{ flex: 1, minWidth: 0, ml: 3, '& .MuiTabs-indicator': { height: 36, bottom: 6, borderRadius: R.control, bgcolor: brandTint(15, sectionInk(section.key)), transition: 'left 420ms cubic-bezier(.3, 1.2, .5, 1), width 320ms cubic-bezier(.22, 1, .36, 1)' }, '& .MuiTab-root': { zIndex: 1 } }}>
                 {sections.map((sec) => <Tab key={sec.key} value={sec.key} label={sec.label} icon={sec.owner ? <LockRounded sx={{ fontSize: 14, color: BRAND_INK }} /> : undefined} iconPosition="end" sx={{ minHeight: 48 }} />)}
               </Tabs>
             )}
@@ -610,7 +654,7 @@ export default function App() {
             )}
             {Date.now() - new Date(`${LATEST.date}T00:00:00`).getTime() < 30 * 864e5 && (
               <Tooltip title="Novedades">
-                <IconButton data-new="news-button" aria-label="Novedades" onClick={() => window.dispatchEvent(new Event('open-whatsnew'))} sx={{ color: 'primary.main', p: { xs: 1, sm: 1 } }}>
+                <IconButton data-new="news-button" data-t="novedades" aria-label="Novedades" onClick={() => window.dispatchEvent(new Event('open-whatsnew'))} sx={{ color: 'primary.main', p: { xs: 1, sm: 1 } }}>
                   <NewReleasesOutlined />
                 </IconButton>
               </Tooltip>
@@ -619,7 +663,6 @@ export default function App() {
               onInfo={setInfo} me={me} onAccount={setDialog} />
           </Toolbar>
         </Container>
-        <HeaderBlur on={scrolled} />
       </AppBar>
       {/* Hueco del mismo alto que la cabecera fija */}
       <Box aria-hidden sx={{ pt: { xs: 'calc(env(safe-area-inset-top) + 10px)', sm: 'env(safe-area-inset-top)' } }}><Toolbar sx={{ minHeight: { xs: 56, sm: 68 } }} /></Box>
@@ -652,15 +695,11 @@ export default function App() {
             Has usado el tope de IA de este mes{isOwner ? ` (${me.budgetUsd} $)` : ''}. Los textos del coach y el chat vuelven el día 1; tus datos se siguen actualizando.
           </Alert>
         )}
-        {actId == null && <SubTabs section={section} page={pageKey} go={go} owner={isOwner} />}
-        {actId == null && pageKey === 'hoy' && remote && vapid && me && pushState === 'inactive' && (mobile || !me.pushEnabled) && (
+        {shownAct == null && <SubTabs section={shownSection} page={section === shownSection ? pageKey : shownKey} go={go} owner={isOwner} />}
+        {shownAct == null && shownKey === 'hoy' && remote && vapid && me && pushState === 'inactive' && (mobile || !me.pushEnabled) && (
           <MorningPushCard vapid={vapid} onActivated={onPushActivated} onInfo={setInfo} />
         )}
-        {actId != null
-          ? <ErrorBoundary key={actId}><Box className="gs-page-enter"><ActivityDetail data={viewData} id={actId} reload={actReload} refreshing={syncing}
-            onRefresh={me?.source === 'google' ? undefined : () => { haptic('tap'); track('act', 'activity-refresh'); sync(actId); }}
-            back={() => (window.history.length > 1 ? window.history.back() : go('entreno'))} /></Box></ErrorBoundary>
-          : <ErrorBoundary key={pageKey}><Box className="gs-page-enter">{current.render(viewData, go)}</Box></ErrorBoundary>}
+        {content}
         <Typography variant="caption" color="text.disabled" sx={{ display: 'block', textAlign: 'center', textWrap: 'balance', mt: 6 }}>
           {me?.source === 'google' ? 'Datos de Google Health' : 'Datos de Garmin Connect'} · No es consejo médico · {hasData ? `actualizado ${relative(generated, now)}` : 'sin datos todavía'}
         </Typography>
@@ -673,7 +712,7 @@ export default function App() {
       <GoogleHealthDialog open={dialog === 'google'} onClose={() => setDialog(null)} me={me} onChanged={setInfo} />
       {mobile && <PullToRefresh onRefresh={() => { sync(); }} busy={syncing} />}
 
-      <Chat showFab={!mobile} />
+      <Chat showFab={!mobile} showCost={isOwner} />
       <WhatsNew me={me} go={go} ready={!!me} />
       <WelcomeTour me={me} />
       <PlanDialog />

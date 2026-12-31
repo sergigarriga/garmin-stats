@@ -10,7 +10,7 @@ import { type GarminData, toDate, type Tri, type TriPrediction, type TriSport } 
 import { dateShort, dec1, duration, hmShort, int, pace, speedOf } from '../format';
 import { R, SPORTS, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, InfoTip, PillTabs, SectionTitle, chartSx } from '../ui';
+import { CARD_SX, InfoTip, PillTabs, SectionTitle, chartSx, press } from '../ui';
 
 const SPORT: Record<TriSport, { label: string; group: string; verb: string }> = {
   swim: { label: 'Natación', group: 'Natación', verb: 'a nadar' }, bike: { label: 'Bici', group: 'Bici', verb: 'a la bici' },
@@ -146,7 +146,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
           <SectionTitle>Tus carreras</SectionTitle>
           <Card sx={{ ...CARD_SX, py: 1 }}>
             {tri.races.map((r, i) => (
-              <Box key={r.id} role="button" onClick={() => go(`act-${r.id}`)} sx={{ py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer' }}>
+              <Box key={r.id} {...press(() => go(`act-${r.id}`))} sx={{ py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer' }}>
                 <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1.5, alignItems: 'baseline' }}>
                   <Box sx={{ minWidth: 0 }}><Typography noWrap sx={{ fontWeight: 600 }}>{r.name ?? r.kind}</Typography>
                     <Typography variant="caption" color="text.secondary">{r.kind} · {dateShort(toDate(r.d))} {toDate(r.d).getFullYear()}</Typography></Box>
@@ -168,7 +168,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
       <SectionTitle help="transition">Transiciones entrenadas</SectionTitle>
       <Card sx={{ ...CARD_SX, py: tri.bricks.length ? 1 : undefined }}>
         {tri.bricks.length ? tri.bricks.map((x, i) => (
-          <Stack key={x.runId} direction="row" spacing={1.5} role="button" onClick={() => go(`act-${x.runId}`)}
+          <Stack key={x.runId} direction="row" spacing={1.5} {...press(() => go(`act-${x.runId}`))}
             sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
             <Typography variant="body2" color="text.secondary" sx={{ width: 52, flexShrink: 0 }}>{dateShort(toDate(x.d))}</Typography>
             <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>{x.bikeKm ? `${dec1(x.bikeKm)} km` : `${x.bikeMin} min`} de bici + {x.runKm ? `${dec1(x.runKm)} km` : `${x.runMin} min`} corriendo</Typography>

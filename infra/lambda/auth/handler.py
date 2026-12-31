@@ -128,6 +128,7 @@ _WM_TILE = urllib.parse.quote(
 BG = '<div class="bg" aria-hidden="true">' + "<i></i>" * 14 + "</div>"
 
 BASE_CSS = """
+@font-face{font-family:"Google Sans Flex";font-weight:400 600;font-display:swap;src:url(/fonts/google-sans-flex-latin.woff2) format("woff2")}
 :root{--bg:#F6F4EE;--card:#FFFFFF;--text:#1F1F1F;--muted:#444746;--line:#E6E2D8;--brand:#5A6B32;--logo:#5A6B32;--motif:#5A6B32;--mo:.09;
  --note:#EEF1E4;--btn:#FFFFFF;--btnText:#1F1F1F;--btnLine:#747775;--shadow:0 1px 2px rgba(70,84,42,.06),0 12px 40px rgba(70,84,42,.10);
  --wm:url("data:image/svg+xml,""" + _WM_TILE + """")}
@@ -153,19 +154,19 @@ html,body{min-height:100%}
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden;touch-action:manipulation;
  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 main{position:relative;z-index:1;flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:8px 0 20px}
-.card{width:100%;max-width:408px;background:var(--card);border:1px solid var(--line);border-radius:32px;box-shadow:var(--shadow);
+.card{width:100%;max-width:408px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
  padding:clamp(28px,7vw,40px) clamp(22px,6vw,36px) clamp(24px,6vw,32px);text-align:center}
 .card .wm{height:clamp(44px,13vw,56px);margin:0 auto 22px}
 h1{font-size:clamp(24px,6.6vw,28px);line-height:1.15;font-weight:500;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
 h1 em{font-style:normal;color:var(--brand)}
 .lead{color:var(--muted);font-size:16px;line-height:1.5;margin:0 0 24px;text-wrap:pretty}
-.msg{background:var(--note);border-radius:16px;padding:12px 16px;margin:0 0 16px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
-.btn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:54px;padding:8px 24px;border-radius:999px;width:100%;
+.msg{background:var(--note);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.btn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:8px 24px;border-radius:14px;width:100%;
  background:var(--btn);color:var(--btnText);border:1px solid var(--btnLine);text-decoration:none;font-weight:500;font-size:16px;
  transition:box-shadow .2s,transform .2s}
 .btn svg{flex:none}
 .btn:hover{box-shadow:0 1px 3px rgba(0,0,0,.14),0 6px 16px rgba(0,0,0,.10)}.btn:active{transform:scale(.985)}
-.btn:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:999px}
+.btn:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
 .note{display:flex;gap:8px;align-items:flex-start;justify-content:center;color:var(--muted);font-size:13px;line-height:1.45;margin:18px 0 0;text-align:left}
 .note svg{flex:none;margin-top:2px;color:var(--brand)}
 footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:12px;line-height:1.7;padding:0 4px}
@@ -175,39 +176,24 @@ footer a{color:inherit;display:inline-block;padding:4px 2px}
 """
 
 
-def landing(message: str = "", button_href: str = "/auth/login?go=1", button_text: str = "Continuar con Google",
-            status=200, *, indexable: bool = False, base: str = ""):
+def landing(message: str = "", button_href: str = "/auth/login?go=1", button_text: str = "Continuar con Google", status=200):
+    """La puerta de entrada (y sus mensajes). No se indexa: la portada pública es `web/public/landing.html`, en «/»."""
     msg = f'<p class="msg" role="status">{message}</p>' if message else ""
-    robots = "index,follow" if indexable else "noindex,nofollow"
-    desc = "El sueño, el corazón y los entrenos de tu reloj Garmin o Google Health en un solo sitio, con un plan que se adapta a ti cada semana."
-    meta = ""
-    if indexable and base:
-        safe_base = html.escape(base, quote=True)
-        meta = (
-            f'\n<link rel="canonical" href="{safe_base}/auth/login">'
-            '\n<meta property="og:type" content="website">'
-            '\n<meta property="og:site_name" content="Runch">'
-            '\n<meta property="og:locale" content="es_ES">'
-            '\n<meta property="og:title" content="Runch · Tu salud, clara y a tu medida">'
-            f'\n<meta property="og:description" content="{desc}">'
-            f'\n<meta property="og:url" content="{safe_base}/auth/login">'
-            f'\n<meta property="og:image" content="{safe_base}/icons/icon-512-v2.png">'
-        )
+    desc = "Entra en Runch con tu cuenta de Google."
     page_html = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
-<meta name="robots" content="{robots}"><title>Runch · Tu salud, clara y a tu medida</title>
-<meta name="description" content="{desc}">{meta}
+<meta name="robots" content="noindex,follow"><title>Entrar · Runch</title>
+<meta name="description" content="{desc}">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Runch">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/icons/icon-192-v2.png" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..600&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>{CSS}</style></head><body>{BG}
 <main>
  <section class="card">
-  <div class="wm" role="img" aria-label="Runch">{LOGO}</div>
+  <a class="wm" href="/" aria-label="Runch, inicio">{LOGO}</a>
   <h1>Tu salud, <em>clara y a tu medida</em></h1>
   <p class="lead">El sueño, el corazón y los entrenos de tu reloj en un solo sitio, con un plan que se adapta a ti cada semana.</p>
   {msg}<a class="btn" href="{button_href}">{G_LOGO}<span>{button_text}</span></a>
@@ -226,7 +212,7 @@ def page(title, text, button=""):
 
 # ------------------------------------------------------------------ páginas legales (públicas, sin sesión)
 # Sin emails personales: el contacto público es la cuenta de Instagram de la app.
-LEGAL_UPDATED = "14 de noviembre de 2026"
+LEGAL_UPDATED = "31 de diciembre de 2026"
 GOOGLE_SITE_FILES = {"google91ccfe2d5b372e65.html"}  # el archivo que da Search Console (URL-prefix de la web)
 
 PRIVACY = """
@@ -253,8 +239,8 @@ series de fuerza, peso y datos parecidos, leídos con tu clave personal de la AP
 preferencias del menú y lo que preguntas al chat.</li>
 <li><b>Fotos de comida:</b> si usas esta función, la foto se analiza al momento y se descarta. Solo se guardan los
 alimentos y cantidades estimados.</li>
-<li><b>Uso de la app:</b> cuándo la abres, qué páginas y funciones usas, a qué horas y cuánto tiempo la tienes a la
-vista, junto con si la usas desde móvil u ordenador. Son solo recuentos, sin el contenido de lo que escribes ni de tus datos.
+<li><b>Uso de la app:</b> cuándo la abres, qué páginas, botones y funciones usas, a qué horas, cuánto tiempo tienes a la
+vista la app y cada página, si la usas desde móvil u ordenador y, si contestas a «¿Te sirve?», tu respuesta. Son solo recuentos, sin el contenido de lo que escribes ni de tus datos.
 Se guardan en nuestro propio almacenamiento, solo los ve el administrador y sirven para mejorar la app.</li>
 <li><b>Suscripción</b> (solo si contratas un plan de pago): tu plan, su estado y fechas, y tu identificador de cliente
 en Stripe. Los datos de tu tarjeta los trata Stripe: Runch no los ve ni los guarda.</li>
@@ -272,7 +258,7 @@ Cada persona ve únicamente sus propios datos.</p>
 <li><b>Amazon Web Services</b>: alojamiento y almacenamiento, en la Unión Europea (Irlanda).</li>
 <li><b>Anthropic</b> (IA Claude): recibe el resumen de tus datos necesario para escribir consejos, responder al chat,
 crear el plan y analizar fotos de comida. Según sus condiciones para empresas, no usa estos datos para entrenar sus modelos.</li>
-<li><b>Google</b>: inicio de sesión y tipografía de esta página; y Google Health, si lo eliges como origen de tus datos.</li>
+<li><b>Google</b>: inicio de sesión; y Google Health, si lo eliges como origen de tus datos.</li>
 <li><b>Garmin</b>: origen de tus datos de actividad y salud, si usas un reloj Garmin.</li>
 <li><b>Stripe</b> (solo si contratas un plan de pago): gestiona el pago, las facturas y la suscripción.</li>
 <li><b>Open-Meteo</b>: previsión del tiempo (solo recibe la población o sus coordenadas).</li>
@@ -360,8 +346,8 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 header{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:22px 20px 0}
 header a{display:inline-flex;border-radius:8px}header .wm{height:32px}
 main{position:relative;z-index:1;max-width:760px;margin:18px auto 28px;padding:32px 36px;background:var(--card);border:1px solid var(--line);
- border-radius:32px;box-shadow:var(--shadow);overflow-wrap:break-word}
-@media (max-width:820px){main{margin:16px 12px 24px;padding:24px 20px;border-radius:26px}}
+ border-radius:20px;box-shadow:var(--shadow);overflow-wrap:break-word}
+@media (max-width:820px){main{margin:16px 12px 24px;padding:24px 20px;border-radius:16px}}
 h1{font-size:clamp(26px,6vw,32px);line-height:1.15;font-weight:500;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
 h2{font-size:18px;line-height:1.3;font-weight:600;margin:30px 0 6px;color:var(--brand)}
 p{margin:0 0 12px}.upd{color:var(--muted);font-size:14px}ul{padding-left:20px;margin:0 0 12px}li{margin:6px 0}
@@ -379,19 +365,21 @@ def legal(kind: str, base: str = ""):
         if kind == "privacidad"
         else "Condiciones del servicio de Runch, la app de salud y entreno para datos de Garmin o Google Health."
     )
-    canonical = f'\n<link rel="canonical" href="{html.escape(base, quote=True)}/auth/{kind}">' if base else ""
+    b = html.escape(base, quote=True)
+    canonical = (f'\n<link rel="canonical" href="{b}/auth/{kind}"><meta property="og:type" content="website"><meta property="og:site_name" content="Runch">'
+                 f'<meta property="og:title" content="{title} · Runch"><meta property="og:description" content="{desc}">'
+                 f'<meta property="og:url" content="{b}/auth/{kind}"><meta property="og:image" content="{b}/icons/og-v1.png">') if base else ""
     doc = f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light dark">
 <meta name="robots" content="index,follow">
 <meta name="description" content="{desc}">{canonical}
 <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)">
 <title>{title} · Runch</title><link rel="icon" href="/icons/icon-192-v2.png" type="image/png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..600&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>{LEGAL_CSS}</style></head><body>{BG}
-<header><a href="/auth/login" aria-label="Runch, inicio"><span class="wm">{LOGO}</span></a></header>
+<header><a href="/" aria-label="Runch, inicio"><span class="wm">{LOGO}</span></a></header>
 <main>{body}</main>
-<footer><a href="/auth/login">Inicio</a> · <a href="/auth/privacidad">Privacidad</a> · <a href="/auth/condiciones">Condiciones</a></footer>
+<footer><a href="/">Inicio</a> · <a href="/auth/privacidad">Privacidad</a> · <a href="/auth/condiciones">Condiciones</a></footer>
 </body></html>"""
     return _resp(200, doc)
 
@@ -425,12 +413,11 @@ def handler(event, _ctx):
             return landing("Has cerrado la sesión.")
         if "go" not in qs:
             nxt = qs.get("next", "/")
-            return landing(button_href="/auth/login?go=1&next=" + urllib.parse.quote(nxt, safe=""),
-                           indexable=True, base=base)
+            return landing(button_href="/auth/login?go=1&next=" + urllib.parse.quote(nxt, safe=""))
         verifier = _b64(secrets.token_bytes(32))
         state = _b64(secrets.token_bytes(16))
         nxt = qs.get("next", "/")
-        if not nxt.startswith("/") or nxt.startswith("//"):
+        if not nxt.startswith("/") or nxt[1:2] in ("/", "\\"):  # solo rutas de esta web
             nxt = "/"
         params = {
             "client_id": g["id"], "redirect_uri": f"{base}/auth/callback", "response_type": "code",

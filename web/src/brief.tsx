@@ -14,7 +14,7 @@ import { call } from './account';
 import { isoLocal, type GarminData } from './data';
 import { hm, int } from './format';
 import { R, useCat } from './theme';
-import { IconBubble } from './ui';
+import { IconBubble, Useful } from './ui';
 
 export interface BriefText {
   tone: 'positive' | 'neutral' | 'attention';
@@ -154,9 +154,10 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
               <Typography variant="body2">{b.next_step}</Typography>
             </Box>
           )}
-          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+          <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', alignItems: 'center' }}>
+            {!b.local && <Useful id="resumen" sx={{ mr: 'auto !important' }} />}
             <Button onClick={() => setOpen(false)}>Cerrar</Button>
-            {hasData && <Button variant="contained" disableElevation onClick={() => { setOpen(false); go('dia'); }}>Ver mi día</Button>}
+            {hasData && <Button data-t="resumen-ver-dia" variant="contained" disableElevation onClick={() => { setOpen(false); go('dia'); }}>Ver mi día</Button>}
           </Stack>
           <Typography variant="caption" color="text.disabled" sx={{ textAlign: 'center' }}>
             {b.local ? 'Resumen rápido con tus datos actuales · No es consejo médico.' : 'Resumen escrito por IA con tus datos · No es consejo médico.'}

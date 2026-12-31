@@ -252,7 +252,7 @@ La web admite personas invitadas (pensado para unos 5 amigos y amigas). Cada per
 **solo sus datos**.
 
 **Invitar a alguien**
-1. En la web, menú (icono del tema) → **Invitaciones** → nombre + email de Google → Invitar. Copia el mensaje y envíaselo.
+1. En la web, menú → **Administración → Invitar** → nombre + email de Google → Invitar. Copia el mensaje y envíaselo.
 2. Mientras la app de Google OAuth esté en modo de prueba, añade también su email en Google Cloud Console →
    Google Auth Platform → Público → **Usuarios de prueba** (si no, Google le muestra "Acceso bloqueado").
 3. La persona invitada entra, acepta el aviso de privacidad, crea su clave en Garmin Connect
@@ -272,7 +272,7 @@ La web admite personas invitadas (pensado para unos 5 amigos y amigas). Cada per
   encadenan solas; al terminar se crea el plan si dejó objetivo.
 - IA: tope mensual por persona (5 $ cada persona invitada, 50 $ el dueño). Al 80 % pasa a Haiku, al 100 % se pausa hasta el
   día 1. A las personas invitadas el reajuste semanal se lo hace Sonnet (el plan inicial, Opus).
-- Borrar: cada persona invitada puede borrar su cuenta desde el menú y el dueño puede quitarla desde Invitaciones. Se borran todas
+- Borrar: cada persona invitada puede borrar su cuenta desde el menú y el dueño puede quitarla desde Administración. Se borran todas
   las versiones de sus archivos, su clave y su entrada del registro.
 - `infra/migrate_multiuser.sh`: migración única de los datos del dueño (ya ejecutada el 01-11-2026).
 
@@ -446,9 +446,37 @@ Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes n
 - **Esquinas** (`R`): tarjeta 16 · caja, aviso y campo 12 · botón, opción y cuadro de icono 10 · carril de selector 14 · etiqueta 6 · diálogo 20.
 - **Espacios**: rejilla de 4 px. Tarjeta con `CARD_SX` (16 px en el móvil, 24 en el ordenador), tablas a tarjeta entera con `TABLE_SX`.
 - **Letra**: 11, 12, 13, 14, 16, 18, 20, 24, 28 y 32; pesos 400, 500 y 600.
-- **Dos selectores**: opciones sueltas (`ToggleButtonGroup` tal cual) o carril con ficha (`SEG_SX`).
+- **Dos selectores**: opciones sueltas (`ToggleButtonGroup` tal cual) o carril con ficha que se desliza (`Seg`, en `liquid.tsx`).
 - **Cabecera** (`PageHeader`): `action` para el botón o el selector, `corner` para los iconos de arriba a la derecha.
 - **Gráficas**: `chartSx`, `yClean` y los ejes de `charts.ts`; con más de 4 meses, una etiqueta por mes a distancias iguales.
+
+### Cristal y movimiento (`web/src/liquid.tsx`)
+
+- **Cabecera** (`HeaderGlass` en `App.tsx`): sin fondo propio. El contenido pasa por detrás cada vez más borroso y más tapado cuanto más
+  arriba; el logo va en una capa superior y nunca se desenfoca. Con la página arriba del todo queda recogida y sale al ritmo del scroll.
+  No animar la opacidad de una capa con `backdrop-filter` (el navegador lo apaga) ni saturar el fondo (tiñe el beige).
+- **Barra de abajo, menús y avisos**: `GLASS` o el tema. La burbuja se estira al cambiar de sección y se puede arrastrar.
+- **Tarjetas o filas que se pulsan**: `press(fn)` de `ui.tsx`, así también funcionan con teclado y lector de pantalla.
+- Con «reducir movimiento» o «reducir transparencia» activados en el sistema, no hay animación ni cristal.
+- Para capturar el cristal hace falta un Chromium con GPU (`--use-angle=swiftshader --enable-unsafe-swiftshader`): sin ella el
+  desenfoque pierde fuerza en los bordes y se ve texto nítido que en un móvil no sale.
+
+## Portada pública y buscadores (31-12-2026)
+
+- Sin sesión, `/` enseña `web/public/landing.html` (qué es, cómo funciona, privacidad, preguntas); con sesión, la app. Lo decide la función
+  de CloudFront (`GuardFunction` en `infra/stack.yaml`). El resto de rutas sin sesión da un 404 de verdad y `/api/` un 401.
+- `/index.html` y `/landing.html` redirigen a `/`. Solo se indexan la portada, la privacidad y las condiciones; la entrada va con `noindex`.
+- `robots.txt`, `sitemap.xml` y la portada llevan el dominio de `PUBLIC_HOST`, que pone `infra/deploy.sh`: al cambiar de dominio, solo eso.
+- Imagen al compartir: `web/public/icons/og-v1.png` (si se cambia, nombre nuevo: las redes la guardan). Letra propia en `web/public/fonts/`.
+
+## Qué gusta más (31-12-2026)
+
+- Menú → **Administración → Qué gusta más**: pantallas y funciones ordenadas por **días de uso** (volver cada mañana vale más que veinte
+  toques una tarde), votos 👍/👎, los «?» más abiertos y lo que nadie usa. Por defecto no cuenta al dueño.
+- `web/src/track.ts` apunta aperturas, páginas (con segundos en cada una), acciones que guardan algo y botones con `data-t="nombre"`.
+  Para medir un botón nuevo: ponerle `data-t` y su nombre en palabras en `FEATURES` de `usage.tsx`. Para pedir voto: `<Useful id="…" />`.
+- Solo recuentos por persona y día (`users/<uid>/usage/`), 30 días en el panel, sin contenido ni servicios de terceros. Consta en la privacidad.
+- Al probar con la sesión del dueño, anular `/api/track` antes de cargar la página: sale con `keepalive` y se escapa de los bloqueos de red.
 
 ## Novedades de cada versión (pantalla "Novedades")
 

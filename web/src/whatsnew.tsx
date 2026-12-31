@@ -73,8 +73,8 @@ export const RELEASES: Release[] = [
         body: 'Bici en km/h y vatios, natación en minutos por 100 m, récords por deporte y un filtro para ver solo el que quieras.' },
       { icon: <BalanceRounded />, color: C.purple, title: 'Carga más justa', where: 'Entreno · Actividades', go: 'entreno',
         body: 'Las salidas en bici sin pulso ya cuentan (con tus vatios) y las sesiones grabadas dos veces cuentan una. Tu forma y tu fatiga pueden cambiar un poco.' },
-      { icon: <DashboardRounded />, color: C.blue, title: 'Diseño más limpio',
-        body: 'Las mismas esquinas, los mismos espacios y los mismos botones en todas las pantallas. Las gráficas llegan al borde y ya no cortan sus números.' },
+      { icon: <DashboardRounded />, color: C.blue, title: 'Diseño más limpio y fluido',
+        body: 'Mismas esquinas y mismos espacios en todas las pantallas. La cabecera y la barra de abajo son de cristal, y la barra se mueve como el agua: prueba a arrastrar el dedo por ella. Y si un texto de la IA te sirve (o no), díselo con 👍 o 👎.' },
     ],
   },
   {

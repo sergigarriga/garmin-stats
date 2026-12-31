@@ -1230,9 +1230,11 @@ def _stripe_webhook(event: dict, headers: dict):
 
 # ------------------------------------------------------------------ uso de la app (solo lo ve el dueño)
 # Un archivo por persona y día (users/<uid>/usage/AAAA-MM-DD.json) con totales: sesiones, segundos con la app a la vista,
-# páginas vistas, acciones y a qué horas. Nunca el contenido de lo que escribe ni de sus datos. Se borra con su cuenta.
+# páginas vistas (y segundos en cada una), acciones, botones, votos 👍/👎 y a qué horas. Nunca el contenido de lo que escribe ni de sus datos. Se borra con su cuenta.
 USAGE_DAYS = 30
+USAGE_NAMES = 150  # nombres distintos por persona, día y tipo como mucho
 _NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_./-]{0,39}$")
+_USAGE_KIND = {"view": "views", "act": "acts", "tap": "taps"}
 
 
 def _usage_key(uid: str, day: str) -> str:
@@ -1257,14 +1259,25 @@ def _track(user: dict, payload: dict):
             dev = "m" if name == "m" else "d"
             doc["dev"][dev] = doc["dev"].get(dev, 0) + 1
             doc["pwa"] += 1 if e.get("pwa") else 0
-        elif kind in ("view", "act") and _NAME_RE.match(name):
-            bucket = doc["views" if kind == "view" else "acts"]
-            bucket[name] = bucket.get(name, 0) + 1
+        elif kind in _USAGE_KIND and _NAME_RE.match(name):
+            bucket = doc.setdefault(_USAGE_KIND[kind], {})
+            if name in bucket or len(bucket) < USAGE_NAMES:
+                bucket[name] = bucket.get(name, 0) + 1
     try:
         secs = max(0, min(int(payload.get("secs") or 0), 900))  # segundos a la vista desde el último envío
     except (TypeError, ValueError):
         secs = 0
     doc["secs"] += secs
+    pages = payload.get("pages")
+    left = secs  # el reparto por página nunca suma más que el total
+    for name, s in list((pages if isinstance(pages, dict) else {}).items())[:20]:
+        if not (isinstance(name, str) and _NAME_RE.match(name) and isinstance(s, (int, float)) and s > 0) or left <= 0:
+            continue
+        bucket = doc.setdefault("pageSecs", {})
+        if name in bucket or len(bucket) < USAGE_NAMES:
+            s = min(int(s), left)
+            left -= s
+            bucket[name] = bucket.get(name, 0) + s
     doc["hours"][lt.tm_hour] += secs
     doc["last"] = int(now)
     _put_json(key, doc)
@@ -1292,6 +1305,16 @@ def _usage_report() -> dict:
                 for k, v in (src or {}).items():
                     dst[k] = dst.get(k, 0) + v
             hours = [a + b for a, b in zip(hours, d.get("hours") or [0] * 24)]
+        # Por cada página, acción y botón: [tipo, nombre, usos, días distintos, segundos]. La web hace el ranking entre personas.
+        items: dict = {}
+        for d in docs.values():
+            for kind, src in _USAGE_KIND.items():
+                for k, v in ((d or {}).get(src) or {}).items():
+                    it = items.setdefault((kind, k), [0, 0, 0])
+                    it[0] += v
+                    it[1] += 1
+            for k, v in ((d or {}).get("pageSecs") or {}).items():
+                items.setdefault(("view", k), [0, 0, 0])[2] += v
         active = [d for d, v in docs.items() if (v or {}).get("secs", 0) >= 10 or (v or {}).get("sessions")]
         top = lambda m, n: sorted(m.items(), key=lambda kv: -kv[1])[:n]  # noqa: E731
         out.append({
@@ -1303,6 +1326,7 @@ def _usage_report() -> dict:
             "daily": [{"d": d, "mins": round(((docs.get(d) or {}).get("secs", 0)) / 60, 1),
                        "sessions": (docs.get(d) or {}).get("sessions", 0)} for d in reversed(days[:14])],
             "views": top(views, 8), "acts": top(acts, 8), "dev": dev, "hours": [round(h / 60) for h in hours],
+            "items": [[kind, k, *v] for (kind, k), v in items.items()],
         })
     return {"users": out, "days": USAGE_DAYS}
 

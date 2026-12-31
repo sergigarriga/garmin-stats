@@ -1,7 +1,5 @@
 User-agent: *
-Allow: /auth/login
-Allow: /auth/privacidad
-Allow: /auth/condiciones
+Allow: /
 Disallow: /api/
 Disallow: /auth/callback
 Disallow: /auth/logout

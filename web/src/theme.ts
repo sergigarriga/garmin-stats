@@ -57,11 +57,17 @@ export const R = { card: '16px', box: '12px', control: '10px', seg: '14px', tag:
 export const TRACK = 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)';
 /** Ficha elegida dentro del carril: blanca en claro y un gris más claro que la tarjeta en oscuro (si no, no se ve). */
 export const SEG_CHIP = 'var(--seg-chip)';
-/** Selector con carril: las opciones van juntas y la elegida es una ficha. */
+/** Selector con carril: las opciones van juntas y la elegida es una ficha. Se usa con el componente `Seg` (liquid.tsx). */
 export const SEG_SX = {
   p: 0.5, gap: 0.5, flexWrap: 'nowrap', borderRadius: R.seg, bgcolor: TRACK,
   '& .MuiToggleButton-root': { border: '0 !important', bgcolor: 'transparent' },
-  '& .MuiToggleButton-root.Mui-selected': { bgcolor: `${SEG_CHIP} !important`, boxShadow: '0 1px 2px rgba(0,0,0,.12)' },
+  '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'transparent !important' },
+  // La ficha la coloca `Seg` (liquid.tsx): se estira hacia la opción nueva
+  position: 'relative', isolation: 'isolate',
+  '&::before': { content: '""', position: 'absolute', zIndex: -1, top: 4, bottom: 4, left: 'var(--seg-l, 4px)', right: 'var(--seg-r, 50%)', opacity: 'var(--seg-o, 0)',
+    borderRadius: R.control, bgcolor: SEG_CHIP, boxShadow: '0 1px 4px rgba(0,0,0,.12)' },
+  '&[data-dir="r"]::before': { transition: 'left 500ms cubic-bezier(.3, 1.3, .5, 1), right 260ms cubic-bezier(.2, .9, .3, 1)' },
+  '&[data-dir="l"]::before': { transition: 'left 260ms cubic-bezier(.2, .9, .3, 1), right 500ms cubic-bezier(.3, 1.3, .5, 1)' },
 } as const;
 
 export function useResolvedMode(): 'light' | 'dark' {
@@ -125,8 +131,16 @@ export const theme = createTheme({
     overline: { display: 'inline-block', fontSize: 11, fontWeight: 600, lineHeight: 1.5, letterSpacing: '0.04em' },
     button: { textTransform: 'none', fontWeight: 500, letterSpacing: 0 },
   },
+  // Todo lo que se abre o se mueve arranca rápido y frena suave
+  transitions: { easing: { easeInOut: 'cubic-bezier(.22, 1, .36, 1)', easeOut: 'cubic-bezier(.22, 1, .36, 1)' } },
   components: {
-    MuiCssBaseline: { styleOverrides: { ':root': { '--seg-chip': '#FFFFFF' }, '[data-mui-color-scheme="dark"]': { '--seg-chip': '#3A3C3F' } } },
+    MuiCssBaseline: { styleOverrides: {
+      // `--glass-edge`: luz en el borde de las piezas de cristal (arriba fuerte, alrededor suave)
+      ':root': { '--seg-chip': '#FFFFFF',
+        '--glass-edge': 'inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.45), inset 0 -10px 16px -12px rgba(255,255,255,.7), 0 0 0 0.5px rgba(0,0,0,.08)' },
+      '[data-mui-color-scheme="dark"]': { '--seg-chip': '#3A3C3F',
+        '--glass-edge': 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -10px 16px -12px rgba(255,255,255,.10), 0 0 0 0.5px rgba(0,0,0,.5)' },
+    } },
     // Separación con `gap`: así lo que salta de línea o va tras un campo oculto no queda sangrado
     MuiStack: { defaultProps: { useFlexGap: true } },
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
@@ -178,6 +192,7 @@ export const theme = createTheme({
       styleOverrides: {
         paper: ({ theme }) => ({
           borderRadius: R.dialog,
+          '&:not(.MuiDialog-paperFullScreen)': { animation: 'gsPop 420ms cubic-bezier(.3, 1.25, .5, 1)' },
           ...theme.applyStyles('dark', {
             border: '1px solid rgba(255,255,255,0.08)',
           }),
@@ -218,11 +233,12 @@ export const theme = createTheme({
       styleOverrides: {
         paper: ({ theme }) => ({
           borderRadius: R.card,
-          backgroundColor: '#FFFFFF',
-          boxShadow: '0 1px 2px rgba(60,64,67,.20), 0 2px 8px 2px rgba(60,64,67,.12)',
+          backgroundColor: 'rgba(255,255,255,.80)', backdropFilter: 'blur(26px) saturate(190%)', WebkitBackdropFilter: 'blur(26px) saturate(190%)',
+          boxShadow: 'var(--glass-edge), 0 10px 36px rgba(60,64,67,.20)',
+          '@media (prefers-reduced-transparency: reduce)': { backgroundColor: 'var(--mui-palette-background-paper)', backdropFilter: 'none', WebkitBackdropFilter: 'none' },
           ...theme.applyStyles('dark', {
-            backgroundColor: '#2B2C2E',
-            boxShadow: '0 1px 3px rgba(0,0,0,.5), 0 4px 12px 4px rgba(0,0,0,.35)',
+            backgroundColor: 'rgba(43,44,46,.78)',
+            boxShadow: 'var(--glass-edge), 0 12px 40px rgba(0,0,0,.5)',
           }),
         }),
       },

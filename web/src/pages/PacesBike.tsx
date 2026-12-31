@@ -10,16 +10,16 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '@mui/x-charts/BarChart';
 import DirectionsBikeRounded from '@mui/icons-material/DirectionsBikeRounded';
 import { call } from '../account';
 import { isoLocal, refreshData, toDate, type Bike, type GarminData } from '../data';
 import { dateShort, dec1, int, monthShort } from '../format';
-import { SEG_SX, POWER_ZONES, SPORTS, useResolvedMode } from '../theme';
+import { POWER_ZONES, SPORTS, useResolvedMode } from '../theme';
+import { Seg } from '../liquid';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, IconBubble, InfoTip, chartSx } from '../ui';
+import { CARD_SX, IconBubble, InfoTip, chartSx, press } from '../ui';
 import { DIALOG, ZoneRow, online } from './pacesParts';
 
 /** Test de 20 minutos (FTP = 95 % de los vatios medios) o el FTP directo si ya lo sabes. */
@@ -43,11 +43,11 @@ function FtpDialog({ open, onClose, hasTest }: { open: boolean; onClose: () => v
     <Dialog open={open} onClose={onClose} fullWidth slotProps={DIALOG}>
       <DialogTitle sx={{ pb: 1 }}>Tu FTP en bici</DialogTitle>
       <DialogContent>
-        <ToggleButtonGroup exclusive fullWidth size="small" value={kind} onChange={(_, v) => v && setKind(v)}
-          sx={{ ...SEG_SX, mb: 2 }}>
+        <Seg fullWidth size="small" value={kind} onChange={(_, v) => v && setKind(v)}
+          sx={{ mb: 2 }}>
           <ToggleButton value="p20_w">Test de 20 min</ToggleButton>
           <ToggleButton value="ftp_w">Ya sé mi FTP</ToggleButton>
-        </ToggleButtonGroup>
+        </Seg>
         {kind === 'p20_w' ? (
           <Typography component="ol" color="text.secondary" sx={{ pl: 2.5, mt: 0, mb: 2, '& li': { mb: 0.5 } }}>
             <li>Calienta 20 minutos con 3 acelerones de 1 minuto.</li>
@@ -133,7 +133,7 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Barra clara: tu mejor marca. Barra fuerte: últimos 90 días.</Typography>
                 <Stack spacing={1.5}>
                   {b.curve.map((c) => (
-                    <Box key={c.s} onClick={() => go(`act-${c.id}`)} role="button" sx={{ cursor: 'pointer' }}>
+                    <Box key={c.s} {...press(() => go(`act-${c.id}`))} sx={{ cursor: 'pointer' }}>
                       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5, gap: 1 }}>
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>{c.label}</Typography>
                         <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -152,11 +152,11 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
             {(b.longest || b.fastest) && (
               <Card sx={CARD_SX}>
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
-                  {b.longest && <Box role="button" onClick={() => go(`act-${b.longest!.id}`)} sx={{ cursor: 'pointer' }}>
+                  {b.longest && <Box {...press(() => go(`act-${b.longest!.id}`))} sx={{ cursor: 'pointer' }}>
                     <Typography variant="caption" color="text.secondary">Salida más larga</Typography>
                     <Typography sx={{ fontWeight: 600 }}>{dec1(b.longest.km)} km</Typography>
                     <Typography variant="caption" color="text.secondary">{monthShort(toDate(b.longest.d))}</Typography></Box>}
-                  {b.fastest && <Box role="button" onClick={() => go(`act-${b.fastest!.id}`)} sx={{ cursor: 'pointer' }}>
+                  {b.fastest && <Box {...press(() => go(`act-${b.fastest!.id}`))} sx={{ cursor: 'pointer' }}>
                     <Typography variant="caption" color="text.secondary">Más rápida (20 km o más)</Typography>
                     <Typography sx={{ fontWeight: 600 }}>{dec1(b.fastest.kmh)} km/h</Typography>
                     <Typography variant="caption" color="text.secondary">{dec1(b.fastest.km)} km · {monthShort(toDate(b.fastest.d))}</Typography></Box>}
@@ -174,7 +174,7 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
               series={[{ data: b.weeks.map((w) => w.km), label: 'Km', color, valueFormatter: (v) => `${dec1(v)} km` }]} />}
             <Box sx={{ mt: 1 }}>
               {b.sessions.slice(-6).reverse().map((s, i) => (
-                <Stack key={s.id} direction="row" spacing={1.5} role="button" onClick={() => go(`act-${s.id}`)}
+                <Stack key={s.id} direction="row" spacing={1.5} {...press(() => go(`act-${s.id}`))}
                   sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontSize: 14, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
                   <Box sx={{ width: 52, flexShrink: 0 }}>{dateShort(toDate(s.d))}</Box>
                   <Box sx={{ flex: 1, minWidth: 0, color: 'text.primary' }}>{s.km ? `${dec1(s.km)} km` : `${int(s.min)} min`}{s.indoor ? <Box component="span" sx={{ color: 'text.secondary' }}> · rodillo</Box> : null}</Box>

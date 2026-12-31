@@ -12,7 +12,6 @@ import InputAdornment from '@mui/material/InputAdornment';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
@@ -30,7 +29,8 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import { call } from '../account';
 import { isoLocal, refreshData, toDate, type Availability, type CoachView, type Place, type WeatherBlock, type WeatherDay } from '../data';
-import { SEG_SX, R, useCat, useResolvedMode } from '../theme';
+import { R, useCat, useResolvedMode } from '../theme';
+import { Seg } from '../liquid';
 import { CARD_SX, IconBubble } from '../ui';
 
 type Mode = 'light' | 'dark';
@@ -215,10 +215,10 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
           <Typography variant="caption" color="text.secondary">Cuánto tienes cada día para entrenar. El coach encaja cada sesión en ese tiempo.</Typography>
         </Box>
       </Stack>
-      <ToggleButtonGroup exclusive size="small" value={mode} onChange={(_, v) => v && pickMode(v)} sx={{ ...SEG_SX, mb: 1.5 }}>
+      <Seg size="small" value={mode} onChange={(_, v) => v && pickMode(v)} sx={{ mb: 1.5 }}>
         <ToggleButton value="week">Cada semana</ToggleButton>
         <ToggleButton value="days">Próximos días</ToggleButton>
-      </ToggleButtonGroup>
+      </Seg>
       {mode === 'week' ? (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 1 }}>
           {LETTERS.map((l, i) => (

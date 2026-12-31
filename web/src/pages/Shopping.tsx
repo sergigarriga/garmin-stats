@@ -40,7 +40,8 @@ import SearchRounded from '@mui/icons-material/SearchRounded';
 import { call } from '../account';
 import { toDate } from '../data';
 import { dateLong, int } from '../format';
-import { SEG_SX, R, useResolvedMode } from '../theme';
+import { R, useResolvedMode } from '../theme';
+import { Seg } from '../liquid';
 import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
 
 // ------------------------------------------------------------------ tipos (los manda /api/shopping)
@@ -513,8 +514,8 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
                 )}
               </Box>
               <Stack direction="row" spacing={1}>
-                <Button variant="outlined" startIcon={<ContentCopyRounded />} onClick={copy}>Copiar</Button>
-                {canShare && <IconButton aria-label="Compartir la lista" onClick={share}><IosShareRounded /></IconButton>}
+                <Button variant="outlined" startIcon={<ContentCopyRounded />} data-t="compra-copiar" onClick={copy}>Copiar</Button>
+                {canShare && <IconButton aria-label="Compartir la lista" data-t="compra-compartir" onClick={share}><IosShareRounded /></IconButton>}
               </Stack>
             </Stack>
             {list.budget && (list.budget.over ? (
@@ -533,12 +534,12 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
           {plan.warnings?.length > 0 && (
             <Alert severity="info" sx={{ mb: 2 }}>{plan.warnings.join(' ')}</Alert>
           )}
-          <ToggleButtonGroup exclusive fullWidth value={tab} onChange={(_, t) => t && setTab(t)} size="small"
-            sx={{ ...SEG_SX, mb: 2, maxWidth: 480 }}>
+          <Seg fullWidth value={tab} onChange={(_, t) => t && setTab(t)} size="small"
+            sx={{ mb: 2, maxWidth: 480 }}>
             <ToggleButton value="lista">Lista</ToggleButton>
             <ToggleButton value="menu">Menú</ToggleButton>
             <ToggleButton value="nutricion">Nutrición</ToggleButton>
-          </ToggleButtonGroup>
+          </Seg>
 
           {tab === 'lista' && (
             <Stack spacing={2}>

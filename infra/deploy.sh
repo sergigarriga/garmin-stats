@@ -129,13 +129,16 @@ if [ -f site/index.html ]; then
     --content-type application/manifest+json --cache-control no-cache --only-show-errors
   [ -f site/sw.js ] && aws s3 cp site/sw.js "s3://$BUCKET/site/sw.js" --content-type "text/javascript; charset=utf-8" \
     --cache-control no-cache --only-show-errors
+  [ -d site/fonts ] && aws s3 sync site/fonts "s3://$BUCKET/site/fonts/" --cache-control "public,max-age=31536000,immutable" --only-show-errors
   [ -d site/icons ] && aws s3 sync site/icons "s3://$BUCKET/site/icons/" --cache-control "max-age=604800" --only-show-errors
 fi
-# SEO público de la landing (robots.txt y sitemap.xml sin sesión)
-[ -f web/public/robots.txt ] && aws s3 cp web/public/robots.txt "s3://$BUCKET/site/robots.txt" \
-  --content-type "text/plain; charset=utf-8" --cache-control "public,max-age=3600" --only-show-errors
-[ -f web/public/sitemap.xml ] && aws s3 cp web/public/sitemap.xml "s3://$BUCKET/site/sitemap.xml" \
-  --content-type "application/xml; charset=utf-8" --cache-control "public,max-age=3600" --only-show-errors
+# Portada pública, robots.txt y sitemap.xml (sin sesión). La dirección de la web sale de $URL: con dominio propio no hay que
+# tocar nada aquí. La portada lleva la marca `x-amz-meta-portada` para que sw.js no la guarde como si fuera la app.
+publish() { sed "s#https://d2jb2cg1ggfsam.cloudfront.net#https://${PUBLIC_HOST:-d2jb2cg1ggfsam.cloudfront.net}#g" "web/public/$1" \
+  | aws s3 cp - "s3://$BUCKET/site/$1" --content-type "$2; charset=utf-8" --cache-control "$3" "${@:4}" --only-show-errors; }
+publish landing.html text/html "public,max-age=0,must-revalidate" --metadata portada=1
+publish robots.txt text/plain "public,max-age=3600"
+publish sitemap.xml application/xml "public,max-age=3600"
 # Icono de la pantalla de inicio en las rutas estándar (el iPhone las pide por su cuenta)
 for f in apple-touch-icon.png apple-touch-icon-precomposed.png favicon.ico; do
   aws s3 cp web/public/icons/apple-touch-icon.png "s3://$BUCKET/site/$f" --content-type image/png \

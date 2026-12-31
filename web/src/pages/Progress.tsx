@@ -9,7 +9,7 @@ import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined';
 import { isoLocal, toDate, type Activity, type Day, type GarminData, type RecordItem } from '../data';
 import { dateLong, dateShort, dec1, duration, int } from '../format';
 import { CATEGORY, SPORTS, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, PillTabs, SectionTitle, chartSx } from '../ui';
+import { CARD_SX, IconBubble, PillTabs, SectionTitle, chartSx, press } from '../ui';
 import { LineChart } from '@mui/x-charts/LineChart';
 import { timeAxis } from '../charts';
 import MonitorWeightOutlined from '@mui/icons-material/MonitorWeightOutlined';
@@ -173,7 +173,7 @@ export function Records({ data, go }: { data: GarminData; go: (k: string) => voi
         {recs.map((r) => {
           const color = (REC_COLOR[r.group] ?? CATEGORY.recovery)[mode];
           return (
-            <Card key={`${r.group}-${r.label}`} onClick={() => r.activityId && go(`act-${r.activityId}`)}
+            <Card key={`${r.group}-${r.label}`} {...(r.activityId ? press(() => go(`act-${r.activityId}`)) : {})}
               sx={{ ...CARD_SX, cursor: r.activityId ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', gap: 1,
                 transition: 'box-shadow .2s', '&:hover': r.activityId ? { boxShadow: '0 2px 10px rgba(60,64,67,.15)' } : undefined }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>

@@ -19,7 +19,7 @@ import { isoLocal, lastWith, mean, toDate, useNow, type Activity, type GarminDat
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import { dateLong, dateShort, distOf, distText, hm, hmShort, int, dec1, speedOf, speedText } from '../format';
 import { R, SPORTS, useCat, useResolvedMode } from '../theme';
-import { AiBadge, AiCards, CARD_SX, IconBubble, InsightList, MetricCard, PageHeader, RingCard, SectionTitle, chartSx } from '../ui';
+import { AiBadge, AiCards, CARD_SX, IconBubble, InsightList, MetricCard, PageHeader, RingCard, SectionTitle, Useful, chartSx, press } from '../ui';
 import Stack from '@mui/material/Stack';
 import { SportIcon } from './sport';
 import { Rich } from '../rich';
@@ -124,7 +124,7 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
     !a.km && a.sets?.length ? { v: String(a.sets.length), u: 'series' } : null,
   ].filter((x): x is { v: string; u: string } => !!x).slice(0, 3);
   return (
-    <Card onClick={() => go(`act-${a.id}`)} sx={{
+    <Card {...press(() => go(`act-${a.id}`))} sx={{
       ...CARD_SX, mt: 2, cursor: 'pointer',
       '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px rgba(0,0,0,.06)' } },
       '&:active': { transform: 'scale(0.99)' },
@@ -196,7 +196,7 @@ export default function Today({ data, go }: { data: GarminData; go: (tab: string
       <ReadinessCard data={data} />
       <GoalOddsCard data={data} go={go} />
       {data.coach?.today && (
-        <Card onClick={() => go('plan')} sx={{
+        <Card {...press(() => go('plan'))} sx={{
           ...CARD_SX, mb: 2, py: 2, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center',
           '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px rgba(0,0,0,.06)' } },
           '&:active': { transform: 'scale(0.99)' },
@@ -276,7 +276,7 @@ export function TodayDetail({ data, go }: { data: GarminData; go: (tab: string) 
         {data.ai && <AiBadge at={data.ai.generatedAt} />}
       </Stack>
       {data.ai?.today?.length
-        ? <AiCards cards={data.ai.today} />
+        ? <><AiCards cards={data.ai.today} /><Useful id="consejos" sx={{ mt: 1 }} /></>
         : <InsightList items={data.insights.acciones} color={cat('energy')} icon={<TipsAndUpdates />} />}
 
       <TodayCurve bb={live?.bbSeries} hr={live?.hrSeries} asOf={live?.asOf} />

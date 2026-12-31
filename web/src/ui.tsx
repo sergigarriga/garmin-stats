@@ -1,7 +1,8 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from 'react';
 import Tooltip from '@mui/material/Tooltip';
 import { GLOSSARY, type HelpEntry, type HelpKey } from './glossary';
 import Box from '@mui/material/Box';
+import IconButton from '@mui/material/IconButton';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
@@ -10,6 +11,8 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import { alpha } from '@mui/material/styles';
 import { Gauge, gaugeClasses } from '@mui/x-charts/Gauge';
 import { SparkLineChart } from '@mui/x-charts/SparkLineChart';
+import ThumbDownOutlined from '@mui/icons-material/ThumbDownOutlined';
+import ThumbUpOutlined from '@mui/icons-material/ThumbUpOutlined';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import DirectionsWalk from '@mui/icons-material/DirectionsWalk';
@@ -23,10 +26,19 @@ import type { AiCard } from './data';
 import { Rich } from './rich';
 import { RANGES, type Range } from './data';
 import { signed } from './format';
+import { haptic } from './haptics';
+import { track } from './track';
 import { SEG_SX, R, CATEGORY, useResolvedMode } from './theme';
+import { Seg } from './liquid';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
 export const CARD_SX = { p: { xs: 2, sm: 3 }, bgcolor: 'background.paper' } as const;
+
+/** Tarjeta o fila que se pulsa entera: también con el teclado (Tab y luego Intro o espacio) y leída como botón. */
+export const press = (fn: () => void, role: string | null = 'button') => ({
+  role: role ?? undefined, tabIndex: 0, onClick: fn,
+  onKeyDown: (e: KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); fn(); } },
+});
 
 /** Tabla que ocupa la tarjeta entera: los extremos quedan a la misma distancia del borde que el resto de tarjetas. */
 export const TABLE_SX = {
@@ -78,15 +90,15 @@ export function RangeToggle({ value, onChange, exclude = [] }: {
   value: Range; onChange: (r: Range) => void; exclude?: Range[];
 }) {
   return (
-    <ToggleButtonGroup
-      exclusive size="small" value={value}
+    <Seg
+      value={value}
       onChange={(_, v) => v && onChange(v)}
-      sx={{ ...SEG_SX, width: { xs: '100%', sm: 'auto' }, '& .MuiToggleButton-root': { ...SEG_SX['& .MuiToggleButton-root'], flex: { xs: '1 1 auto', sm: 'none' }, px: { xs: 0.5, sm: 1.5 } } }}
+      sx={{ width: { xs: '100%', sm: 'auto' }, '& .MuiToggleButton-root': { ...SEG_SX['& .MuiToggleButton-root'], flex: { xs: '1 1 auto', sm: 'none' }, px: { xs: 0.5, sm: 1.5 } } }}
     >
       {RANGES.filter((r) => !exclude.includes(r.value)).map((r) => (
-        <ToggleButton key={r.value} value={r.value}>{r.label}</ToggleButton>
+        <ToggleButton key={r.value} value={r.value} data-t="rango">{r.label}</ToggleButton>
       ))}
-    </ToggleButtonGroup>
+    </Seg>
   );
 }
 
@@ -98,7 +110,7 @@ export function PillTabs<T extends string>({ value, onChange, items, label, sx }
     <Box sx={{ overflowX: 'auto', mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, ...sx }}>
       <ToggleButtonGroup exclusive size="small" value={value} aria-label={label} onChange={(_, v) => v && onChange(v)}
         sx={{ flexWrap: 'nowrap', '& .MuiToggleButton-root': { gap: 0.75, '& svg': { fontSize: 18, display: { xs: 'none', sm: 'block' } } } }}>
-        {items.map((i) => <ToggleButton key={i.value} value={i.value} data-new={i.mark}>{i.icon}{i.label}</ToggleButton>)}
+        {items.map((i) => <ToggleButton key={i.value} value={i.value} data-new={i.mark} data-t="filtro">{i.icon}{i.label}</ToggleButton>)}
       </ToggleButtonGroup>
     </Box>
   );
@@ -125,7 +137,7 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
   delta?: Delta; spark?: number[]; onClick?: () => void; help?: HelpKey;
 }) {
   return (
-    <Card onClick={onClick} sx={{
+    <Card {...(onClick ? press(onClick) : {})} data-t={onClick ? 'tarjeta-metrica' : undefined} sx={{
       ...CARD_SX, p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 },
       cursor: onClick ? 'pointer' : 'default',
       transition: 'box-shadow .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1)',
@@ -269,6 +281,27 @@ export function AiBadge({ at }: { at?: string }) {
   );
 }
 
+/** «¿Te sirve?» con 👍/👎 debajo de un texto de la IA. Solo se guarda el voto (un recuento), una vez al día por sitio. */
+export function Useful({ id, sx }: { id: string; sx?: object }) {
+  const key = `gs-voto-${id}`;
+  const today = new Date().toDateString();
+  const [done, setDone] = useState(() => { try { return localStorage.getItem(key) === today; } catch { return false; } });
+  const [thanks, setThanks] = useState(false);
+  if (done && !thanks) return null;
+  const vote = (ok: boolean) => {
+    track('tap', `${ok ? 'gusta' : 'no-gusta'}/${id}`); haptic('tap'); setDone(true); setThanks(true);
+    try { localStorage.setItem(key, today); } catch { /* sin almacenamiento */ }
+  };
+  return (
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary', minHeight: 40, ...sx }}>
+      <Typography variant="caption" aria-live="polite">{thanks ? 'Gracias, lo tengo en cuenta.' : '¿Te sirve?'}</Typography>
+      {!thanks && ([[true, 'Sí, me sirve', <ThumbUpOutlined />], [false, 'No me sirve', <ThumbDownOutlined />]] as const).map(([ok, label, icon]) => (
+        <IconButton key={label} aria-label={label} onClick={(e) => { e.stopPropagation(); vote(ok); }} sx={{ width: 40, height: 40, '& svg': { fontSize: 18 } }}>{icon}</IconButton>
+      ))}
+    </Stack>
+  );
+}
+
 /** Tarjetas de la IA para la portada: icono y color de su categoría. */
 export function AiCards({ cards }: { cards: AiCard[] }) {
   const mode = useResolvedMode();
@@ -297,10 +330,21 @@ export function AiCards({ cards }: { cards: AiCard[] }) {
 export function InfoTip({ k }: { k: HelpKey }) {
   const e: HelpEntry = GLOSSARY[k];
   const [open, setOpen] = useState(false);
+  const openedAt = useRef(0);
+  const finger = useRef(false); // abierta con el dedo: solo la cierra tocar fuera o el propio «?», no un «mouseleave» simulado
+  const btn = useRef<HTMLButtonElement>(null);
+  const show = () => { if (!open) openedAt.current = Date.now(); setOpen(true); };
+  useEffect(() => {
+    if (!open) return;
+    const away = (ev: PointerEvent) => { if (!btn.current?.contains(ev.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', away, true);
+    return () => document.removeEventListener('pointerdown', away, true);
+  }, [open]);
   return (
+    // El toque lo lleva onClick (disableTouchListener): si no, el navegador abre la ayuda y el mismo toque la cierra.
     <Tooltip
-      open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)}
-      enterDelay={120} leaveDelay={80} enterTouchDelay={0} leaveTouchDelay={6000} placement="bottom-start"
+      open={open} onOpen={show} onClose={(ev) => { if (!(finger.current && ev.type === 'mouseleave')) setOpen(false); }}
+      enterDelay={120} leaveDelay={80} disableTouchListener placement="bottom-start"
       slotProps={{
         tooltip: {
           sx: (t) => ({
@@ -323,13 +367,15 @@ export function InfoTip({ k }: { k: HelpKey }) {
         </Box>
       }
     >
-      <Box component="button" type="button" aria-label={`Qué es: ${e.title}`}
-        onClick={(ev: React.MouseEvent) => { ev.stopPropagation(); setOpen((o) => !o); }}
+      <Box component="button" type="button" ref={btn} aria-label={`Qué es: ${e.title}`}
+        data-t={`ayuda-${k}`} onPointerDown={(ev: React.PointerEvent) => { finger.current = ev.pointerType !== 'mouse'; }}
+        onClick={(ev: React.MouseEvent) => { ev.stopPropagation(); if (open && Date.now() - openedAt.current > 500) setOpen(false); else show(); }}
         sx={{
           width: 18, height: 18, p: 0, borderRadius: '50%', border: '1.5px solid', borderColor: 'text.disabled',
           bgcolor: 'transparent', color: 'text.secondary', fontSize: 11, fontWeight: 600, lineHeight: 1, cursor: 'pointer',
           display: 'inline-grid', placeItems: 'center', flexShrink: 0, fontFamily: 'inherit', verticalAlign: 'middle',
           transition: 'all .15s', '&:hover, &:focus-visible': { borderColor: 'primary.main', color: 'primary.main', outline: 'none' },
+          position: 'relative', '&::after': { content: '""', position: 'absolute', inset: '-13px' },  // zona de toque de 44 px
         }}>?</Box>
     </Tooltip>
   );

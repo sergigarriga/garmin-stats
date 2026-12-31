@@ -41,7 +41,8 @@ function RouteMap({ track, color }: { track: [number, number][]; color: string }
   const mode = useResolvedMode();
   useEffect(() => {
     if (!ref.current || track.length < 2) return;
-    const map = L.map(ref.current, { zoomControl: true, attributionControl: true, scrollWheelZoom: false });
+    const map = L.map(ref.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
+    L.control.zoom({ zoomInTitle: 'Acercar', zoomOutTitle: 'Alejar' }).addTo(map);
     // Mapa base gris de Esri (claro u oscuro según el tema): gratuito, sin clave, con atribución.
     const layer = mode === 'dark' ? 'Dark_Gray_Base' : 'Light_Gray_Base';
     L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${layer}/MapServer/tile/{z}/{y}/{x}`, {
@@ -53,7 +54,8 @@ function RouteMap({ track, color }: { track: [number, number][]; color: string }
     dot(track[0], '#188038');
     dot(track[track.length - 1], '#D93025');
     map.fitBounds(line.getBounds(), { padding: [24, 24] });
-    return () => { map.remove(); };
+    // Salir a mitad de un zoom: Leaflet termina la animación sobre un mapa que ya no existe y da error
+    return () => { (map as unknown as { _animatingZoom: boolean })._animatingZoom = false; map.remove(); };
   }, [track, color, mode]);
   return <Box ref={ref} sx={{ height: { xs: 280, md: 380 }, borderRadius: R.card, overflow: 'hidden', zIndex: 0,
     '& .leaflet-control-attribution': { fontSize: 11 } }} />;

@@ -1060,6 +1060,23 @@ def test_usage_report_is_owner_only_and_summarises(api):
     assert rows[api.garmin]["lastSeen"] is None  # sin registro todavía
 
 
+def test_usage_counts_taps_votes_and_time_per_page(api):
+    _track(api, {"events": [{"k": "view", "n": "hoy"}, {"k": "tap", "n": "atajo-comida"}, {"k": "tap", "n": "atajo-comida"},
+                            {"k": "tap", "n": "gusta/consejos"}, {"k": "tap", "n": "<b>"}],
+                 "secs": 50, "pages": {"hoy": 30, "plan": 999, "<b>": 5, "sueno": "x"}})
+    doc = json.loads(next(v for k, v in api.s3.objs.items() if k.startswith("users/u2/usage/")))
+    assert doc["taps"] == {"atajo-comida": 2, "gusta/consejos": 1}
+    assert doc["pageSecs"] == {"hoy": 30, "plan": 20}  # nunca más que el total del envío
+    _track(api, {"events": [{"k": "tap", "n": f"x{i}"} for i in range(60)], "secs": 0})
+    for n in range(3):
+        _track(api, {"events": [{"k": "tap", "n": f"y{n}-{i}"} for i in range(60)], "pages": ["hoy"]})
+    doc = json.loads(next(v for k, v in api.s3.objs.items() if k.startswith("users/u2/usage/")))
+    assert len(doc["taps"]) == api.h.USAGE_NAMES  # tope de nombres distintos
+    rows = {u["email"]: u for u in json.loads(api.call("GET", "/api/admin/usage", who=api.owner)["body"])["users"]}
+    items = {(k, n): v for k, n, *v in rows[api.friend]["items"]}
+    assert items[("view", "hoy")] == [1, 1, 30] and items[("tap", "atajo-comida")] == [2, 1, 0]
+
+
 def test_warm_ping_keeps_the_api_hot_without_touching_anyone(api):
     api.ssm.params["/x"] = {"Value": "clave", "Type": "SecureString"}
     assert api.h.handler({"warm": True}, None) == {"warm": True}

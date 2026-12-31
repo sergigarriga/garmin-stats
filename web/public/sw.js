@@ -12,7 +12,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.mode !== 'navigate') return;  // data.js, API, etc.: siempre a la red
   e.respondWith(fetch(req).then((res) => {
-    if (res.ok && !res.redirected && new URL(res.url).pathname === '/') {
+    // Sin sesión, '/' es la portada pública: no se guarda como si fuera la app.
+    if (res.ok && !res.redirected && new URL(res.url).pathname === '/' && !res.headers.get('x-amz-meta-portada')) {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put('/', copy));
     }

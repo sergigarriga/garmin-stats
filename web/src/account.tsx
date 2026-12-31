@@ -24,6 +24,7 @@ import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { relative } from './format';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
 import { R } from './theme';
+import { FavouritesPanel, type UsageItem } from './usage';
 
 export const GARMIN_KEY_URL = 'https://connect.garmin.com/app/settings/personalApiToken';
 const DIALOG_SX = { paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 520 } } };
@@ -205,11 +206,11 @@ const money = (v: number) => `${v.toFixed(2).replace('.', ',')} $`;
 interface UsageUser {
   email: string; name: string; role?: string; lastSeen: number | null; activeDays: number; sessions: number; mins: number; pwa: number;
   daily: { d: string; mins: number; sessions: number }[]; views: [string, number][]; acts: [string, number][];
-  dev: Record<string, number>; hours: number[];
+  dev: Record<string, number>; hours: number[]; items?: UsageItem[];
 }
 
 /** Cómo usa la app cada persona (últimos 30 días): cuándo entra, a qué horas, qué páginas y qué acciones. Solo recuentos. */
-function UsagePanel({ open }: { open: boolean }) {
+function UsagePanel({ open, view }: { open: boolean; view: 'top' | 'people' }) {
   const [list, setList] = useState<UsageUser[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -219,6 +220,7 @@ function UsagePanel({ open }: { open: boolean }) {
   }, [open]);
   if (err) return <Alert severity="error">{err}</Alert>;
   if (!list) return <CircularProgress size={24} />;
+  if (view === 'top') return <FavouritesPanel people={list} />;
   const bars = (vals: number[], labels: string[], color: string, h = 34) => {
     const max = Math.max(1, ...vals);
     return (
@@ -313,12 +315,13 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
       <DialogTitle sx={{ pr: 6 }}>Administración
         <IconButton onClick={onClose} aria-label="Cerrar" sx={{ position: 'absolute', right: 12, top: 12 }}><CloseRounded /></IconButton>
       </DialogTitle>
-      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} sx={{ px: 2, minHeight: 40, '& .MuiTab-root': { minHeight: 40, textTransform: 'none' } }}>
-        <Tab label="Invitaciones" />
-        <Tab label="Uso" />
+      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} sx={{ px: 2, minHeight: 40, '& .MuiTab-root': { minHeight: 40, minWidth: 0, px: 1.5, textTransform: 'none' } }}>
+        <Tab label="Invitar" />
+        <Tab label="Qué gusta más" />
+        <Tab label="Personas" />
       </Tabs>
       <DialogContent>
-        {tab === 1 ? <UsagePanel open={open} /> : (
+        {tab > 0 ? <UsagePanel open={open} view={tab === 1 ? 'top' : 'people'} /> : (
         <Stack spacing={2.5}>
           {!list ? <CircularProgress size={24} /> : (
             <Stack spacing={1.5}>

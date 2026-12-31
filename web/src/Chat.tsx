@@ -20,6 +20,7 @@ import { haptic } from './haptics';
 import { ChatGrow } from './chatGrow';
 import { BRAND, BRAND_DARK } from './brand/colors';
 import { R } from './theme';
+import { Useful } from './ui';
 
 type Msg = { role: 'user' | 'assistant'; content: string; error?: boolean; retry?: boolean };
 
@@ -139,7 +140,7 @@ function Bubble({ m, i, onRetry }: { m: Msg; i: number; onRetry?: () => void }) 
   );
 }
 
-export default function Chat({ showFab = true }: { showFab?: boolean }) {
+export default function Chat({ showFab = true, showCost = false }: { showFab?: boolean; showCost?: boolean }) {
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('md'));
   const [open, setOpen] = useState(false);
@@ -246,7 +247,7 @@ export default function Chat({ showFab = true }: { showFab?: boolean }) {
 
   return (
     <>
-      {showFab && <Fab data-chat-btn variant="extended" onClick={() => setOpen(true)} aria-label="Pregúntale a la IA"
+      {showFab && <Fab data-chat-btn data-t="chat" variant="extended" onClick={() => setOpen(true)} aria-label="Pregúntale a la IA"
         sx={{ position: 'fixed', right: { xs: 16, md: 28 }, bottom: { xs: 88, md: 28 }, zIndex: 20, textTransform: 'none',
           bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK }, borderRadius: R.card, px: 2.5, height: 56, boxShadow: '0 2px 6px rgba(0,0,0,.2), 0 6px 18px rgba(0,0,0,.12)' }}>
         <AutoAwesomeRounded sx={{ mr: 1 }} /> Pregunta
@@ -296,6 +297,7 @@ export default function Chat({ showFab = true }: { showFab?: boolean }) {
               </>
             )}
             {msgs.map((m, i) => <Bubble key={i} i={i} m={m} onRetry={m.retry && !busy && i === msgs.length - 1 ? retry : undefined} />)}
+            {!busy && msgs.length > 0 && msgs[msgs.length - 1].role === 'assistant' && !msgs[msgs.length - 1].error && <Useful id="chat" />}
             {busy && (
               <Box sx={{ alignSelf: 'flex-start', display: 'flex', gap: 1, px: 2, py: 1.5, borderRadius: R.card,
                 bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)',
@@ -321,7 +323,7 @@ export default function Chat({ showFab = true }: { showFab?: boolean }) {
             </IconButton>
           </Box>
           <Typography variant="caption" color="text.disabled" sx={{ textAlign: 'center', pb: 1.5, px: 2 }}>
-            Cada pregunta cuesta unos 0,04 $. No es consejo médico.
+            {showCost ? 'Cada pregunta cuesta unos 0,04 $. ' : ''}La IA puede equivocarse. No es consejo médico.
           </Typography>
         </Stack>
       </Drawer>

@@ -20,7 +20,7 @@ import { isoLocal, mmss, refreshData, toDate, type GarminData, type PaceZone } f
 import { dateShort, dec1, duration, int, monthShort } from '../format';
 import { ZONES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, IconBubble, InfoTip, PageHeader, PillTabs, SectionTitle, chartSx } from '../ui';
+import { CARD_SX, IconBubble, InfoTip, PageHeader, PillTabs, SectionTitle, chartSx, press } from '../ui';
 import { KeyFacts, pacesFacts } from '../highlights';
 import { DIALOG, ZoneRow, online } from './pacesParts';
 import PacesBike from './PacesBike';
@@ -312,7 +312,7 @@ export default function Paces({ data, go }: { data: GarminData; go: (k: string) 
                 <Typography variant="subtitle1">Tus mejores tiempos</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Lo más rápido que has nadado cada distancia seguida, también dentro de un nado más largo</Typography>
                 {sw.bests.map((x, i) => (
-                  <Stack key={x.m} direction="row" spacing={1.5} role="button" onClick={() => go(`act-${x.id}`)}
+                  <Stack key={x.m} direction="row" spacing={1.5} {...press(() => go(`act-${x.id}`))}
                     sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
                     <Typography sx={{ width: 64, flexShrink: 0, fontWeight: 500 }}>{int(x.m)} m</Typography>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -334,7 +334,7 @@ export default function Paces({ data, go }: { data: GarminData; go: (k: string) 
                 series={[{ data: sw.weeks.map((w) => w.m), label: 'Metros', color: swimColor, valueFormatter: (v) => `${int(v)} m` }]} />}
               <Stack spacing={0.5} sx={{ mt: 1 }}>
                 {sw.sessions.slice(-5).reverse().map((s) => (
-                  <Stack key={s.id} direction="row" spacing={1.5} role="button" onClick={() => go(`act-${s.id}`)} sx={{ fontSize: 14, color: 'text.secondary', cursor: 'pointer', py: 0.25 }}>
+                  <Stack key={s.id} direction="row" spacing={1.5} {...press(() => go(`act-${s.id}`))} sx={{ fontSize: 14, color: 'text.secondary', cursor: 'pointer', py: 0.25 }}>
                     <Box sx={{ width: 60 }}>{dateShort(toDate(s.d))}</Box>
                     <Box sx={{ flex: 1, color: 'text.primary' }}>{int(s.m)} m{s.open ? ' (aguas abiertas)' : ''}</Box>
                     <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>{s.pace ? `${mmss(s.pace)} /100 m` : '–'}</Box>

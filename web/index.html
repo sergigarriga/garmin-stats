@@ -38,13 +38,19 @@
       #root { overflow-x: clip; }
       /* iOS hace zoom al tocar un campo con letra menor de 16 px */
       @media (pointer: coarse) { input, textarea, select { font-size: max(16px, 1em) !important; } }
-      @keyframes gsPageIn {
-        from { opacity: 0; transform: translateY(6px); }
-        to { opacity: 1; transform: none; }
-      }
+      /* Movimiento: las tarjetas suben una detrás de otra y las ventanas se abren con un rebote muy leve. */
       @media (prefers-reduced-motion: no-preference) {
-        .gs-page-enter { animation: gsPageIn 240ms cubic-bezier(.22, 1, .36, 1); }
+        @keyframes gsRise { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+        @keyframes gsPop { from { opacity: 0; transform: translateY(16px) scale(.93); } }
+        .gs-page-enter > * > * { animation: gsRise 460ms cubic-bezier(.22, 1, .36, 1) backwards; }
+        .gs-page-enter > * > :nth-child(2) { animation-delay: 35ms; }
+        .gs-page-enter > * > :nth-child(3) { animation-delay: 70ms; }
+        .gs-page-enter > * > :nth-child(4) { animation-delay: 105ms; }
+        .gs-page-enter > * > :nth-child(5) { animation-delay: 140ms; }
+        .gs-page-enter > * > :nth-child(n + 6) { animation-delay: 175ms; }
       }
+      /* Con «reducir movimiento» activado en el móvil, los cambios son inmediatos. */
+      @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
     </style>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192-v2.png" />

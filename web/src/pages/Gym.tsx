@@ -17,7 +17,7 @@ import { toDate, type GarminData } from '../data';
 import { dateShort, dec1, int } from '../format';
 import { useCat, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, EmptyState, IconBubble, PageHeader, SectionTitle, chartSx, TABLE_SX } from '../ui';
+import { CARD_SX, EmptyState, IconBubble, PageHeader, SectionTitle, chartSx, TABLE_SX, press } from '../ui';
 import { KeyFacts, gymFacts } from '../highlights';
 
 /** Un color por grupo muscular (claro, oscuro). */
@@ -159,7 +159,7 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
           const exs = [...new Set(sets.map((s) => s.ex))];
           const tonnage = sets.reduce((t, s) => t + (s.kg ?? 0) * s.reps, 0);
           return (
-            <Box key={a.id} onClick={() => go(`act-${a.id}`)} sx={{ mx: { xs: 2, sm: 3 }, py: 1.5, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center', borderTop: i ? 1 : 0, borderColor: 'divider' }}>
+            <Box key={a.id} {...press(() => go(`act-${a.id}`))} sx={{ mx: { xs: 2, sm: 3 }, py: 1.5, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center', borderTop: i ? 1 : 0, borderColor: 'divider' }}>
               <IconBubble color={color}><FitnessCenterRounded /></IconBubble>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 500 }} noWrap>{a.name ?? 'Fuerza'} · {dateShort(new Date(a.start))}</Typography>

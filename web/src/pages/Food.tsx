@@ -46,7 +46,7 @@ import { isoLocal, toDate, type GarminData, type Range } from '../data';
 import { dateLong, dateShort, dec1, int } from '../format';
 import { bandAxis, timeAxis, yClean } from '../charts';
 import { R, useResolvedMode } from '../theme';
-import { CARD_SX, ChartCard, IconBubble, PageHeader, RangeToggle, SectionTitle, chartSx } from '../ui';
+import { CARD_SX, ChartCard, IconBubble, PageHeader, RangeToggle, SectionTitle, chartSx, press } from '../ui';
 import { ShoppingEntryCard } from './Shopping';
 
 // ------------------------------------------------------------------ tipos (los manda /api/food)
@@ -300,7 +300,7 @@ function TodayCard({ v, mode, day }: { v: FoodView; mode: Mode; day: DayRow }) {
 function EntryCard({ e, hide, onOpen }: { e: FoodEntry; hide: boolean; onOpen: () => void }) {
   const names = e.items.map((i) => i.name).join(', ');
   return (
-    <Card onClick={onOpen} sx={{ ...CARD_SX, py: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+    <Card {...press(onOpen)} sx={{ ...CARD_SX, py: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="caption" color="text.secondary">{MEAL_LABEL[e.meal]} · {e.time}{e.fav ? ' · ★' : ''}</Typography>
@@ -734,9 +734,9 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
       <PageHeader title="Comida" subtitle="Lo que comes frente a lo que gastas"
         corner={<IconButton aria-label="Ajustes de Comida" onClick={() => setSettings(true)}><TuneRounded /></IconButton>} />
       <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center' }}>
-        <Button data-new="food" variant="contained" disableElevation size="large" startIcon={<AddAPhotoRounded />} onClick={() => setAdd(true)}
+        <Button data-new="food" variant="contained" disableElevation size="large" startIcon={<AddAPhotoRounded />} data-t="comida-anadir" onClick={() => setAdd(true)}
           sx={{ flex: { xs: 1, sm: 'none' }, px: 3, py: 1.5 }}>Añadir comida</Button>
-        <Button variant="outlined" size="large" startIcon={<ReplayRounded />} onClick={() => setRepeat(true)} sx={{ py: 1.5 }}>Repetir</Button>
+        <Button variant="outlined" size="large" startIcon={<ReplayRounded />} data-t="comida-repetir" onClick={() => setRepeat(true)} sx={{ py: 1.5 }}>Repetir</Button>
       </Stack>
       {v.fuel && (
         <Alert icon={<BoltRounded />} severity="info" sx={{ borderRadius: R.box, mb: 2 }}>{v.fuel.text}</Alert>
@@ -817,7 +817,7 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
   if (!on || !v?.prefs.enabled) {
     // Sin el módulo activado: invitación amable en vez de un hueco vacío
     return (
-      <Card onClick={() => go('comida')} sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', cursor: 'pointer' }}>
+      <Card {...press(() => go('comida'))} sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', cursor: 'pointer' }}>
         <IconBubble color={COL.intake[mode]}><RestaurantRounded /></IconBubble>
         <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0 }}>
           <Typography variant="subtitle1">Apunta lo que comes con una foto</Typography>
@@ -835,7 +835,7 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
   return (
     <Card sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap' }}>
       <IconBubble color={COL.intake[mode]}><RestaurantRounded /></IconBubble>
-      <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0, cursor: 'pointer' }} onClick={() => go('comida')}>
+      <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0, cursor: 'pointer' }} {...press(() => go('comida'))}>
         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Comida de hoy</Typography>
         <Typography>
           {!t.entries ? 'Aún no has apuntado nada hoy. Haz una foto de tu próxima comida y listo.'

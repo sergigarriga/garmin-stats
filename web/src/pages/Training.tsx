@@ -20,7 +20,7 @@ import { dateShort, dec1, distText, duration, int, monthShort, pace, speedText }
 import { SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, monthStep, timeAxis, yClean } from '../charts';
 import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
-import { CARD_SX, ChartCard, EmptyState, IconBubble, InsightList, PageHeader, PillTabs, RangeToggle, SectionTitle, TABLE_SX, chartSx, AiBadge } from '../ui';
+import { CARD_SX, ChartCard, EmptyState, IconBubble, InsightList, PageHeader, PillTabs, RangeToggle, SectionTitle, TABLE_SX, chartSx, AiBadge, press } from '../ui';
 import { KeyFacts, trainingFacts } from '../highlights';
 import { SportIcon } from './sport';
 import { Records } from './Progress';
@@ -219,7 +219,7 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
       )}
       <Card sx={{ ...CARD_SX, p: 0.5, display: { xs: 'block', md: 'none' } }}>
         {list.map((a, i) => (
-          <Stack key={a.id} direction="row" spacing={1.5} onClick={() => go(`act-${a.id}`)}
+          <Stack key={a.id} direction="row" spacing={1.5} {...press(() => go(`act-${a.id}`))}
             sx={{ alignItems: 'center', px: 1.5, py: 1.5, cursor: 'pointer', borderTop: i ? 1 : 0, borderColor: 'divider', minWidth: 0 }}>
             <IconBubble color={SPORTS[a.group]?.[mode] ?? cat('training')} size={34}><SportIcon group={a.group} /></IconBubble>
             <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -249,7 +249,7 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
             </TableHead>
             <TableBody>
               {list.map((a) => (
-                <TableRow key={a.id} hover onClick={() => go(`act-${a.id}`)} sx={{ cursor: 'pointer' }}>
+                <TableRow key={a.id} hover {...press(() => go(`act-${a.id}`), null)} sx={{ cursor: 'pointer' }}>
                   <TableCell>
                     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                       <IconBubble color={SPORTS[a.group]?.[mode] ?? cat('training')} size={30}><SportIcon group={a.group} /></IconBubble>
