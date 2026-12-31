@@ -370,8 +370,9 @@ def _match(session: dict, acts_by_day: dict) -> dict:
     elif t == "swim":
         done = [a for a in acts if a["group"] == "Natación"]
     elif t == "strength":
+        # Sin sesión de fuerza grabada vale otra de sala (yoga, cardio, HIIT…), pero nunca un paseo, un nado o una salida en bici
         done = [a for a in acts if a["group"] == "Fuerza" or a.get("type") == "strength_training"] or \
-               [a for a in acts if a["group"] not in ("Correr", "Cinta")]
+               [a for a in acts if a["group"] == "Otros"]
     elif t == "rest":
         done = []
     else:

@@ -251,6 +251,10 @@ def test_match_compliance():
     assert m["status"] == "partial" and m["compliance"]["setsDone"] == 7 and m["compliance"]["setsPlanned"] == 10
     m = coach._match(gym, {d: [_act(4, d, "Otros", 0, 45, None, type="strength_training", sets=None)]})
     assert m["status"] == "done"  # sin series del reloj: cuenta como hecha
+    # Un paseo o un nado no son gimnasio; una clase de sala (yoga, cardio…) sí
+    m = coach._match(gym, {d: [_act(5, d, "Caminar", 14.7, 281, 19), _act(6, d, "Natación", 0.8, 18, 22)]})
+    assert m["status"] == "missed" and m["actual"] is None
+    assert coach._match(gym, {d: [_act(7, d, "Otros", 0, 45, None, type="yoga")]})["status"] == "done"
     assert coach._match({"date": d, "type": "rest"}, by)["status"] == "rest"
 
 
