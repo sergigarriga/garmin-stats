@@ -6,7 +6,7 @@ import json
 import logging
 import math
 import re
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 import fitdecode
@@ -200,6 +200,7 @@ def _week_stats(day: pd.DataFrame, acts: pd.DataFrame, start: pd.Timestamp) -> d
     d = day[(day.index >= start) & (day.index <= end)]
     a = acts[(acts["date"] >= start) & (acts["date"] <= end)] if not acts.empty else acts
     runs = a[a["group"].isin(["Correr", "Cinta"])] if not a.empty else a
+    km = lambda g, nd=1: _f(a.loc[a["group"] == g, "distance_km"].sum(), nd) if len(a) else 0  # noqa: E731
     m = lambda c: _f(d[c].mean(), 1) if c in d and d[c].notna().any() else None  # noqa: E731
     return {
         "start": start.strftime("%Y-%m-%d"), "end": end.strftime("%Y-%m-%d"),
@@ -209,6 +210,7 @@ def _week_stats(day: pd.DataFrame, acts: pd.DataFrame, start: pd.Timestamp) -> d
         "intensity": _f((d["im_moderate"].fillna(0) + 2 * d["im_vigorous"].fillna(0)).sum(), 0),
         "sessions": int(len(a)), "hours": _f(a["duration_min"].sum() / 60, 1) if len(a) else 0,
         "runKm": _f(runs["distance_km"].sum(), 1) if len(runs) else 0,
+        "bikeKm": km("Bici"), "swimKm": km("Natación", 2),
         "load": _f(d["load"].sum(), 0) if "load" in d else None,
         "nightsUnder7": int((d["sleep_h"] < 7).sum()) if "sleep_h" in d else None,
     }
@@ -217,7 +219,7 @@ def _week_stats(day: pd.DataFrame, acts: pd.DataFrame, start: pd.Timestamp) -> d
 def last_weeks(day: pd.DataFrame, acts: pd.DataFrame) -> dict:
     """Última semana completa (lunes a domingo) y la anterior."""
     today = pd.Timestamp(date.today())
-    this_monday = today - pd.Timedelta(days=today.dayofweek)
+    this_monday = today - pd.Timedelta(days=today.day_of_week)
     last = this_monday - pd.Timedelta(days=7)
     return {"current": _week_stats(day, acts, this_monday),
             "last": _week_stats(day, acts, last),
@@ -225,6 +227,57 @@ def last_weeks(day: pd.DataFrame, acts: pd.DataFrame) -> dict:
 
 
 # ======================================================================== récords
+def _sport_records(acts: pd.DataFrame) -> list[dict]:
+    """Récords de bici, natación y triatlón. Se descartan los registros imposibles (vatios de otra persona, largos mal
+    contados, velocidades de coche)."""
+    from .triathlon import bad_power_ids
+    out = []
+
+    def add(group, label, row, value, kind):
+        out.append({"group": group, "label": label, "value": value, "kind": kind,
+                    "date": row["date"].strftime("%Y-%m-%d"), "activityId": int(row["activity_id"])})
+
+    bike = acts[(acts["group"] == "Bici") & ~acts["type"].str.startswith("e_bike")]
+    if not bike.empty:
+        road = bike[~bike["type"].isin(["indoor_cycling", "virtual_ride"]) & (bike["distance_km"] >= 5)]
+        if not road.empty:
+            b = road.loc[road["distance_km"].idxmax()]
+            add("Ciclismo", "Salida más larga", b, _f(b["distance_km"], 1), "km")
+            v = road[road["distance_km"] >= 20]
+            v = v.assign(kmh=v["distance_km"] / v["moving_min"] * 60)
+            v = v[v["kmh"] < 55]
+            if not v.empty:
+                b = v.loc[v["kmh"].idxmax()]
+                add("Ciclismo", "Media más rápida (20 km o más)", b, _f(b["kmh"], 1), "kmh")
+        if "p1200" in bike and bike["p1200"].notna().any():
+            bad = bad_power_ids([{"id": r.activity_id, "min": r.duration_min, "np": _f(r.norm_power), "p20": _f(r.p1200)}
+                                 for r in bike.itertuples() if pd.notna(r.p1200) or pd.notna(r.norm_power)])
+            ok = bike[~bike["activity_id"].isin(bad)]
+            for col, label in (("p300", "Mejores 5 min"), ("p1200", "Mejores 20 min"), ("p3600", "Mejor hora")):
+                s = ok.dropna(subset=[col])
+                if not s.empty:
+                    b = s.loc[s[col].idxmax()]
+                    add("Ciclismo", label, b, _f(b[col], 0), "watts")
+    swim = acts[acts["group"] == "Natación"]
+    if not swim.empty:
+        b = swim.loc[swim["distance_km"].idxmax()]
+        if b["distance_km"] > 0:
+            add("Natación", "Nado más largo", b, _f(b["distance_km"] * 1000, 0), "m")
+        from .tables import SWIM_SPLITS
+        from .training import swim_bests
+        rows = [{"id": int(r.activity_id), "start": r.start.isoformat(),
+                 "sb": {str(m): _f(getattr(r, f"swim_{m}_s", None), 0) for m in SWIM_SPLITS}} for r in swim.itertuples()]
+        for b in swim_bests(rows, date.today()):
+            if b["m"] != 750:
+                out.append({"group": "Natación", "label": f"Mejor {b['m']} m", "value": b["s"], "kind": "time", "date": b["d"],
+                            "activityId": b["id"]})
+    tri = acts[acts["group"] == "Triatlón"]
+    if not tri.empty:
+        b = tri.loc[tri["duration_min"].idxmax()]
+        add("Triatlón", "Prueba más larga", b, float(b["duration_min"] * 60), "time")
+    return out
+
+
 def records(acts: pd.DataFrame, day: pd.DataFrame) -> list[dict]:
     out = []
     runs = acts[acts["group"] == "Correr"]
@@ -243,6 +296,7 @@ def records(acts: pd.DataFrame, day: pd.DataFrame) -> list[dict]:
         b = runs.loc[runs["vo2max_fit"].idxmax()]
         out.append({"group": "Carrera", "label": "VO2max más alto", "value": _f(b["vo2max_fit"], 1), "kind": "vo2",
                     "date": b["date"].strftime("%Y-%m-%d")})
+    out += _sport_records(acts)
     for col, label, kind, fn in (("steps", "Día con más pasos", "steps", "idxmax"),
                                  ("score", "Mejor nota de sueño", "score", "idxmax"),
                                  ("rhr", "Pulso en reposo más bajo", "bpm", "idxmin"),
@@ -401,8 +455,64 @@ def strength_summary(sets_by_act: dict[str, list], acts: pd.DataFrame) -> dict:
             "nota": "Si no hay kg, el reloj no registró el peso de esa serie (solo repeticiones)."}
 
 
+# ======================================================================== triatlones y duatlones
+LEG = {"swimming": "swim", "cycling": "bike", "running": "run", "transition": "transition"}
+
+
+def parse_legs(path: Path) -> list[dict]:
+    """Tramos de una actividad multideporte: el FIT trae una sesión por tramo (natación, T1, bici, T2, carrera).
+    Los segundos con el reloj parado entre dos tramos se suman a la transición: en carrera el crono no para."""
+    ses = []
+    with fitdecode.FitReader(path, check_crc=fitdecode.CrcCheck.DISABLED) as r:
+        for fr in r:
+            if isinstance(fr, fitdecode.FitDataMessage) and fr.name == "session":
+                v = {f.name: f.value for f in fr.fields}
+                if v.get("start_time") and v.get("total_timer_time"):
+                    ses.append(v)
+    ses.sort(key=lambda v: v["start_time"])
+    legs: list[dict] = []
+    for i, v in enumerate(ses):
+        leg = LEG.get(str(v.get("sport")), "other")
+        secs, km = float(v["total_timer_time"]), (v.get("total_distance") or 0) / 1000
+        gap = 0.0
+        if i + 1 < len(ses):
+            gap = (ses[i + 1]["start_time"] - v["start_time"]).total_seconds() - secs
+        x = {"leg": leg, "s": round(secs), "km": _f(km, 3) if leg != "transition" and km else None,
+             "hr": _f(v.get("avg_heart_rate") or None, 0), "hrMax": _f(v.get("max_heart_rate") or None, 0)}
+        if gap > 5:
+            if leg == "transition":
+                x["s"] = round(secs + gap)
+            elif LEG.get(str(ses[i + 1].get("sport"))) == "transition":
+                ses[i + 1]["total_timer_time"] = float(ses[i + 1]["total_timer_time"]) + gap
+                ses[i + 1]["start_time"] = ses[i + 1]["start_time"] - pd.Timedelta(seconds=gap)
+            else:  # sin transición marcada: se añade como tal
+                legs.append({k: y for k, y in x.items() if y is not None})
+                x = {"leg": "transition", "s": round(gap)}
+        legs.append({k: y for k, y in x.items() if y is not None})
+    return legs
+
+
+def parse_new_multisport(store) -> int:
+    """Lee los tramos de los triatlones aún no procesados (si su FIT está disponible)."""
+    done, n = store.keys("multisport"), 0
+    for key, a in store.items("activity"):
+        if key in done or (a.get("activityType") or {}).get("typeKey") not in ("multi_sport", "triathlon", "duathlon"):
+            continue
+        fit = FIT_DIR / f"{key}.fit"
+        if not fit.exists():
+            continue
+        try:
+            store.put("multisport", key, parse_legs(fit))
+            n += 1
+        except Exception as e:  # FIT corrupto
+            log.warning("Tramos de %s: %s", key, e)
+    if n:
+        store.commit()
+    return n
+
+
 # ======================================================================== detalle de actividad
-DETAIL_VERSION = "3"
+DETAIL_VERSION = "4"
 SEMI = 180 / 2 ** 31
 
 
@@ -421,7 +531,7 @@ def _parse_detail(path: Path) -> tuple[pd.DataFrame, list[dict]]:
                 if cad is not None and v.get("fractional_cadence"):
                     cad = cad + v["fractional_cadence"]
                 rows.append({
-                    "ts": v["timestamp"], "hr": v.get("heart_rate"),
+                    "ts": v["timestamp"], "hr": v.get("heart_rate") or None,
                     "speed": v.get("enhanced_speed") if v.get("enhanced_speed") is not None else v.get("speed"),
                     "dist": v.get("distance"), "alt": v.get("enhanced_altitude") if v.get("enhanced_altitude") is not None else v.get("altitude"),
                     "cad": cad, "power": v.get("power"),
@@ -430,7 +540,8 @@ def _parse_detail(path: Path) -> tuple[pd.DataFrame, list[dict]]:
             elif fr.name == "lap":
                 v = {f.name: f.value for f in fr.fields}
                 laps.append({"time": _f(v.get("total_timer_time"), 0), "dist": _f(v.get("total_distance"), 0),
-                             "hr": _f(v.get("avg_heart_rate"), 0),
+                             "hr": _f(v.get("avg_heart_rate") or None, 0),
+                             "power": _f(v.get("avg_power"), 0), "stroke": v.get("swim_stroke") if isinstance(v.get("swim_stroke"), str) else None,
                              "speed": _f(v.get("enhanced_avg_speed") or v.get("avg_speed"), 3),
                              "ascent": _f(v.get("total_ascent"), 0)})
     df = pd.DataFrame(rows)
@@ -438,25 +549,31 @@ def _parse_detail(path: Path) -> tuple[pd.DataFrame, list[dict]]:
         df["ts"] = pd.to_datetime(df["ts"], utc=True)
         df = df.sort_values("ts").reset_index(drop=True)
         df["t"] = (df["ts"] - df["ts"].iloc[0]).dt.total_seconds()
+        alt = df["alt"].dropna().astype(float)
+        # Altímetro averiado: altitudes imposibles o saltos de más de 25 m de una muestra a la siguiente, muchas veces
+        if len(alt) and (alt.min() < -430 or alt.max() > 6500 or (alt.diff().abs() > 25).sum() > 5):
+            df["alt"] = None
     return df, laps
 
 
-def _splits(df: pd.DataFrame) -> list[dict]:
-    if df.empty or df["dist"].isna().all() or df["dist"].max() < 900:
+def _splits(df: pd.DataFrame, step: int = 1) -> list[dict]:
+    """Parciales cada `step` km (1 corriendo o andando, 5 en bici)."""
+    if df.empty or df["dist"].isna().all() or df["dist"].max() < 900 * step:
         return []
     out, k, start = [], 1, 0
     d = df.dropna(subset=["dist"]).reset_index(drop=True)
     for i in range(len(d)):
-        if d.at[i, "dist"] >= k * 1000 or i == len(d) - 1:
+        if d.at[i, "dist"] >= k * step * 1000 or i == len(d) - 1:
             seg = d.iloc[start:i + 1]
             secs = seg["t"].iloc[-1] - seg["t"].iloc[0]
             km = (seg["dist"].iloc[-1] - seg["dist"].iloc[0]) / 1000
-            if km < 0.2:
+            if km < 0.2 * step:
                 break
             alt = seg["alt"].dropna()
-            out.append({"km": k if km > 0.95 else round(k - 1 + km, 2), "time": _f(secs, 0),
+            out.append({"km": k * step if km > 0.95 * step else round((k - 1) * step + km, 2), "time": _f(secs, 0),
                         "pace": _f(secs / 60 / km, 3), "hr": _f(seg["hr"].mean(), 0),
-                        "elev": _f(alt.iloc[-1] - alt.iloc[0], 0) if len(alt) > 1 else None})
+                        "elev": _f(alt.iloc[-1] - alt.iloc[0], 0) if len(alt) > 1 else None,
+                        **({"w": _f(seg["power"].mean(), 0)} if "power" in seg and seg["power"].notna().any() else {})})
             start, k = i, k + 1
     return out
 
@@ -495,14 +612,15 @@ def write_activity_details(am: pd.DataFrame, site_dir: Path, zones: list | None)
                 pace = 60 / (r.speed * 3.6) if r.speed and r.speed > 0.8 else None  # min/km
                 series.append([_f(r.t, 0), _f(r.hr, 0), _f(pace, 2), _f(r.alt, 1),
                                _f(r.dist / 1000 if r.dist is not None else None, 3),
-                               _f(r.cad * 2 if r.cad is not None and a.group in ("Correr", "Cinta") else r.cad, 0)])
+                               _f(r.cad * 2 if r.cad is not None and a.group in ("Correr", "Cinta") else r.cad, 0)]
+                              + ([_f(r.power, 0)] if a.group == "Bici" else []))
             g = df.dropna(subset=["lat", "lon"])
             g = g[(g["lat"].abs() > 0.0001) | (g["lon"].abs() > 0.0001)]
             if len(g) > 10:
                 track = [[round(x, 5), round(y, 5)] for x, y in _downsample(g, 700)[["lat", "lon"]].itertuples(index=False)]
         detail = {
-            "id": int(a.activity_id), "series": series, "cols": ["t", "hr", "pace", "alt", "km", "cad"],
-            "track": track, "splits": _splits(df), "laps": laps if len(laps) > 1 else [],
+            "id": int(a.activity_id), "series": series, "cols": ["t", "hr", "pace", "alt", "km", "cad"] + (["w"] if a.group == "Bici" else []),
+            "track": track, "splits": _splits(df, 5 if a.group == "Bici" else 1) if a.group not in ("Natación", "Triatlón") else [], "laps": laps if len(laps) > 1 else [],
             "zones": [_f(getattr(a, f"z{i}_min"), 1) or 0 for i in range(1, 6)], "zoneFloors": zones,
             "elevGain": _f(a.elev_gain, 0), "minHr": _f(a.min_hr, 0), "recoveryHr": _f(a.recovery_hr, 0),
             "stride": _f(a.stride_m, 2), "gct": _f(a.gct_ms, 0), "vertOsc": _f(a.vert_osc_cm, 1),

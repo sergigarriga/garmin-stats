@@ -143,11 +143,12 @@ def _summary(data: dict) -> dict:
         "today": date.today().isoformat(),
         "now": datetime.now().strftime("%H:%M"),
         "yesterday_complete": yesterday and {k: yesterday.get(k) for k in ("d", "steps", "stepGoal", "rhr", "stress", "bbMax", "bbMin", "imMod", "imVig")},
-        "profile": {k: v for k, v in (data.get("profile") or {}).items() if k in ("age", "fitness_age", "max_hr", "rest_hr")},
+        "profile": {k: v for k, v in (data.get("profile") or {}).items() if k in ("age", "fitness_age", "max_hr", "rest_hr", "hrCheck")},
         "latest": {k: last(k) for k in metrics + ["bed", "wake"]},
         "last_night": night and {k: night.get(k) for k in ("d", "sleepH", "deepH", "remH", "lightH", "awakeH", "sleepScore", "bed", "wake", "hrv", "hrvLow", "hrvHigh")},
         "trends": trends,
-        "recent_activities": [{k: a.get(k) for k in ("start", "group", "name", "km", "min", "pace", "hr", "trimp", "vo2")} for a in acts],
+        "recent_activities": [_activity(a) for a in acts],
+        "triathlon": _triathlon(data),
         "predictions": data.get("predictions"),
         "now_from_watch": {k: v for k, v in (data.get("live") or {}).items() if not k.endswith("Series")} or None,
         "now_note": "now_from_watch = lo último que ha mandado el reloj hoy (asOf = hora). bbNow es la Body Battery "
@@ -160,8 +161,46 @@ def _summary(data: dict) -> dict:
         "relations": [r for r in data.get("relations") or [] if r.get("rho") is not None and abs(r["rho"]) >= 0.2],
         "notes": "bed = horas desde mediodía (13,8 = 01:48). wake = hora del reloj (7,9 = 07:54). "
                  "imVig cuenta doble para el objetivo OMS de 150 min/semana. ctl = forma (carga media 42 d), "
-                 "acwr = carga 7 d / 28 d (seguro 0,8-1,3).",
+                 "acwr = carga 7 d / 28 d (seguro 0,8-1,3). " + UNITS,
     }
+
+
+UNITS = ("Unidades: corriendo, pace = minutos por km; en bici, kmh = km/h y watts/np_watts = vatios medios y normalizados; "
+         "nadando, pace_per_100m = min:s por 100 m. Nunca hables de min/km en bici o natación.")
+
+
+def _activity(a: dict) -> dict:
+    """Una actividad para la IA, con el ritmo o la velocidad en la unidad de su deporte."""
+    from .training import sport_speed
+    out = {k: a.get(k) for k in ("start", "group", "name", "km", "min", "hr", "trimp", "vo2")}
+    out.update(sport_speed(a))
+    if a.get("np"):
+        out.update(watts=a.get("w"), np_watts=a["np"])
+    if a.get("legs"):
+        out["legs"] = a["legs"]
+    return out
+
+
+def _triathlon(data: dict) -> dict | None:
+    """Bici y triatlón en pequeño: FTP, reparto por disciplina y tiempos previstos (solo si la persona hace varias)."""
+    t, b = data.get("tri") or {}, data.get("bike") or {}
+    if not t and not b.get("ftp"):
+        return None
+    out = {"ftp_watts": (b.get("ftp") or {}).get("w"), "watts_per_kg": b.get("wkg"), "bike_last_90_days": b.get("totals")}
+    if t:
+        bal = t.get("balance") or {}
+        out.update(hours_per_week=bal.get("hoursWeek4"), share_of_hours_pct=bal.get("share4"),
+                   fitness_by_sport={k: v["now"] for k, v in (bal.get("ctl") or {}).items()},
+                   bike_to_run_sessions_year=t.get("bricksYear"),
+                   predicted_seconds={p["name"]: p["total"] for p in t.get("predictions") or [] if p.get("total")},
+                   last_race=(t.get("races") or [None])[0])
+    return out
+
+
+# Cuando el máximo configurado en el reloj se queda corto, las zonas engañan: que la IA no regañe por ello
+HR_WARN = ("El pulso máximo del reloj parece bajo: en el último año lo ha pasado muchas veces (n sesiones, cerca de seen lpm). "
+           "Las zonas y la carga pueden salir altas: no digas que "
+           "entrena demasiado fuerte solo por las zonas; sugiere revisar el pulso máximo con banda de pecho.")
 
 
 def _last_activity(acts: list[dict], profile: dict | None = None, days: list[dict] | None = None) -> dict | None:
@@ -171,6 +210,13 @@ def _last_activity(acts: list[dict], profile: dict | None = None, days: list[dic
     a = acts[-1]
     keys = ("start", "group", "name", "km", "min", "pace", "hr", "hrMax", "trimp", "ef", "dec", "vo2", "cad", "elev", "cal", "pr", "swolf")
     out = {k: a.get(k) for k in keys if a.get(k) is not None}
+    from .training import sport_speed
+    if a.get("group") in ("Bici", "Natación"):
+        out.pop("pace", None)
+        out.update(sport_speed(a))
+        out.update({n: a[k] for k, n in (("w", "watts"), ("np", "np_watts"), ("rpm", "rpm"), ("sr", "strokes_per_min")) if a.get(k)})
+    if a.get("legs"):
+        out["legs"] = a["legs"]
     if a.get("z"):
         out["minutes_by_zone_1_to_5"] = a["z"]
     if a.get("sets"):
@@ -187,15 +233,20 @@ def _last_activity(acts: list[dict], profile: dict | None = None, days: list[dic
         vals = [x[k] for x in same if x.get(k) is not None]
         return round(sum(vals) / len(vals), 2) if vals else None
 
-    out["similar_recent"] = {"count": len(same), **{k: avg(k) for k in ("km", "min", "pace", "hr", "trimp", "ef", "dec", "cad")}}
+    sim = {"count": len(same), **{k: avg(k) for k in ("km", "min", "pace", "hr", "trimp", "ef", "dec", "cad")}}
+    if a.get("group") in ("Bici", "Natación"):
+        sim = {**{k: v for k, v in sim.items() if k not in ("pace", "ef", "dec", "cad")},
+               **sport_speed({"group": a["group"], "pace": sim["pace"]}), **({"np_watts": avg("np")} if avg("np") else {})}
+    out["similar_recent"] = sim
     zones = (profile or {}).get("zones")
     if zones:
-        out["hr_zones"] = {"floors_bpm_z1_to_z5": zones, "max_hr": (profile or {}).get("max_hr")}
+        out["hr_zones"] = {"floors_bpm_z1_to_z5": zones, "max_hr": (profile or {}).get("max_hr"),
+                           **({"max_hr_warning": {**profile["hrCheck"], "note": HR_WARN}} if profile.get("hrCheck") else {})}
     load = next((d for d in reversed(days or []) if d.get("acwr") is not None), None)
     if load:
         out["load_now"] = {k: load.get(k) for k in ("d", "acwr", "atl", "ctl", "tsb")}
     out["note"] = ("pace = minutos por km (5,5 = 5:30 /km); similar_recent = media del mismo deporte en los 90 días anteriores; "
-                   "ef = metros por latido; dec = deriva cardiaca en %; acwr = carga 7 días / carga 28 días (0,8-1,3 seguro, >1,5 riesgo).")
+                   "ef = metros por latido; dec = deriva cardiaca en %; acwr = carga 7 días / carga 28 días (0,8-1,3 seguro, >1,5 riesgo). " + UNITS)
     return out
 
 

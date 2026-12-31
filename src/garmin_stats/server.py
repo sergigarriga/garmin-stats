@@ -103,8 +103,7 @@ def _context() -> str:
         months.setdefault(d["d"][:7], []).append(d)
     by_month = [{"mes": m, **{c: mean([r.get(c) for r in rs]) for c in cols}} for m, rs in sorted(months.items())]
     recent = [[d["d"], names[date.fromisoformat(d["d"]).weekday()]] + [d.get(c) for c in cols] for d in days[-120:]]
-    acts = [{k: a.get(k) for k in ("start", "group", "name", "km", "min", "pace", "hr", "trimp", "vo2")}
-            for a in activities[-40:]]
+    acts = [ai._activity(a) for a in activities[-40:]]
     runs_wd = []
     for i, n in enumerate(names):
         rs = [a for a in activities if a.get("group") in ("Correr", "Cinta")
@@ -146,6 +145,12 @@ def _context() -> str:
         "nota_ritmos": "refs y zones en segundos por km (fast = extremo rápido).",
         "natacion": data.get("swim") and {k: data["swim"].get(k) for k in ("css", "cssSource", "zones", "totals", "best")},
         "nota_natacion": "css y zonas de natación en segundos por 100 m.",
+        "ciclismo": data.get("bike") and {k: data["bike"].get(k) for k in ("ftp", "wkg", "zones", "curve", "fastest", "longest", "totals")},
+        "nota_ciclismo": "FTP, zonas y curva de potencia en vatios. source: test = su test, watch = el de su cuenta de Garmin, "
+                         "effort = su mejor esfuerzo reciente.",
+        "triatlon": _tri(data),
+        "nota_triatlon": "Tiempos en segundos. previsiones = lo que haría hoy en cada distancia; short = le falta aguante en "
+                         "esa disciplina (have = lo más largo en 8 semanas, need = lo recomendable).",
         "gimnasio": data.get("gym") and {"series_por_musculo_4_semanas": data["gym"].get("muscleAvg4w"),
                                          "records": [{k: r.get(k) for k in ("ex", "best", "maxKg", "maxReps", "sets")}
                                                      for r in (data["gym"].get("records") or [])[:15]]},
@@ -155,6 +160,16 @@ def _context() -> str:
     text = json.dumps(ctx, ensure_ascii=False, separators=(",", ":"))
     _ctx_cache.update(key=key, text=text, last_day=days[-1]["d"] if days else None)
     return text
+
+
+def _tri(data: dict) -> dict | None:
+    t = data.get("tri")
+    if not t:
+        return None
+    bal = t.get("balance") or {}
+    return {"previsiones": t.get("predictions"), "carreras": t.get("races"), "transiciones": t.get("bricks"),
+            "horas_semana": bal.get("hoursWeek4"), "reparto_pct": bal.get("share4"),
+            "forma_por_disciplina": {k: v["now"] for k, v in (bal.get("ctl") or {}).items()}, "semanas": (bal.get("weeks") or [])[-6:]}
 
 
 def _optional(fn):

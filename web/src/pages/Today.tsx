@@ -17,8 +17,8 @@ import FitnessCenter from '@mui/icons-material/FitnessCenter';
 import TipsAndUpdates from '@mui/icons-material/TipsAndUpdates';
 import { isoLocal, lastWith, mean, toDate, useNow, type Activity, type GarminData, type Day } from '../data';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
-import { dateLong, dateShort, hm, hmShort, int, dec1, pace } from '../format';
-import { useCat } from '../theme';
+import { dateLong, dateShort, distOf, distText, hm, hmShort, int, dec1, speedOf, speedText } from '../format';
+import { SPORTS, useCat, useResolvedMode } from '../theme';
 import { AiBadge, AiCards, CARD_SX, IconBubble, InsightList, MetricCard, PageHeader, RingCard, SectionTitle, chartSx } from '../ui';
 import Stack from '@mui/material/Stack';
 import { SportIcon } from './sport';
@@ -89,10 +89,15 @@ function ruleInsight(acts: Activity[]): string | null {
   if (same.length < 2) return null;
   const avg = (k: 'pace' | 'km' | 'min' | 'hr') => mean(same.map((x) => x[k]));
   const p = avg('pace');
-  if (a.pace && p && a.km && a.km > 0.5) {
-    const s = Math.round((p - a.pace) * 60);
-    if (Math.abs(s) >= 5) return `Ritmo ${pace(a.pace)}: ${Math.abs(s)} s/km ${s > 0 ? 'más rápido' : 'más lento'} que tu media de ${a.group.toLowerCase()} de los últimos 3 meses.`;
-    return `Ritmo ${pace(a.pace)}, en tu línea de los últimos 3 meses.`;
+  const sp = speedText(a);
+  if (a.pace && p && sp) {
+    // Cada deporte con su unidad: km/h en bici, s/100 m nadando y s/km en el resto
+    const what = a.group === 'Bici' ? 'Media' : 'Ritmo';
+    const diff = a.group === 'Bici' ? 60 / a.pace - 60 / p : a.group === 'Natación' ? (p - a.pace) * 6 : (p - a.pace) * 60;
+    const small = a.group === 'Bici' ? 0.5 : a.group === 'Natación' ? 2 : 5;
+    const by = a.group === 'Bici' ? `${dec1(Math.abs(diff))} km/h` : `${int(Math.abs(diff))} ${a.group === 'Natación' ? 's/100 m' : 's/km'}`;
+    if (Math.abs(diff) >= small) return `${what} ${sp}: ${by} ${diff > 0 ? 'más rápido' : 'más lento'} que tu media de ${a.group === 'Correr' ? 'carrera' : a.group.toLowerCase()} de los últimos 3 meses.`;
+    return `${what} ${sp}, en tu línea de los últimos 3 meses.`;
   }
   const m = avg('min');
   if (a.min && m) {
@@ -105,15 +110,16 @@ function ruleInsight(acts: Activity[]): string | null {
 /** Tu último entreno con los datos clave y un comentario de la IA (o una frase por reglas si no hay IA). */
 function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => void }) {
   const cat = useCat();
+  const mode = useResolvedMode();
   const a = data.activities[data.activities.length - 1];
   if (!a) return null;
   const ai = data.ai?.last_workout && data.ai.last_workout_id === a.id ? data.ai.last_workout : null;
   const text = ai ?? ruleInsight(data.activities);
-  const color = cat(a.group === 'Correr' || a.group === 'Cinta' ? 'training' : a.group === 'Natación' ? 'recovery' : 'activity');
+  const color = SPORTS[a.group]?.[mode] ?? cat('activity');
   const stats = [
-    a.km ? { v: dec1(a.km), u: 'km' } : null,
+    distOf(a.group, a.km),
     a.min ? (a.min >= 60 ? { v: hmShort(a.min / 60), u: '' } : { v: int(a.min), u: 'min' }) : null,
-    a.pace && a.km && a.km > 0.5 ? { v: pace(a.pace).replace(' /km', ''), u: '/km' } : null,
+    speedText(a) ? speedOf(a.group, a.pace) : null,
     a.hr ? { v: String(a.hr), u: 'lpm' } : null,
     !a.km && a.sets?.length ? { v: String(a.sets.length), u: 'series' } : null,
   ].filter((x): x is { v: string; u: string } => !!x).slice(0, 3);
@@ -306,6 +312,7 @@ export function TodayDetail({ data, go }: { data: GarminData; go: (tab: string) 
 /** Semana: objetivos, semana pasada y actividades recientes. */
 export function TodayWeek({ data, go }: { data: GarminData; go: (tab: string) => void }) {
   const cat = useCat();
+  const mode = useResolvedMode();
   const recent = [...data.activities].reverse().slice(0, 5);
   return (
     <Box>
@@ -329,11 +336,11 @@ export function TodayWeek({ data, go }: { data: GarminData; go: (tab: string) =>
       <Card sx={{ ...CARD_SX, p: { xs: 0.5, sm: 1 } }}>
         <List disablePadding>
           {recent.map((a) => {
-            const color = cat(a.group === 'Correr' || a.group === 'Cinta' ? 'training' : a.group === 'Natación' ? 'recovery' : 'activity');
+            const color = SPORTS[a.group]?.[mode] ?? cat('activity');
             const bits = [
-              a.km ? `${dec1(a.km)} km` : null,
+              distText(a.group, a.km),
               a.min ? `${int(a.min)} min` : null,
-              a.pace && a.km && a.km > 0.5 ? pace(a.pace) : null,
+              speedText(a),
               a.hr ? `${a.hr} lpm` : null,
             ].filter(Boolean).join(' · ');
             return (

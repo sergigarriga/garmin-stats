@@ -41,7 +41,7 @@ DEFAULT_MEALS = ["desayuno", "comida", "cena"]
 DIETS = ("vegetariano", "sinLactosa", "sinGluten", "noPescado")
 DIET_LABEL = {"vegetariano": "vegetariano", "sinLactosa": "sin lactosa", "sinGluten": "sin gluten", "noPescado": "sin pescado ni marisco"}
 DAY_NAMES = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-HARD = {"long": 0.10, "race": 0.12, "tempo": 0.05, "intervals": 0.05}  # más energía (sobre todo hidratos) esos días
+HARD = {"long": 0.10, "race": 0.12, "tempo": 0.05, "intervals": 0.05, "brick": 0.10, "bike": 0.05}  # más energía (sobre todo hidratos) esos días
 OWN_BRANDS = ("hacendado", "deliplus", "bosque verde", "compy")
 SEARCH_URL = "https://tienda.mercadona.es/search-results?query="
 ALLERGY_NOTE = "Revisa las etiquetas si tienes alergias o intolerancias: los productos pueden cambiar de receta."

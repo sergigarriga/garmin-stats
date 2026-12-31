@@ -5,18 +5,16 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
-import math
 import os
 import sqlite3
 import sys
 import time
 import types
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from garmin_stats import google_health as GH
 from garmin_stats import metrics as M

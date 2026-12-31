@@ -37,6 +37,28 @@ export function pace(minKm?: number | null) {
   return `${m}:${String(s).padStart(2, '0')} /km`;
 }
 
+/** Velocidad de una actividad en la unidad de su deporte: bici en km/h, natación en min/100 m y el resto en min/km. */
+export function speedOf(group: string, minKm?: number | null): { v: string; u: string; label: string } | null {
+  if (minKm == null || !isFinite(minKm) || minKm <= 0 || group === 'Triatlón' || group === 'Fuerza') return null;
+  if (group === 'Bici') return { v: nf1.format(60 / minKm), u: 'km/h', label: 'Velocidad media' };
+  if (group === 'Natación') return { v: pace(minKm / 10).replace(' /km', ''), u: '/100 m', label: 'Ritmo medio' };
+  return { v: pace(minKm).replace(' /km', ''), u: '/km', label: 'Ritmo medio' };
+}
+export const speedText = (a: { group: string; pace?: number; km?: number }) => {
+  const s = a.km && a.km > (a.group === 'Natación' ? 0.1 : 0.5) ? speedOf(a.group, a.pace) : null;
+  return s ? `${s.v} ${s.u}` : null;
+};
+
+/** Distancia en la unidad del deporte: nadando se cuenta en metros. */
+export function distOf(group: string, km?: number | null): { v: string; u: string } | null {
+  if (!km) return null;
+  return group === 'Natación' ? { v: nf0.format(Math.round(km * 1000)), u: 'm' } : { v: nf1.format(km), u: 'km' };
+}
+export const distText = (group: string, km?: number | null) => {
+  const d = distOf(group, km);
+  return d ? `${d.v} ${d.u}` : null;
+};
+
 export function duration(sec?: number | null) {
   if (sec == null) return '–';
   const s = Math.round(sec);

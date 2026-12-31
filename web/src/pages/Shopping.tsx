@@ -90,7 +90,7 @@ const fmtLabel = (f?: string | null) => (f ?? '').replace(/(\d)\.(\d)/g, '$1,$2'
 const dShort = (iso: string) => new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' }).format(toDate(iso)).replace('.', '');
 const amountLabel = (l: Line) => `${l.unit === 'ud' ? int(l.amount) : num(l.amount >= 1000 ? l.amount / 1000 : l.amount)} ${l.unit === 'ud' ? 'ud' : l.amount >= 1000 ? (l.unit === 'g' ? 'kg' : 'l') : l.unit}`;
 const SESSION: Record<string, string> = { long: 'Tirada larga', tempo: 'Ritmo', intervals: 'Series', race: 'Carrera', easy: 'Rodaje', strength: 'Fuerza',
-  swim: 'Natación', cross: 'Cruzado' };
+  swim: 'Natación', bike: 'Bici', brick: 'Bici + carrera', cross: 'Cruzado' };
 
 function unitPrice(p: Product) {
   if (p.perKgL != null && p.perUnit) return `${money(p.perKgL)}/${p.perUnit}`;
@@ -539,7 +539,7 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
           <ToggleButtonGroup exclusive fullWidth value={tab} onChange={(_, t) => t && setTab(t)} size="small"
             sx={{ mb: 2, maxWidth: 480, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: 0, py: 1, fontWeight: 600 },
               bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)', borderRadius: 999, p: 0.5,
-              '& .Mui-selected': { bgcolor: 'background.paper !important', boxShadow: '0 1px 3px rgba(0,0,0,.12)' } }}>
+              '& .Mui-selected': { bgcolor: 'var(--mui-palette-background-paper) !important', boxShadow: '0 1px 3px rgba(0,0,0,.12)' } }}>
             <ToggleButton value="lista">Lista</ToggleButton>
             <ToggleButton value="menu">Menú</ToggleButton>
             <ToggleButton value="nutricion">Nutrición</ToggleButton>

@@ -44,7 +44,7 @@ def parse_fit(path: Path) -> tuple[dict, pd.DataFrame]:
                 row = {}
                 for f in frame.fields:
                     col = RECORD_FIELDS.get(f.name)
-                    if col and f.value is not None:
+                    if col and f.value is not None and not (col == "hr" and f.value == 0):  # 0 = sin banda de pulso
                         row[col] = f.value
                 if "ts" in row:
                     rows.append(row)

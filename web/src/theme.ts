@@ -25,12 +25,19 @@ export const ZONES = {
   dark: ['#BDC1C6', '#8AB4F8', '#81C995', '#FCAD70', '#F28B82'],
 };
 
+/** Zonas de potencia (7, Coggan): las de pulso con amarillo en medio y morado para el sprint. */
+export const POWER_ZONES = {
+  light: ['#80868B', '#1A73E8', '#188038', '#B06000', '#E8710A', '#D93025', '#9334E6'],
+  dark: ['#BDC1C6', '#8AB4F8', '#81C995', '#FDD663', '#FCAD70', '#F28B82', '#D7AEFB'],
+};
+
 /** Colores de cada deporte, en orden fijo. */
 export const SPORTS: Record<string, { light: string; dark: string }> = {
   Correr: { light: '#E8710A', dark: '#FCAD70' },
   Cinta: { light: '#F6AE2D', dark: '#FDD663' },
   Bici: { light: '#1A73E8', dark: '#8AB4F8' },
   Natación: { light: '#00838F', dark: '#78D9EC' },
+  Triatlón: { light: '#C5221F', dark: '#F28B82' },
   Fuerza: { light: '#9334E6', dark: '#D7AEFB' },
   Caminar: { light: '#188038', dark: '#81C995' },
   Otros: { light: '#80868B', dark: '#BDC1C6' },

@@ -25,6 +25,7 @@ from . import DATA_DIR
 from . import ai
 from . import food
 from . import settings
+from . import triathlon
 from . import weather
 from . import wellness
 
@@ -41,7 +42,7 @@ MODEL = "claude-sonnet-5-5"  # plan y reajustes: Sonnet 5.5 para todas (con el t
 STATE = DATA_DIR / "coach.json"
 RUN_TYPES = ("easy", "long", "tempo", "intervals", "race")
 
-SessionType = Literal["easy", "long", "tempo", "intervals", "race", "strength", "swim", "cross", "rest"]
+SessionType = Literal["easy", "long", "tempo", "intervals", "race", "strength", "swim", "bike", "brick", "cross", "rest"]
 PaceRef = Literal["easy", "marathon", "half", "10k", "5k", "threshold", "interval", "repetition"]
 DONE_RATIO = 0.85  # al menos el 85 % de lo previsto cuenta como hecha
 MAX_TOKENS = 128000  # máximo de Sonnet 5.5 (con streaming); el pensamiento también cuenta
@@ -51,7 +52,7 @@ class Step(BaseModel):
     kind: Literal["warmup", "active", "recovery", "cooldown", "rest"]
     duration: Literal["distance", "time", "open"] = Field(description="open = hasta pulsar vuelta")
     value: float | None = Field(description="km si distance, minutos si time, null si open")
-    target: Literal["pace", "hr", "open"]
+    target: Literal["pace", "hr", "power", "open"] = Field(description="power solo en sesiones de bici y si el atleta tiene FTP")
     pace_fast: str | None = Field(description="Ritmo más rápido del rango, 'm:ss' por km (solo si target=pace)")
     pace_slow: str | None = Field(description="Ritmo más lento del rango, 'm:ss' por km (solo si target=pace)")
     hr_low: int | None = Field(description="Pulso mínimo en lpm (solo si target=hr)")
@@ -60,6 +61,8 @@ class Step(BaseModel):
                                      "(solo si target=pace): así el ritmo se actualiza solo cuando mejora")
     pace_ref_offset_s: int | None = Field(default=None, description="Segundos por km sobre el ritmo de referencia "
                                           "(negativo = más rápido), p. ej. -5; 0 o null si es justo ese ritmo")
+    power_low_pct: int | None = Field(default=None, description="Potencia mínima en % del FTP (solo si target=power), p. ej. 88")
+    power_high_pct: int | None = Field(default=None, description="Potencia máxima en % del FTP (solo si target=power), p. ej. 94")
     name: str = Field(description="Nombre corto del paso, máx. 15 caracteres, p. ej. 'Calentamiento', '1 km ritmo'")
 
 
@@ -76,9 +79,9 @@ class Session(BaseModel):
     duration_min: int | None = Field(description="Duración prevista en minutos")
     target: str = Field(description="Ritmo o zona objetivo, p. ej. '5:50-6:10 /km · Z2'")
     description: str = Field(description="Qué hacer, en 1-2 frases claras")
-    workout: list[Block] | None = Field(default=None, description="Solo en sesiones de carrera: el entreno estructurado para el "
-                                        "reloj (calentamiento, bloques/series, vuelta a la calma) con ritmos o pulso objetivo. "
-                                        "null en fuerza, descanso o cruzado.")
+    workout: list[Block] | None = Field(default=None, description="Solo en sesiones de carrera y de bici (bike): el entreno "
+                                        "estructurado para el reloj (calentamiento, bloques/series, vuelta a la calma) con ritmos, "
+                                        "vatios o pulso objetivo. null en natación, transiciones, fuerza, descanso o cruzado.")
     weather_note: str | None = Field(default=None, description="Solo si el tiempo previsto afecta a la sesión: nota corta "
                                      "(máx. 70 caracteres), p. ej. '31 °C por la tarde: sal antes de las 9'. Si no, null.")
     best_time: str | None = Field(default=None, description="Mejor franja para hacerla según la previsión, 'HH:MM-HH:MM' "
@@ -187,6 +190,37 @@ Principios:
   Cada aprendizaje en una frase con su dato. No repitas reglas generales de entrenamiento."""
 
 
+TRI_SYSTEM = """
+
+EL OBJETIVO ES UN TRIATLÓN. Entrenas las tres disciplinas, no solo la carrera; esto manda sobre lo anterior si choca:
+- Tipos de sesión: natación = "swim", bici = "bike", transición bici→carrera el mismo bloque = "brick"; carrera = easy, long,
+  tempo, intervals; fuerza = "strength"; la prueba = "race" (distance_km = km totales).
+- Parte de lo que hace DE VERDAD en cada disciplina ("triatlon": horas y reparto de las últimas 4 semanas, forma por
+  disciplina, sesión más larga). Sube las horas totales como mucho un 10 % por semana y la carrera, un 10 % en km.
+- Reparto orientativo del tiempo: natación 15-25 %, bici 45-55 %, carrera 25-35 %. Da algo más a la disciplina en la que
+  más tiempo puede ganar o en la que le falta aguante ("previsiones" → short), sin dejar ninguna a cero más de una semana.
+- Frecuencia mínima si los días lo permiten: 2 de cada disciplina por semana (3 en la más floja). "dias_por_semana" son días
+  de entreno; un día puede llevar dos sesiones cortas (p. ej. nadar y correr suave) si cabe en su tiempo.
+- Calidad: 2-3 sesiones exigentes por semana SUMANDO las tres disciplinas, nunca dos seguidas de piernas (bici fuerte y
+  series corriendo van separadas 48 h; nadar fuerte sí puede ir al día siguiente). El resto, Z1-Z2.
+- Transiciones: una "brick" cada 1-2 semanas en la fase de base y cada semana en la específica (bici a ritmo de prueba + 10-40 min
+  corriendo). En la descripción pon las dos partes con su duración y objetivo; duration_min = total.
+- Bici: si hay FTP ("ciclismo"), usa vatios en % del FTP (target=power, power_low_pct/power_high_pct) y pon los vatios en
+  "target". Fondo 60-75 %, tempo 76-90 %, umbral 91-105 %, VO2max 106-120 %. Sin FTP: por pulso o sensaciones, y propón un test
+  de 20 minutos en las primeras 2 semanas. Si el FTP está marcado como antiguo (stale), propón también el test.
+- Vatios de prueba: sprint 88-95 % del FTP, olímpico 83-90 %, media 74-82 %, larga 66-74 %.
+- Natación: series por 100 m con el CSS, siempre con el total de metros en la descripción y técnica en el calentamiento.
+  Mete nado continuo que se acerque a la distancia de la prueba y, cerca de la carrera y si el tiempo acompaña, aguas abiertas.
+- Media y larga distancia: practica la comida y la bebida en las salidas largas (dilo en la descripción, sin cifras de calorías).
+- Puesta a punto: 1 semana en sprint, 1-2 en olímpico, 2 en media, 2-3 en larga; baja el volumen un 40-60 % y mantén algo de intensidad.
+- El "tiempo_objetivo" es el total de la prueba con transiciones. Compáralo con "previsiones" y di el margen con honestidad.
+"""
+
+
+def _system(goal: str | None) -> str:
+    return SYSTEM.replace("Eres un entrenador de running", "Eres un entrenador de triatlón") + TRI_SYSTEM if goal in triathlon.GOAL_KEY else SYSTEM
+
+
 # ======================================================================== estado
 def load() -> dict:
     try:
@@ -250,6 +284,7 @@ def profile(data: dict) -> dict:
         "predicciones_por_vo2max": data.get("predictions"),
         "mejores_marcas": [r for r in data.get("records", []) if r["group"] == "Carrera"],
         "zonas_pulso_desde_lpm": zones,
+        **({"aviso_pulso_maximo": {**data["profile"]["hrCheck"], "nota": ai.HR_WARN}} if data["profile"].get("hrCheck") else {}),
         "carreras_por_dia_semana": dict(zip(["lun", "mar", "mié", "jue", "vie", "sáb", "dom"], wd)),
         "preparacion_hoy": data.get("readiness"),
         "forma_ctl": next((d.get("ctl") for d in reversed(data["days"]) if d.get("ctl") is not None), None),
@@ -258,6 +293,8 @@ def profile(data: dict) -> dict:
         "peso_registrado": (data.get("weights") or [])[-12:],
         "ritmos_de_referencia": _paces_for_ai(data.get("paces")),
         "natacion": _swim_for_ai(data.get("swim")),
+        **({"ciclismo": bike} if (bike := _bike_for_ai(data.get("bike"))) else {}),
+        **({"triatlon": tri} if (tri := _tri_for_ai(data.get("tri"))) else {}),
         "gimnasio_series_por_musculo": (data.get("gym") or {}).get("muscleAvg4w"),
         "gimnasio_records_1rm": [{"ejercicio": r["ex"], "1rm_estimado_kg": (r.get("best") or {}).get("e1rm"),
                                   "mejor_serie": r.get("best") and f"{r['best']['reps']} x {r['best']['kg']} kg",
@@ -283,11 +320,31 @@ def _paces_for_ai(p: dict | None) -> dict | None:
             "zonas_de_ritmo": [f"Z{z['zone']} {z['name']}: {mmss(z['fast'])}-{mmss(z['slow'])}" for z in p["zones"]]}
 
 
+def _bike_for_ai(b: dict | None) -> dict | None:
+    if not b:
+        return None
+    f = b.get("ftp") or {}
+    return {"ftp_w": f.get("w"), "fuente_ftp": f.get("label"), "ftp_antiguo": f.get("stale") or None, "w_por_kg": b.get("wkg"),
+            "zonas_w": [f"Z{z['zone']} {z['name']}: {z['lo']}-{z['hi'] or '…'} W" for z in b.get("zones") or []],
+            "ultimas_sesiones": [{k: s.get(k) for k in ("d", "km", "min", "kmh", "np", "if", "hr", "indoor")} for s in (b.get("sessions") or [])[-6:]],
+            "semanas": (b.get("weeks") or [])[-6:], "totales": b.get("totals"), "mas_larga": b.get("longest")}
+
+
+def _tri_for_ai(t: dict | None) -> dict | None:
+    if not t:
+        return None
+    bal = t.get("balance") or {}
+    return {"horas_semana_ultimas_4": bal.get("hoursWeek4"), "reparto_pct": bal.get("share4"),
+            "forma_por_disciplina": {k: v["now"] for k, v in (bal.get("ctl") or {}).items()},
+            "semanas": (bal.get("weeks") or [])[-6:], "carreras": (t.get("races") or [])[:4], "transiciones_ultimo_ano": t.get("bricksYear"),
+            "previsiones": t.get("predictions"), "nota": "tiempos en segundos; km y horas por disciplina"}
+
+
 def _swim_for_ai(s: dict | None) -> dict | None:
     if not s:
         return None
     from .training import mmss
-    return {"css_por_100m": mmss(s.get("css")), "fuente_css": {"test": "test 400/200", "estimate": "estimado con su mejor nado"}.get(s.get("cssSource")),
+    return {"css_por_100m": mmss(s.get("css")), "fuente_css": {"test": "test 400/200", "splits": "estimado con sus mejores tramos seguidos", "estimate": "estimado con su mejor nado"}.get(s.get("cssSource")),
             "zonas_por_100m": [f"Z{z['zone']} {z['name']}: {mmss(z['fast'])}-{mmss(z['slow'])}" for z in s.get("zones") or []],
             "piscina_m": s.get("poolM"), "ultimas_sesiones": (s.get("sessions") or [])[-5:], "totales": s.get("totals")}
 
@@ -302,8 +359,14 @@ def _match(session: dict, acts_by_day: dict) -> dict:
     acts = acts_by_day.get(session["date"], [])
     t = session["type"]
     today = date.today().isoformat()
-    if t in RUN_TYPES:
+    if t == "race":  # la prueba puede ser una carrera, un triatlón o un duatlón
+        done = [a for a in acts if a["group"] == triathlon.TRI] or [a for a in acts if a["group"] in ("Correr", "Cinta")]
+    elif t in RUN_TYPES:
         done = [a for a in acts if a["group"] in ("Correr", "Cinta")]
+    elif t == "bike":
+        done = [a for a in acts if a["group"] == "Bici"]
+    elif t == "brick":
+        done = [a for a in acts if a["group"] in ("Bici", "Correr", "Cinta")]
     elif t == "swim":
         done = [a for a in acts if a["group"] == "Natación"]
     elif t == "strength":
@@ -333,8 +396,12 @@ def _match(session: dict, acts_by_day: dict) -> dict:
                 comp.update(setsDone=done_sets, setsPlanned=planned_sets, setsRatio=round(done_sets / planned_sets, 2))
             main = comp.get("setsRatio")  # sin series del reloj: la sesión registrada cuenta como hecha
         else:
-            main = comp["distRatio"] if comp["distRatio"] is not None else comp["timeRatio"]
+            # En bici manda el tiempo: en rodillo no hay km de verdad y en la calle dependen del viento y las cuestas
+            order = ("timeRatio", "distRatio") if t in ("bike", "brick") else ("distRatio", "timeRatio")
+            main = next((comp[k] for k in order if comp[k] is not None), None)
         status = "done" if main is None or main >= DONE_RATIO else "partial"
+        if t == "brick" and len({"bike" if a["group"] == "Bici" else "run" for a in done}) < 2:
+            status = "partial"  # falta una de las dos partes
         comp = {k: v for k, v in comp.items() if v is not None}
     elif session["date"] < today:
         status = "missed"
@@ -347,7 +414,7 @@ def _match(session: dict, acts_by_day: dict) -> dict:
     actual = None
     if done:
         a = max(done, key=lambda x: x.get("km") or x.get("min") or 0)
-        actual = {"id": a["id"], "km": km, "min": mins, "pace": a.get("pace"), "hr": a.get("hr"), "name": a.get("name")}
+        actual = {"id": a["id"], "km": km, "min": mins, "group": a["group"], "pace": a.get("pace"), "hr": a.get("hr"), "name": a.get("name")}
     return {"status": status, "actual": actual, "compliance": comp or None}
 
 
@@ -376,8 +443,11 @@ def with_compliance(state: dict, data: dict) -> dict | None:
             sessions.append({**s, **m, **extra, "feedback": fb.get(s["date"])})
         due = [s for s in sessions if s["status"] in ("done", "partial", "missed")]
         weeks.append({**w, "sessions": sessions,
-                      "plannedKm": round(sum(s.get("distance_km") or 0 for s in sessions), 1),
-                      "actualKm": round(sum((s["actual"] or {}).get("km", 0) for s in sessions if s["actual"]), 1),
+                      # km solo de carrera: sumar km nadando, en bici y corriendo no significa nada (para eso van las horas)
+                      "plannedKm": round(sum(s.get("distance_km") or 0 for s in sessions if s["type"] in RUN_TYPES), 1),
+                      "actualKm": round(sum((s["actual"] or {}).get("km", 0) for s in sessions if s["actual"] and s["type"] in RUN_TYPES), 1),
+                      "plannedMin": sum(_session_minutes(s) for s in sessions if s["type"] != "rest"),
+                      "actualMin": round(sum((s["actual"] or {}).get("min", 0) for s in sessions if s["actual"])),
                       "compliance": round(100 * sum(1 if s["status"] == "done" else 0.5 if s["status"] == "partial" else 0
                                                     for s in due) / len(due)) if due else None})
     return {**{k: v for k, v in plan.items() if k != "weeks"}, "weeks": weeks,
@@ -416,7 +486,7 @@ def today_advice(plan: dict | None, readiness: dict | None) -> dict | None:
     score = (readiness or {}).get("score")
     if (readiness or {}).get("date") != today:
         score = None  # la preparación de otro día no vale para hoy
-    hard = s["type"] in ("tempo", "intervals", "long", "race")
+    hard = s["type"] in ("tempo", "intervals", "long", "race", "brick")
     warn = _wellness_tip(s, hard)
     if warn:
         tip = warn
@@ -481,7 +551,7 @@ def _context_blocks(dates: list[str]) -> str:
 def _session_minutes(s: dict) -> int:
     if s.get("duration_min"):
         return int(s["duration_min"])
-    return round((s.get("distance_km") or 0) * 6)  # sin duración: ~6 min/km
+    return round((s.get("distance_km") or 0) * {"swim": 22, "bike": 2.4, "brick": 2.6}.get(s.get("type"), 6))  # sin duración
 
 
 def time_conflicts(weeks: list[dict], st: dict | None = None, since: str | None = None) -> list[dict]:
@@ -511,7 +581,7 @@ def _client():
     return anthropic.Anthropic(api_key=key, max_retries=2, timeout=600)
 
 
-def _call(schema, prompt: str, kind: str, model: str | None = None):
+def _call(schema, prompt: str, kind: str, model: str | None = None, system: str = SYSTEM):
     if ai.over_budget():
         raise RuntimeError(f"Has llegado al tope de IA de este mes ({ai.budget():.0f} $). El plan se podrá reajustar el día 1.")
     client = _client()
@@ -522,7 +592,7 @@ def _call(schema, prompt: str, kind: str, model: str | None = None):
     try:
         with client.beta.messages.stream(
             # 128K: el pensamiento cuenta dentro de max_tokens y el plan completo (con entrenos) es largo
-            model=model, max_tokens=MAX_TOKENS, output_config={"effort": "high"}, system=SYSTEM,
+            model=model, max_tokens=MAX_TOKENS, output_config={"effort": "high"}, system=system,
             messages=[{"role": "user", "content": prompt}], output_format=schema, **extra,
         ) as stream:
             # Vigilante: cada 3 s mira si el usuario ha cancelado y, si es así, cierra la conexión aunque la IA
@@ -592,13 +662,15 @@ def create(req: dict) -> dict:
         "primer_lunes_del_plan": monday.isoformat(),
         "semanas": (race_date - monday).days // 7 + 1,
     }
+    if key := triathlon.GOAL_KEY.get(goal["objetivo"]):
+        goal["distancias_km"] = dict(zip(("natacion", "bici", "carrera"), triathlon.DISTANCES[key][1:4]))
     state = load()
     prompt = ("Crea un plan de entrenamiento completo, semana a semana, desde el primer lunes hasta la carrera.\n\n"
               f"OBJETIVO:\n{json.dumps(goal, ensure_ascii=False)}\n\n"
               f"PERFIL REAL DEL ATLETA (calculado de sus datos de Garmin):\n{json.dumps(profile(data), ensure_ascii=False)}\n\n"
               f"MEMORIA PREVIA DEL COACH:\n{json.dumps(state.get('memory', []), ensure_ascii=False)}"
               + _context_blocks(_dates(monday, race_date)))
-    out, cost = _call(PlanOut, prompt, "plan-create")
+    out, cost = _call(PlanOut, prompt, "plan-create", system=_system(goal["objetivo"]))
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     weeks = [w.model_dump() for w in out.weeks]
     warns = time_conflicts(weeks, since=today.isoformat())
@@ -644,7 +716,7 @@ def adapt(force: bool = False, data: dict | None = None) -> dict | None:
               f"Esta semana empieza el {monday}."
               + _context_blocks(_dates(date.fromisoformat(monday), date.fromisoformat(plan["raceDate"]))))
     # Los reajustes semanales pueden ir con un modelo más barato (GARMIN_STATS_ADAPT_MODEL, p. ej. Sonnet para invitadas)
-    out, cost = _call(AdaptOut, prompt, "plan-adapt", os.environ.get("GARMIN_STATS_ADAPT_MODEL") or MODEL)
+    out, cost = _call(AdaptOut, prompt, "plan-adapt", os.environ.get("GARMIN_STATS_ADAPT_MODEL") or MODEL, _system(plan.get("goal")))
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     kept = [w for w in plan["weeks"] if w["start"] < monday]
     new = [w.model_dump() for w in out.weeks]
@@ -770,8 +842,8 @@ class StructuredWeek(BaseModel):
     sessions: list[StructuredSession]
 
 
-STRUCT_SYSTEM = """Conviertes sesiones de carrera de un plan en entrenos estructurados para un reloj Garmin.
-Para cada sesión de carrera devuelve bloques con pasos: calentamiento, parte principal (series como bloque con
+STRUCT_SYSTEM = """Conviertes sesiones de carrera y de bici de un plan en entrenos estructurados para un reloj Garmin.
+Para cada sesión devuelve bloques con pasos: calentamiento, parte principal (series como bloque con
 repeat > 1 que contiene el paso de esfuerzo y el de recuperación) y vuelta a la calma.
 - Respeta exactamente las distancias, tiempos y ritmos de la descripción y del objetivo.
 - Rodajes suaves y tiradas: un paso por distancia con rango de ritmo, o con pulso si el objetivo es por pulso/zona.
@@ -780,6 +852,8 @@ repeat > 1 que contiene el paso de esfuerzo y el de recuperación) y vuelta a la
   10k, 5k, threshold, interval o repetition) y pace_ref_offset_s (segundos por km sobre ese ritmo, negativo = más
   rápido) que correspondan a lo que pide la sesión.
 - Si el objetivo es una zona de pulso, usa las zonas del atleta (lpm) que te paso.
+- Bici (type "bike"): nada de ritmos por km. Si te paso el FTP, target=power con power_low_pct y power_high_pct (% del FTP,
+  margen de 5-10 puntos); si no, por pulso o abierto. Mejor pasos por tiempo que por distancia.
 - Nombres de paso cortos, en castellano."""
 
 
@@ -794,7 +868,9 @@ def structure_week(week_start: str) -> dict:
         raise RuntimeError("Semana no encontrada.")
     data = _read_data()
     changed = structure_strength(week, data)
-    todo = [s for s in week["sessions"] if s["type"] in RUN_TYPES and not s.get("workout")]
+    tri_race = plan.get("goal") in triathlon.GOAL_KEY  # un triatlón no se puede mandar como un entreno de un solo deporte
+    todo = [s for s in week["sessions"] if s["type"] in (*RUN_TYPES, "bike") and not s.get("workout")
+            and not (tri_race and s["type"] == "race")]
     if not todo:
         if changed:
             save(state)
@@ -804,7 +880,8 @@ def structure_week(week_start: str) -> dict:
     extra = ai.FALLBACKS if model != ai.MODEL else {}
     client = _client()
     prompt = (f"Zonas de pulso del atleta (lpm desde Z1..Z5): {zones}\n\n"
-              f"Ritmos de referencia del atleta: {json.dumps(_paces_for_ai(data.get('paces')), ensure_ascii=False)}\n\nSesiones:\n"
+              f"Ritmos de referencia del atleta: {json.dumps(_paces_for_ai(data.get('paces')), ensure_ascii=False)}\n\n"
+              f"FTP de bici (W): {((data.get('bike') or {}).get('ftp') or {}).get('w')}\n\nSesiones:\n"
               + json.dumps([{k: s.get(k) for k in ("date", "type", "title", "distance_km", "duration_min", "target", "description")}
                             for s in todo], ensure_ascii=False))
     resp = client.beta.messages.parse(model=model, max_tokens=12000, output_config={"effort": "low"}, system=STRUCT_SYSTEM,

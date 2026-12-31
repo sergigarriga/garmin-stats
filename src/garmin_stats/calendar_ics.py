@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 from .training import mmss, resolve_step_pace
 
 TYPE_LABEL = {"easy": "Suave", "long": "Tirada larga", "tempo": "Ritmo", "intervals": "Series", "race": "Carrera",
-              "strength": "Gimnasio", "cross": "Cruzado", "swim": "Natación", "rest": "Descanso"}
+              "strength": "Gimnasio", "cross": "Cruzado", "swim": "Natación", "bike": "Bici", "brick": "Transición", "rest": "Descanso"}
 KIND = {"warmup": "Calentamiento", "active": "", "recovery": "Recuperación", "cooldown": "Vuelta a la calma", "rest": "Descanso"}
 
 
@@ -51,6 +51,9 @@ def step_text(st: dict, refs: dict | None) -> str:
     rng = resolve_step_pace(st, refs) if st.get("target") == "pace" else None
     if rng:
         bits.append(f"{mmss(rng[0])}-{mmss(rng[1])} /km")
+    elif st.get("target") == "power" and st.get("power_low_pct") and st.get("power_high_pct"):
+        lo, hi, ftp = st["power_low_pct"], st["power_high_pct"], (refs or {}).get("ftp")
+        bits.append(f"{round(lo * ftp / 100)}-{round(hi * ftp / 100)} W" if ftp else f"{lo}-{hi} % del FTP")
     elif st.get("target") == "hr" and st.get("hr_low") and st.get("hr_high"):
         bits.append(f"{st['hr_low']}-{st['hr_high']} lpm")
     name = st.get("name") or KIND.get(st.get("kind"), "")

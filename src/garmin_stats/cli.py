@@ -38,6 +38,7 @@ def cmd_report(args) -> None:
         n_sets = extras.parse_new_strength(store)
         if n_sets:
             log.info("Series de fuerza leídas: %d sesiones", n_sets)
+        extras.parse_new_multisport(store)
         sets = dict(store.items("strength_sets"))
         if n:
             log.info("FIT procesados: %d", n)
@@ -52,11 +53,14 @@ def cmd_report(args) -> None:
         max_hr = prof.get("max_hr") or fit_hr_max or 190
         rest_hr = prof.get("rest_hr") or 60
         am = M.activity_metrics_cached(store, acts, fs, rest_hr, max_hr)
+        from . import settings as S
+        am = X._safe("double_recordings", lambda: M.merge_double_recordings(am), am)
+        am = X._safe("fill_load", lambda: M.fill_load(am, (S.load().get("bike_test") or {}).get("ftp_w") or M.ftp_guess(am)), am)
         A = R.assemble({**tables, "activities": am}, prof)
         if os.environ.get("GARMIN_STATS_SKIP_TABLES") != "1":
             T.write_tables(store, {**tables, "activity_metrics": am, "load": A["load"],
                                    "day": A["day"].reset_index()})
-        data = X.payload(A, am, store.state("last_sync"), sets)
+        data = X.payload(A, am, store.state("last_sync"), sets, dict(store.items("multisport")))
         from . import extras, training
         data["live"] = X._safe("live", lambda: extras.live(store), None)
         from . import weather
@@ -81,7 +85,7 @@ def cmd_report(args) -> None:
         data["coach"] = X._safe("coach_view", lambda: coach.view(data), None)
         from . import odds
         data["goalOdds"] = X._safe("goal_odds", lambda: odds.with_history(
-            odds.compute((data.get("coach") or {}).get("plan"), data.get("paces")), store), None)
+            odds.compute((data.get("coach") or {}).get("plan"), data.get("paces"), tri=data.get("tri")), store), None)
         if os.environ.get("GARMIN_STATS_OWNER") == "1":  # solo la dueña ve los costes de IA; el tope sigue activo
             data["aiUsage"] = ai.usage()
         else:

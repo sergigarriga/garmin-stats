@@ -1,16 +1,15 @@
 // Entrenos del plan → archivos FIT de entrenamiento (formato oficial de Garmin) para copiar al reloj.
 import { Encoder, Profile } from '@garmin/fitsdk';
 import { zipSync } from 'fflate';
-import { stepPace, type PaceRef, type PlanSession } from './data';
+import { stepPace, stepWatts, type PlanSession, type Refs } from './data';
 
-type Refs = Partial<Record<PaceRef, number>> | null | undefined;
 type WithWorkouts = PlanSession;
 
 // Los tipos del SDK no recogen todos los campos del perfil FIT: se pasan como mensaje genérico.
 const mesg = (o: Record<string, unknown>) => o as never;
 
 /** Un archivo FIT de entrenamiento para una sesión (null si no tiene entreno estructurado). Los pasos con ritmo de
- * referencia usan tus ritmos ACTUALES (`refs`), así lo que llega al reloj está al día. */
+ * referencia usan tus ritmos ACTUALES (`refs`) y los de bici, los vatios de tu FTP de ahora: lo que llega al reloj está al día. */
 export function sessionFit(s: WithWorkouts, refs?: Refs): Uint8Array | null {
   if (s.strength?.length) return strengthFit(s);
   if (!s.workout?.length) return null;
@@ -31,6 +30,9 @@ export function sessionFit(s: WithWorkouts, refs?: Refs): Uint8Array | null {
           customTargetValueLow: Math.round((1000 / rng[1]) * 1000), customTargetValueHigh: Math.round((1000 / rng[0]) * 1000) });
       } else if (st.target === 'hr' && st.hr_low && st.hr_high) {
         Object.assign(m, { targetType: 'heartRate', targetValue: 0, customTargetValueLow: st.hr_low + 100, customTargetValueHigh: st.hr_high + 100 });
+      } else if (st.target === 'power') {
+        const w = stepWatts(st, refs?.ftp);  // vatios + 1000: así distingue FIT los vatios de los % del FTP del reloj
+        if (w) Object.assign(m, { targetType: 'power', targetValue: 0, customTargetValueLow: w[0] + 1000, customTargetValueHigh: w[1] + 1000 });
       }
       steps.push(m);
     }
@@ -41,7 +43,7 @@ export function sessionFit(s: WithWorkouts, refs?: Refs): Uint8Array | null {
   const enc = new Encoder();
   enc.onMesg(Profile.MesgNum.FILE_ID, mesg({ type: 'workout', manufacturer: 'development', product: 0, timeCreated: new Date(), serialNumber: 20261030 }));
   const day = new Date(`${s.date}T00:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '');
-  enc.onMesg(Profile.MesgNum.WORKOUT, mesg({ wktName: `${day} ${s.title}`.slice(0, 30), sport: 'running', subSport: 'generic', numValidSteps: steps.length }));
+  enc.onMesg(Profile.MesgNum.WORKOUT, mesg({ wktName: `${day} ${s.title}`.slice(0, 30), sport: s.type === 'bike' ? 'cycling' : 'running', subSport: 'generic', numValidSteps: steps.length }));
   for (const m of steps) enc.onMesg(Profile.MesgNum.WORKOUT_STEP, mesg(m));
   return enc.close();
 }
@@ -86,11 +88,11 @@ export function downloadSession(s: PlanSession, refs?: Refs) {
   if (f) save(f, fileName(s), 'application/vnd.ant.fit');
 }
 
-/** Todas las sesiones de carrera de la semana con entreno, en un .zip. Devuelve cuántas. */
+/** Todas las sesiones de carrera, bici y gimnasio de la semana con entreno, en un .zip. Devuelve cuántas. */
 export function downloadWeek(sessions: PlanSession[], weekStart: string, refs?: Refs): number {
   const files: Record<string, Uint8Array> = {};
   for (const s of sessions) {
-    if (s.type === 'swim') continue;  // la natación va en la descripción (sin archivo para el reloj)
+    if (s.type === 'swim' || s.type === 'brick') continue;  // van explicadas en la descripción (sin archivo para el reloj)
     const f = sessionFit(s, refs);
     if (f) files[fileName(s)] = f;
   }

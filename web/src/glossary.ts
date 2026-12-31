@@ -87,7 +87,7 @@ export const GLOSSARY = {
   },
   trimp: {
     title: 'Carga (TRIMP)',
-    body: 'Puntos que mide cada entreno combinando cuánto dura y lo alto que va tu pulso. Una hora suave suma menos que 30 minutos muy intensos.',
+    body: 'Puntos que mide cada entreno combinando cuánto dura y lo alto que va tu pulso. Si una salida en bici no tiene pulso, se calcula con los vatios; si tampoco hay vatios, con tus sesiones parecidas (sale con ≈).',
     good: 'Un rodaje suave de 45 minutos suele estar entre 50 y 70.',
   },
   volume: {
@@ -96,13 +96,38 @@ export const GLOSSARY = {
     good: 'Mejor subir poco a poco: como máximo un 10 % más por semana.',
   },
   km: {
-    title: 'Kilómetros por semana',
-    body: 'La distancia que corres cada semana, en exterior y en cinta.',
+    title: 'Distancia por semana',
+    body: 'La distancia que haces cada semana en cada deporte. Correr cuenta la calle y la cinta; la bici, la carretera y el rodillo; nadar se mide en metros.',
   },
   predictions: {
     title: 'Predicciones de carrera',
-    body: 'El tiempo que podrías hacer en cada distancia según tu VO2max actual (fórmula de Daniels). Es tu potencial si entrenas esa distancia, no una garantía.',
-    good: 'Suele ser optimista en media maratón y maratón si no haces tiradas largas.',
+    body: 'El tiempo que podrías hacer en cada distancia con la fórmula de Daniels. Sale de tu marca o de tu mejor esfuerzo reciente; si no hay, del VO2max del reloj, que suele ser más optimista.',
+    good: 'En media maratón y maratón, cuenta con algo más de tiempo si no haces tiradas largas.',
+  },
+  ftp: {
+    title: 'Potencia y FTP',
+    body: 'El FTP son los vatios que podrías mantener una hora a tope. De él salen tus zonas en bici. La potencia normalizada (NP) es la media corregida por los cambios de ritmo; la intensidad (IF) es la NP dividida entre tu FTP, y el TSS junta intensidad y duración: una hora justo a tu FTP son 100.',
+    good: 'Repite el test cada 6-8 semanas si entrenas la bici. Para comparar, mira los vatios por kilo.',
+  },
+  css: {
+    title: 'CSS (ritmo umbral nadando)',
+    body: 'El ritmo por 100 m que podrías mantener unos 30 minutos sin venirte abajo. Es el equivalente al umbral corriendo y de él salen tus zonas en el agua.',
+    good: 'Sale mejor con el test de 400 + 200 m. Repítelo cada 6-8 semanas.',
+  },
+  transition: {
+    title: 'Transiciones',
+    body: 'En un triatlón, T1 es el cambio del agua a la bici y T2, de la bici a correr. En los entrenos, correr nada más bajar de la bici acostumbra a las piernas a ese cambio.',
+    good: 'Una cada una o dos semanas basta: 10-40 minutos corriendo después de la bici.',
+  },
+  triPrediction: {
+    title: 'Previsión de triatlón',
+    body: 'Suma tu nado (con tu CSS), tu bici (con tu FTP y tu peso, en llano y sin viento), tu carrera a pie (con tu nivel, más lenta por el cansancio de la bici) y unas transiciones normales. Si tienes triatlones recientes, se ajusta con lo que hiciste en ellos.',
+    good: 'Es para un recorrido llano. Con cuestas, viento o mar movido, cuenta con más tiempo.',
+  },
+  ctlSport: {
+    title: 'Forma por disciplina',
+    body: 'La carga media de las últimas 6 semanas de cada deporte por separado. Sirve para ver en cuál estás mejorando y cuál se está quedando atrás.',
+    good: 'Compárala con la tuya de hace un mes, no entre deportes: correr suma más carga por hora que nadar o pedalear.',
   },
   readiness: {
     title: 'Preparación',

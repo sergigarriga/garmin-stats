@@ -16,16 +16,23 @@ import { LineChart } from '@mui/x-charts/LineChart';
 import { ScatterChart } from '@mui/x-charts/ScatterChart';
 import { ChartsReferenceLine } from '@mui/x-charts/ChartsReferenceLine';
 import { isoLocal, sliceRange, toDate, type Activity, type GarminData, type Range } from '../data';
-import { dateShort, dec1, duration, int, monthShort, pace } from '../format';
+import { dateShort, dec1, distText, duration, int, monthShort, pace, speedText } from '../format';
 import { SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
 import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
-import { CARD_SX, ChartCard, EmptyState, IconBubble, InsightList, PageHeader, RangeToggle, SectionTitle, chartSx, AiBadge } from '../ui';
+import { CARD_SX, ChartCard, EmptyState, IconBubble, InsightList, PageHeader, PillTabs, RangeToggle, SectionTitle, chartSx, AiBadge } from '../ui';
 import { KeyFacts, trainingFacts } from '../highlights';
 import { SportIcon } from './sport';
 import { Records } from './Progress';
 
-const GROUPS = ['Correr', 'Cinta', 'Bici', 'Natación', 'Fuerza', 'Caminar', 'Otros'];
+const GROUPS = ['Correr', 'Cinta', 'Bici', 'Natación', 'Triatlón', 'Fuerza', 'Caminar', 'Otros'];
+/** Deportes que se miden en distancia: cada uno en su unidad (nadando, metros). */
+const DIST = [
+  { value: 'run', label: 'Carrera', groups: ['Correr', 'Cinta'], unit: 'km', title: 'Kilómetros corridos por semana' },
+  { value: 'bike', label: 'Bici', groups: ['Bici'], unit: 'km', title: 'Kilómetros en bici por semana' },
+  { value: 'swim', label: 'Natación', groups: ['Natación'], unit: 'm', title: 'Metros nadados por semana' },
+];
+const KM: Record<string, number> = { '5 km': 5, '10 km': 10, 'Media maratón': 21.0975, 'Maratón': 42.195 };
 const ZONE_NAMES = ['Z1 muy suave', 'Z2 suave', 'Z3 moderado', 'Z4 umbral', 'Z5 máximo'];
 
 function mondayOf(iso: string) {
@@ -48,6 +55,8 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
   const mode = useResolvedMode();
   const [range, setRange] = useState<Range>('1y');
   const [showAll, setShowAll] = useState(false);
+  const [distKey, setDistKey] = useState('');
+  const [sport, setSport] = useState('Todas');
   const days = sliceRange(data.days, range);
   const start = days[0]?.d ?? data.period.start;
   const acts = data.activities.filter((a) => a.start.slice(0, 10) >= start);
@@ -71,10 +80,22 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
   });
 
   const dates = days.map((d) => toDate(d.d));
-  const vo2 = acts.filter((a) => a.vo2 != null);
+  // Con una marca o un esfuerzo reciente, la predicción sale de lo que has corrido de verdad (la misma que en Ritmos)
+  const real = (p: { distance: string }) => (data.paces && data.paces.source !== 'watch' ? data.paces.races.find((r) => r.distance === p.distance)?.time : undefined);
+  // Solo de carrera: el reloj da otro VO2max (más bajo) en bici y no se pueden mezclar en la misma línea
+  const vo2 = runs.filter((a) => a.vo2 != null);
   const efRuns = (g: string) => runs.filter((a) => a.group === g && a.ef != null);
-  const list = [...acts].reverse().slice(0, showAll ? 200 : 12);
-  const totKm = runs.reduce((s, a) => s + (a.km ?? 0), 0);
+  const inSport = (a: Activity) => sport === 'Todas' || (sport === 'Correr' ? a.group === 'Correr' || a.group === 'Cinta' : a.group === sport);
+  const shown = acts.filter(inSport);
+  const list = [...shown].reverse().slice(0, showAll ? 200 : 12);
+  const sportTabs = ['Todas', ...GROUPS.filter((g) => g !== 'Cinta' && (groupsPresent.includes(g) || (g === 'Correr' && groupsPresent.includes('Cinta'))))];
+  const hasWatts = shown.some((a) => a.np || a.w);
+  const kmOf = (...g: string[]) => acts.reduce((s, a) => s + (g.includes(a.group) ? a.km ?? 0 : 0), 0);
+  const totals = [[kmOf('Correr', 'Cinta'), 'km corriendo'], [kmOf('Bici'), 'km en bici'], [kmOf('Natación'), 'km nadando']] as const;
+  // Kilómetros por semana: empieza por el deporte con más sesiones y deja cambiar si hay más de uno
+  const dists = DIST.filter((x) => acts.some((a) => x.groups.includes(a.group) && a.km));
+  const count = (x: typeof DIST[number]) => acts.filter((a) => x.groups.includes(a.group)).length;
+  const dist = dists.find((x) => x.value === distKey) ?? dists.find((x) => x.value === 'run') ?? [...dists].sort((a, b) => count(b) - count(a))[0] ?? DIST[0];
   const totH = acts.reduce((s, a) => s + (a.min ?? 0), 0) / 60;
 
   if (!data.activities.length) {
@@ -90,7 +111,7 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
   return (
     <Box>
       <PageHeader title="Entreno"
-        subtitle={`${acts.length} sesiones · ${int(totH)} h · ${int(totKm)} km corriendo`}
+        subtitle={[`${int(acts.length)} sesiones`, `${int(totH)} h`, ...totals.filter(([k]) => k >= 1).map(([k, t]) => `${int(k)} ${t}`)].join(' · ')}
         action={<RangeToggle value={range} onChange={setRange} exclude={['7d']} />} />
       <KeyFacts facts={trainingFacts(data)} />
 
@@ -103,12 +124,13 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
               color: SPORTS[g][mode], valueFormatter: (v: number | null) => (v ? `${dec1(v)} h` : null),
             }))} />
         </ChartCard>
-        <ChartCard help="km" title="Kilómetros corridos por semana">
-          <BarChart height={300} sx={chartSx} grid={{ horizontal: true }}
-            xAxis={[bandAxis(weeks, { weekly: true })]} yAxis={[{ ...yClean }]}
-            series={['Correr', 'Cinta'].filter((g) => groupsPresent.includes(g)).map((g) => ({
-              data: byWeek((a) => a.km ?? 0, (a) => a.group === g), label: g, stack: 'km',
-              color: SPORTS[g][mode], valueFormatter: (v: number | null) => (v ? `${dec1(v)} km` : null),
+        <ChartCard help="km" title={dist.title}>
+          {dists.length > 1 && <PillTabs label="Deporte" value={dist.value} onChange={setDistKey} items={dists} sx={{ mb: 1.5, mx: 0, px: 0 }} />}
+          <BarChart height={dists.length > 1 ? 256 : 300} sx={chartSx} grid={{ horizontal: true }}
+            xAxis={[bandAxis(weeks, { weekly: true })]} yAxis={[{ ...yClean, width: 48 }]}
+            series={dist.groups.filter((g) => groupsPresent.includes(g)).map((g) => ({
+              data: byWeek((a) => (a.km ?? 0) * (dist.unit === 'm' ? 1000 : 1), (a) => a.group === g), label: g, stack: 'km',
+              color: SPORTS[g][mode], valueFormatter: (v: number | null) => (v ? (dist.unit === 'm' ? `${int(v)} m` : `${dec1(v)} km`) : null),
             }))} />
         </ChartCard>
         <ChartCard help="ctl" title="Forma y fatiga" subtitle="Forma (CTL) = carga media de 42 días · Fatiga (ATL) = de 7 días">
@@ -154,7 +176,7 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
                 valueFormatter: (v: { x: number; y: number } | null) => {
                   if (!v) return '';
                   const a = runs.find((r) => new Date(r.start).getTime() === v.x);
-                  return `${dateShort(new Date(v.x))} · ${pace(a?.pace)} a ${a?.hr ?? '–'} lpm · EF ${v.y.toFixed(2)}`;
+                  return `${dateShort(new Date(v.x))} · ${pace(a?.pace)} a ${a?.hr ?? '–'} lpm · EF ${v.y.toFixed(2).replace('.', ',')}`;
                 },
               }))} />
           </ChartCard>
@@ -168,8 +190,8 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
             {data.predictions.map((p) => (
               <Card key={p.distance} sx={{ ...CARD_SX, p: { xs: 1.75, sm: 2.75 } }}>
                 <Typography variant="subtitle2" color="text.secondary">{p.distance}</Typography>
-                <Typography sx={{ fontSize: { xs: 24, sm: 30 }, fontWeight: 500, letterSpacing: '-0.02em' }}>{duration(p.predicted)}</Typography>
-                <Typography variant="body2" color="text.secondary">{pace(p.pace)} según tu VO2max</Typography>
+                <Typography sx={{ fontSize: { xs: 24, sm: 30 }, fontWeight: 500, letterSpacing: '-0.02em' }}>{duration(real(p) ?? p.predicted)}</Typography>
+                <Typography variant="body2" color="text.secondary">{real(p) ? `${pace(real(p)! / 60 / KM[p.distance])} · por VO2max, ${duration(p.predicted)}` : `${pace(p.pace)} según tu VO2max`}</Typography>
                 {p.best != null && (
                   <Chip size="small" sx={{ mt: 1.5 }} label={`Tu mejor: ${duration(p.best)}`} />
                 )}
@@ -177,7 +199,9 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
             ))}
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-            Fórmula de Daniels con el VO2max del reloj. Es optimista si no entrenas tiradas largas para esa distancia.
+            {data.paces && data.paces.source !== 'watch'
+              ? `Calculado con ${data.paces.source === 'race' ? 'la marca que has puesto' : 'tu mejor esfuerzo reciente'} (VDOT ${dec1(data.paces.vdot)}), que acierta más que el VO2max del reloj. En maratón cuenta con más tiempo si no haces tiradas largas.`
+              : 'Fórmula de Daniels con el VO2max del reloj. Es optimista si no entrenas tiradas largas para esa distancia.'}
           </Typography>
         </>
       )}
@@ -187,6 +211,10 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
       <InsightList items={data.ai?.training?.length ? data.ai.training : [...(data.insights?.entreno ?? []), ...(data.insights?.carrera ?? []).filter((t) => !t.startsWith('Mejor '))]} color={cat('training')} />
 
       <SectionTitle>Actividades</SectionTitle>
+      {sportTabs.length > 2 && (
+        <PillTabs label="Deporte" value={sport} onChange={(v) => { setSport(v); setShowAll(false); }} sx={{ mb: 2 }}
+          items={sportTabs.map((g) => ({ value: g, label: g === 'Correr' ? 'Carrera' : g }))} />
+      )}
       <Card sx={{ ...CARD_SX, p: 0.5, display: { xs: 'block', md: 'none' } }}>
         {list.map((a, i) => (
           <Stack key={a.id} direction="row" spacing={1.5} onClick={() => go(`act-${a.id}`)}
@@ -195,15 +223,15 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>{a.name ?? a.group}</Typography>
               <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>
-                {[a.km ? `${dec1(a.km)} km` : null, duration((a.min ?? 0) * 60), a.km && a.km > 0.5 ? pace(a.pace) : null, a.hr ? `${a.hr} lpm` : null].filter(Boolean).join(' · ')}
+                {[distText(a.group, a.km), duration((a.min ?? 0) * 60), speedText(a), a.np ? `${a.np} W` : null, a.hr ? `${a.hr} lpm` : null].filter(Boolean).join(' · ')}
               </Typography>
             </Box>
             <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{dateShort(new Date(a.start))}</Typography>
           </Stack>
         ))}
-        {acts.length > 12 && (
+        {shown.length > 12 && (
           <Box sx={{ p: 1, textAlign: 'center' }}>
-            <Button onClick={() => setShowAll((s) => !s)}>{showAll ? 'Ver menos' : `Ver todas (${acts.length})`}</Button>
+            <Button onClick={() => setShowAll((s) => !s)}>{showAll ? 'Ver menos' : shown.length > 200 ? 'Ver las 200 últimas' : `Ver todas (${shown.length})`}</Button>
           </Box>
         )}
       </Card>
@@ -212,7 +240,7 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
           <Table size="small">
             <TableHead>
               <TableRow>
-                {['Actividad', 'Fecha', 'Distancia', 'Tiempo', 'Ritmo', 'FC media', 'Carga', 'VO2max'].map((h, i) => (
+                {['Actividad', 'Fecha', 'Distancia', 'Tiempo', 'Ritmo', ...(hasWatts ? ['Potencia'] : []), 'FC media', 'Carga', 'VO2max'].map((h, i) => (
                   <TableCell key={h} align={i > 1 ? 'right' : 'left'} sx={{ color: 'text.secondary', fontWeight: 500, py: 1.5 }}>{h}</TableCell>
                 ))}
               </TableRow>
@@ -227,20 +255,21 @@ export default function Training({ data, go }: { data: GarminData; go: (k: strin
                     </Stack>
                   </TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{dateShort(new Date(a.start))}</TableCell>
-                  <TableCell align="right">{a.km ? `${dec1(a.km)} km` : '–'}</TableCell>
+                  <TableCell align="right">{distText(a.group, a.km) ?? '–'}</TableCell>
                   <TableCell align="right">{duration((a.min ?? 0) * 60)}</TableCell>
-                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{a.km && a.km > 0.5 ? pace(a.pace) : '–'}</TableCell>
+                  <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{speedText(a) ?? '–'}</TableCell>
+                  {hasWatts && <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{a.np ?? a.w ? `${a.np ?? a.w} W` : '–'}</TableCell>}
                   <TableCell align="right">{a.hr ?? '–'}</TableCell>
-                  <TableCell align="right">{int(a.trimp)}</TableCell>
+                  <TableCell align="right">{a.loadSrc === 'included' ? '–' : `${a.loadSrc ? '≈ ' : ''}${int(a.trimp)}`}</TableCell>
                   <TableCell align="right">{a.vo2 != null ? dec1(a.vo2) : '–'}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
-        {acts.length > 12 && (
+        {shown.length > 12 && (
           <Box sx={{ p: 1.5, textAlign: 'center' }}>
-            <Button onClick={() => setShowAll((s) => !s)}>{showAll ? 'Ver menos' : `Ver todas (${acts.length})`}</Button>
+            <Button onClick={() => setShowAll((s) => !s)}>{showAll ? 'Ver menos' : shown.length > 200 ? 'Ver las 200 últimas' : `Ver todas (${shown.length})`}</Button>
           </Box>
         )}
       </Card>

@@ -152,12 +152,40 @@ def weight(store: Store) -> pd.DataFrame:
 
 # ---------------------------------------------------------------- actividades
 SPORT_GROUP = {
-    "running": "Correr", "trail_running": "Correr", "track_running": "Correr",
-    "treadmill_running": "Cinta", "indoor_running": "Cinta",
+    "running": "Correr", "trail_running": "Correr", "track_running": "Correr", "street_running": "Correr",
+    "ultra_run": "Correr", "obstacle_run": "Correr",
+    "treadmill_running": "Cinta", "indoor_running": "Cinta", "virtual_run": "Cinta",
     "cycling": "Bici", "indoor_cycling": "Bici", "road_biking": "Bici", "mountain_biking": "Bici",
+    "gravel_cycling": "Bici", "virtual_ride": "Bici", "cyclocross": "Bici", "track_cycling": "Bici",
+    "downhill_biking": "Bici", "recumbent_cycling": "Bici", "e_bike_fitness": "Bici", "e_bike_mountain": "Bici",
     "lap_swimming": "Natación", "open_water_swimming": "Natación",
-    "strength_training": "Fuerza", "walking": "Caminar", "hiking": "Caminar",
+    "multi_sport": "Triatlón", "triathlon": "Triatlón", "duathlon": "Triatlón",
+    "strength_training": "Fuerza", "walking": "Caminar", "hiking": "Caminar", "casual_walking": "Caminar",
+    "speed_walking": "Caminar", "rucking": "Caminar",
 }
+# Desnivel máximo creíble por km (m/km). Los altímetros averiados suman miles de metros en llano.
+MAX_CLIMB = {"Bici": 90, "Correr": 120, "Triatlón": 60}
+STEEP = {"trail_running": 350, "hiking": 350, "ultra_run": 200, "mountain_biking": 150, "downhill_biking": 150}
+POWER_CURVE = (5, 60, 300, 1200, 3600)  # segundos: los picos de potencia que se guardan de cada sesión de bici
+SWIM_SPLITS = (100, 400, 750, 1000, 1500)  # metros: tus mejores tramos seguidos dentro de cada sesión de piscina
+
+
+def _pos(v):
+    """Garmin (y Concept2) mandan 0 cuando no hay sensor: un pulso o unos vatios medios de 0 son «sin dato»."""
+    return v if v else None
+
+
+def clean_elevation(a: dict, group: str, type_key: str) -> float | None:
+    """Desnivel positivo, o None si el altímetro no es de fiar (p. ej. 14.000 m en 20 km o altitudes de -500 m)."""
+    gain = a.get("elevationGain")
+    if gain is None:
+        return None
+    lo, hi = a.get("minElevation"), a.get("maxElevation")
+    if (lo is not None and lo <= -430) or (lo is not None and hi is not None and hi - lo > 4000):
+        return None
+    km = (a.get("distance") or 0) / 1000
+    limit = STEEP.get(type_key) or MAX_CLIMB.get(group, 350)
+    return None if gain > 100 and gain > limit * max(km, 0.5) else gain
 
 
 def activities(store: Store) -> pd.DataFrame:
@@ -176,27 +204,34 @@ def activities(store: Store) -> pd.DataFrame:
     for key, a in store.items("activity"):
         min_hr, rpe, feel, rec_hr = det_map.get(key, (None, None, None, None))
         t = _g(a, "activityType", "typeKey", default="other")
+        group = SPORT_GROUP.get(t, "Otros")
+        swim_len = a.get("activeLengths")
         rows.append({
             "activity_id": int(key),
             "start": pd.to_datetime(a.get("startTimeLocal")),
             "name": a.get("activityName"),
             "type": t,
-            "group": SPORT_GROUP.get(t, "Otros"),
+            "group": group,
             "distance_km": (a.get("distance") or 0) / 1000,
             "duration_min": (a.get("duration") or 0) / 60,
             "moving_min": (a.get("movingDuration") or a.get("duration") or 0) / 60,
-            "avg_hr": a.get("averageHR"),
-            "max_hr": a.get("maxHR"),
+            "avg_hr": _pos(a.get("averageHR")),
+            "max_hr": _pos(a.get("maxHR")),
             "min_hr": min_hr,
             "avg_speed": a.get("averageSpeed"),  # m/s
             "calories": a.get("calories"),
-            "elev_gain": a.get("elevationGain"),
+            "elev_gain": clean_elevation(a, group, t),
             "cadence_spm": a.get("averageRunningCadenceInStepsPerMinute"),
             "stride_m": (a.get("avgStrideLength") or 0) / 100 or None,
             "gct_ms": a.get("avgGroundContactTime"),
             "vert_osc_cm": a.get("avgVerticalOscillation"),
             "vert_ratio": a.get("avgVerticalRatio"),
-            "avg_power": a.get("avgPower"),
+            "avg_power": _pos(a.get("avgPower")),
+            "norm_power": _pos(a.get("normPower")),
+            "rpm": _pos(a.get("averageBikingCadenceInRevPerMinute")),
+            "max_ftp": _pos(a.get("maxFtp")),
+            **{f"p{n}": _pos(a.get(f"maxAvgPower_{n}")) for n in POWER_CURVE},
+            **{f"pz{i}_min": (a.get(f"powerTimeInZone_{i}") or 0) / 60 for i in range(1, 8)},
             **{f"z{i}_min": (a.get(f"hrTimeInZone_{i}") or 0) / 60 for i in range(1, 6)},
             "im_moderate": a.get("moderateIntensityMinutes"),
             "im_vigorous": a.get("vigorousIntensityMinutes"),
@@ -205,6 +240,9 @@ def activities(store: Store) -> pd.DataFrame:
             "bb_delta": a.get("differenceBodyBattery"),
             "swolf": a.get("averageSwolf"),
             "pool_m": (a.get("poolLength") or 0) / 100 or None,  # Garmin lo da en cm (2500 = 25 m, 2286 = 25 yd)
+            **{f"swim_{m}_s": _pos(a.get(f"fastestSplit_{m}")) if group == "Natación" else None for m in SWIM_SPLITS},
+            "stroke_rate": _pos(a.get("averageSwimCadenceInStrokesPerMinute")),
+            "strokes_len": a["strokes"] / swim_len if a.get("strokes") and swim_len else None,
             "best_1k_s": a.get("fastestSplit_1000"),
             "best_5k_s": a.get("fastestSplit_5000"),
             "best_10k_s": a.get("fastestSplit_10000"),
@@ -221,7 +259,7 @@ def activities(store: Store) -> pd.DataFrame:
     if df.empty:
         return pd.DataFrame()
     df["date"] = df["start"].dt.normalize()
-    df["pace_min_km"] = (df["moving_min"] / df["distance_km"]).where(df["distance_km"] > 0.2)
+    df["pace_min_km"] = (df["moving_min"] / df["distance_km"]).where((df["distance_km"] > 0.2) & (df["group"] != "Triatlón"))
     return df.sort_values("start").reset_index(drop=True)
 
 

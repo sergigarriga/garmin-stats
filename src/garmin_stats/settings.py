@@ -80,6 +80,33 @@ def set_swim_test(payload: dict) -> dict:
     return st
 
 
+def set_bike_test(payload: dict) -> dict:
+    """FTP de ciclismo: el test de 20 minutos (FTP = 95 % de esos vatios) o el FTP directo si ya lo sabes.
+    {"p20_w": 210} | {"ftp_w": 200} | {"clear": true}."""
+    st = load()
+    if payload.get("clear"):
+        st.pop("bike_test", None)
+        save(st)
+        return st
+    try:
+        p20 = float(payload["p20_w"]) if payload.get("p20_w") else None
+        ftp = p20 * 0.95 if p20 else float(payload["ftp_w"])
+    except (KeyError, TypeError, ValueError):
+        raise ValueError("Indica los vatios medios de los 20 minutos o tu FTP.") from None
+    if not 50 <= ftp <= 500:
+        raise ValueError("Ese FTP está fuera de lo normal (entre 50 y 500 W). Revísalo.")
+    d = payload.get("date") or date.today().isoformat()
+    try:
+        dd = date.fromisoformat(d)
+    except (TypeError, ValueError):
+        raise ValueError("Fecha no válida.") from None
+    if dd > date.today():
+        raise ValueError("La fecha no puede ser futura.")
+    st["bike_test"] = {"ftp_w": round(ftp), **({"p20_w": round(p20)} if p20 else {}), "date": dd.isoformat()}
+    save(st)
+    return st
+
+
 def watch_gaps() -> list[dict]:
     return load().get("watch_gaps", [])
 

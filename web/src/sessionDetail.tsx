@@ -12,13 +12,13 @@ import CloseRounded from '@mui/icons-material/CloseRounded';
 import ReplayRounded from '@mui/icons-material/ReplayRounded';
 import UndoRounded from '@mui/icons-material/UndoRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
-import { mmss, stepPace, toDate, type PaceRef, type PlanSession, type SessionType, type WorkoutStep } from './data';
-import { dec1, pace } from './format';
+import { mmss, stepPace, stepWatts, toDate, type Refs, type PlanSession, type SessionType, type WorkoutStep } from './data';
+import { dec1, distText, speedText } from './format';
 import { useResolvedMode } from './theme';
 import { Rich } from './rich';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
 
-export type Refs = Partial<Record<PaceRef, number>> | null | undefined;
+export type { Refs };
 
 export const SESSION_TYPE: Record<SessionType, { label: string; light: string; dark: string }> = {
   easy: { label: 'Suave', light: '#188038', dark: '#81C995' },
@@ -28,6 +28,8 @@ export const SESSION_TYPE: Record<SessionType, { label: string; light: string; d
   race: { label: 'Carrera', light: '#5B5BD6', dark: '#AFADFF' },
   strength: { label: 'Fuerza', light: '#9334E6', dark: '#D7AEFB' },
   swim: { label: 'Natación', light: '#00838F', dark: '#78D9EC' },
+  bike: { label: 'Bici', light: '#0B57A4', dark: '#7CB7F5' },
+  brick: { label: 'Bici + carrera', light: '#AD1457', dark: '#F48FB1' },
   cross: { label: 'Cruzado', light: '#00838F', dark: '#78D9EC' },
   rest: { label: 'Descanso', light: '#80868B', dark: '#9AA0A6' },
 };
@@ -54,6 +56,10 @@ function stepSecKm(st: WorkoutStep, refs: Refs): number | null {
 function level(st: WorkoutStep, refs: Refs): number {
   if (st.kind === 'recovery' || st.kind === 'rest') return 0.8;
   if (st.kind === 'warmup' || st.kind === 'cooldown') return 1.2;
+  if (st.target === 'power' && st.power_high_pct) {  // 55 % del FTP = muy suave, 100 % = umbral, 120 % = casi a tope
+    const pct = ((st.power_low_pct ?? st.power_high_pct) + st.power_high_pct) / 2;
+    return Math.max(1.2, Math.min(5, 1.4 + ((pct - 55) / 65) * 3.2));
+  }
   if (st.pace_ref) return REF_LEVEL[st.pace_ref] ?? 3;
   const r = stepPace(st, refs);
   if (r && refs?.easy && refs?.interval) {
@@ -66,14 +72,15 @@ function level(st: WorkoutStep, refs: Refs): number {
 
 function flatten(s: PlanSession, refs: Refs): Flat[] {
   const out: Flat[] = [];
+  const bike = s.type === 'bike';  // en bici no se pueden pasar minutos a km con el ritmo de carrera
   for (const b of s.workout ?? []) {
     const n = Math.max(1, b.repeat || 1);
     for (let i = 0; i < n; i++) {
       for (const st of b.steps) {
-        const sk = stepSecKm(st, refs);
+        const sk = bike ? null : stepSecKm(st, refs);
         let sec = 0, km = 0;
         if (st.duration === 'time' && st.value) { sec = st.value * 60; km = sk ? sec / sk : 0; }
-        else if (st.duration === 'distance' && st.value) { km = st.value; sec = sk ? km * sk : km * 360; }
+        else if (st.duration === 'distance' && st.value) { km = st.value; sec = sk ? km * sk : km * (bike ? 130 : 360); }
         else { sec = 300; km = sk ? sec / sk : 0; }  // "hasta pulsar vuelta": se cuenta como 5 min
         out.push({ st, sec, km, level: level(st, refs), rep: n > 1 ? { i, n } : undefined });
       }
@@ -110,6 +117,8 @@ function Profile({ flat, color }: { flat: Flat[]; color: string }) {
 
 function StepRow({ st, refs, color, n }: { st: WorkoutStep; refs: Refs; color: string; n?: number }) {
   const rng = st.target === 'pace' ? stepPace(st, refs) : null;
+  const watts = stepWatts(st, refs?.ftp);
+  const pct = st.target === 'power' && st.power_low_pct && st.power_high_pct ? `${st.power_low_pct}-${st.power_high_pct} % del FTP` : null;
   const hard = st.kind === 'active';
   const label = st.name && st.name.toLowerCase() !== KIND_LABEL[st.kind].toLowerCase() ? st.name : KIND_LABEL[st.kind];
   const ref = st.pace_ref && refs?.[st.pace_ref]
@@ -121,12 +130,13 @@ function StepRow({ st, refs, color, n }: { st: WorkoutStep; refs: Refs; color: s
         <Typography variant="body2" sx={{ fontWeight: hard ? 600 : 500 }}>{n ? `${label}` : label}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35 }}>
           {[ref, st.target === 'hr' && st.hr_low && st.hr_high ? `pulso ${st.hr_low}-${st.hr_high} lpm` : null,
-            !rng && st.target !== 'hr' ? 'a sensaciones' : null].filter(Boolean).join(' · ') || ' '}
+            pct, !rng && !pct && st.target !== 'hr' ? 'a sensaciones' : null].filter(Boolean).join(' · ') || ' '}
         </Typography>
       </Box>
       <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
         <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: 15, color: hard ? color : 'text.primary' }}>{fmtWhat(st)}</Typography>
         {rng && <Typography variant="caption" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }}>{mmss(rng[0])}-{mmss(rng[1])} /km</Typography>}
+        {watts && <Typography variant="caption" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }}>{watts[0]}-{watts[1]} W</Typography>}
         {!rng && st.target === 'hr' && st.hr_low && st.hr_high && <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{st.hr_low}-{st.hr_high} lpm</Typography>}
       </Box>
     </Box>
@@ -146,7 +156,7 @@ export function WorkoutView({ s, refs }: { s: PlanSession; refs: Refs }) {
       <Box sx={{ mt: 2 }}>
         <Profile flat={flat} color={color} />
         <Stack direction="row" spacing={2.5} sx={{ mt: 1.25, mb: 0.5, px: 0.5 }}>
-          {[['Duración', `≈ ${fmtMin(total)}`], ['Distancia', km ? `≈ ${dec1(km)} km` : '–'], ['A tope', hard ? fmtMin(hard) : '–']].map(([l, v]) => (
+          {[['Duración', `≈ ${fmtMin(total)}`], ...(s.type === 'bike' && !km ? [] : [['Distancia', km ? `≈ ${dec1(km)} km` : '–']]), [s.type === 'bike' ? 'Trabajo' : 'A tope', hard ? fmtMin(hard) : '–']].map(([l, v]) => (
             <Box key={l}><Typography variant="caption" color="text.secondary">{l}</Typography>
               <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{v}</Typography></Box>
           ))}
@@ -241,7 +251,7 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
           <Box sx={{ mt: 2, p: 1.75, borderRadius: '16px', bgcolor: alpha(mode === 'dark' ? '#6DD58C' : '#146C2E', 0.08) }}>
             <Typography variant="caption" sx={{ fontWeight: 600, color: 'success.main' }}>LO QUE HICISTE</Typography>
             <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-              {[s.actual.km ? `${dec1(s.actual.km)} km` : null, `${s.actual.min} min`, s.actual.pace ? pace(s.actual.pace) : null, s.actual.hr ? `${s.actual.hr} lpm` : null].filter(Boolean).join(' · ')}
+              {[distText(s.actual.group ?? '', s.actual.km), `${s.actual.min} min`, s.actual.pace ? speedText({ group: s.actual.group ?? 'Correr', pace: s.actual.pace, km: s.actual.km }) : null, s.actual.hr ? `${s.actual.hr} lpm` : null].filter(Boolean).join(' · ')}
             </Typography>
             <Button size="small" endIcon={<OpenInNewRounded />} onClick={() => { onClose(); go(`act-${s.actual!.id}`); }} sx={{ mt: 0.5, ml: -1, borderRadius: 999 }}>Ver la actividad</Button>
           </Box>

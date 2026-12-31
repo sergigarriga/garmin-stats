@@ -110,7 +110,9 @@ export function trainingFacts(data: GarminData): (Fact | null)[] {
   const load = lastWith(days, 'acwr');
   const since = Date.now() - 7 * 864e5;
   const week = data.activities.filter((a) => new Date(a.start).getTime() >= since);
-  const km = week.reduce((s, a) => s + (a.group === 'Correr' || a.group === 'Cinta' ? a.km ?? 0 : 0), 0);
+  const km = (...g: string[]) => week.reduce((s, a) => s + (g.includes(a.group) ? a.km ?? 0 : 0), 0);
+  const run = km('Correr', 'Cinta'), bike = km('Bici'), swim = km('Natación');
+  const dist = [run ? `${dec1(run)} km corriendo` : null, bike ? `${dec1(bike)} km en bici` : null, swim ? `${int(swim * 1000)} m nadando` : null].filter(Boolean).join(' · ');
   // Solo carrera: caminar o el gimnasio dan estimaciones de VO2max que no valen
   const vo2s = data.activities.filter((a) => a.vo2 != null && (a.group === 'Correr' || a.group === 'Cinta'));
   const vo2 = vo2s[vo2s.length - 1];
@@ -123,7 +125,7 @@ export function trainingFacts(data: GarminData): (Fact | null)[] {
       note: a > 1.5 ? 'Has subido muy de golpe: mete un día suave' : a > 1.3 ? 'Subiendo: vigila el cansancio'
         : a >= 0.8 ? 'Zona segura para progresar' : 'Por debajo de lo habitual: puedes subir poco a poco' } : null,
     { cat: 'training', label: 'Últimos 7 días', value: String(week.length), unit: week.length === 1 ? 'sesión' : 'sesiones', tone: week.length ? 'neutral' : 'watch',
-      note: week.length ? (km ? `${dec1(km)} km corriendo` : 'Sin carrera esta semana') : 'Ningún entreno esta semana' },
+      note: week.length ? (dist || 'Sin distancia: fuerza u otros') : 'Ningún entreno esta semana' },
     vo2?.vo2 != null ? { cat: 'energy', label: 'VO2max', value: dec1(vo2.vo2), tone: dv != null && dv >= 0.5 ? 'good' : dv != null && dv <= -1 ? 'watch' : 'neutral',
       note: dv == null ? 'Tu forma aeróbica según el reloj' : dv >= 0.5 ? `+${dec1(dv)} en 2 meses: estás en mejor forma` : dv <= -1 ? `${dec1(dv)} en 2 meses` : 'Estable en los últimos 2 meses' } : null,
   ];
@@ -138,9 +140,10 @@ export function pacesFacts(data: GarminData): (Fact | null)[] {
   const total = runs.reduce((s, a) => s + a.z.reduce((x, v) => x + v, 0), 0);
   const easy = runs.reduce((s, a) => s + (a.z[0] ?? 0) + (a.z[1] ?? 0), 0);
   const pct = total >= 30 ? (easy / total) * 100 : null;
+  const low = data.profile.hrCheck;  // con el máximo mal puesto, las zonas engañan
   return [
-    pct != null ? { cat: 'heart', label: 'Tiempo suave · 14 días', value: int(pct), unit: '%', tone: pct >= 75 ? 'good' : pct < 60 ? 'watch' : 'neutral',
-      note: pct >= 75 ? 'Ruedas suave de verdad: así se gana fondo' : pct < 60 ? 'Mucho tiempo en zonas altas: los rodajes, más lentos' : 'Cerca: lo ideal es un 80 % en zonas 1-2' } : null,
+    pct != null ? { cat: 'heart', label: 'Tiempo suave · 14 días', value: int(pct), unit: '%', tone: pct >= 75 ? 'good' : pct < 60 && !low ? 'watch' : 'neutral',
+      note: pct < 75 && low ? `Tu pulso máximo del reloj (${low.max}) parece bajo: revísalo antes de fiarte` : pct >= 75 ? 'Ruedas suave de verdad: así se gana fondo' : pct < 60 ? 'Mucho tiempo en zonas altas: los rodajes, más lentos' : 'Cerca: lo ideal es un 80 % en zonas 1-2' } : null,
     p ? { cat: 'training', label: 'Rodaje', value: `${mmss(p.easyRange[0])}–${mmss(p.easyRange[1])}`, unit: '/km', tone: 'neutral', note: 'Tu ritmo para la mayoría de salidas' } : null,
     p?.stale ? { cat: 'training', label: 'Tu nivel', value: dec1(p.vdot), unit: 'VDOT', tone: 'watch', note: 'Marca de hace más de 6 meses: pon una reciente' }
       : p ? { cat: 'training', label: 'Umbral', value: mmss(p.refs.threshold), unit: '/km', tone: 'neutral', note: 'Para tempo y series largas' } : null,

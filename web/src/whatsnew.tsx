@@ -22,6 +22,9 @@ import BatteryChargingFullRounded from '@mui/icons-material/BatteryChargingFullR
 import HealingRounded from '@mui/icons-material/HealingRounded';
 import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import PoolRounded from '@mui/icons-material/PoolRounded';
+import DirectionsBikeRounded from '@mui/icons-material/DirectionsBikeRounded';
+import EmojiEventsRounded from '@mui/icons-material/EmojiEventsRounded';
+import EventNoteRounded from '@mui/icons-material/EventNoteRounded';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
 import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
 import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
@@ -55,6 +58,23 @@ const C = {
 
 /** La más reciente primero. */
 export const RELEASES: Release[] = [
+  {
+    id: '2026-12-31', date: '2026-12-31', title: 'Nadar, pedalear y correr', subtitle: 'Runch ya es una app de triatlón',
+    features: [
+      { icon: <DirectionsBikeRounded />, color: C.blue, title: 'Bici con vatios', where: 'Entreno · Ritmos', go: 'ritmos', target: 'bike',
+        body: 'Tu FTP y de dónde sale, tus zonas de potencia, tus mejores vatios y tus kilómetros. Si haces el test de 20 minutos, todo se ajusta al momento.' },
+      { icon: <PoolRounded />, color: C.teal, title: 'Natación más fina', where: 'Entreno · Ritmos', go: 'ritmos', target: 'swim',
+        body: 'Tu ritmo umbral sale de tus mejores 400, 750, 1.000 o 1.500 m de verdad, aunque vayan dentro de un nado más largo.' },
+      { icon: <EmojiEventsRounded />, color: C.red, title: 'Página de triatlón', where: 'Entreno · Ritmos', go: 'ritmos',
+        body: 'Si haces al menos dos de las tres disciplinas: lo que harías hoy en cada distancia, cómo repartes el tiempo, tu forma en cada deporte y tus carreras tramo a tramo.' },
+      { icon: <EventNoteRounded />, color: C.orange, title: 'Planes de triatlón', where: 'Entreno · Plan', go: 'plan',
+        body: 'Sprint, olímpico, media y larga distancia, con sesiones de nado, bici y transición. Los entrenos de bici van al reloj con tus vatios.' },
+      { icon: <TaskAltRounded />, color: C.green, title: 'Cada deporte en su unidad', where: 'Entreno · Actividades', go: 'entreno',
+        body: 'Bici en km/h y vatios, natación en minutos por 100 m, récords por deporte y un filtro para ver solo el que quieras.' },
+      { icon: <BalanceRounded />, color: C.purple, title: 'Carga más justa', where: 'Entreno · Actividades', go: 'entreno',
+        body: 'Las salidas en bici sin pulso ya cuentan (con tus vatios) y las sesiones grabadas dos veces cuentan una. Tu forma y tu fatiga pueden cambiar un poco.' },
+    ],
+  },
   {
     id: '2026-11-14', date: '2026-11-14', title: 'Un resumen al abrir', subtitle: 'Cómo vas hoy, entrenos al día y Comida más rápida',
     features: [

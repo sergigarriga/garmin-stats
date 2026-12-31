@@ -10,7 +10,6 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { alpha } from '@mui/material/styles';
 import { BarChart } from '@mui/x-charts/BarChart';
 import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import PoolRounded from '@mui/icons-material/PoolRounded';
@@ -18,16 +17,18 @@ import FlagRounded from '@mui/icons-material/FlagRounded';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
 import { call } from '../account';
 import { isoLocal, mmss, refreshData, toDate, type GarminData, type PaceZone } from '../data';
-import { dateShort, dec1, duration, int } from '../format';
+import { dateShort, dec1, duration, int, monthShort } from '../format';
 import { ZONES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx } from '../ui';
+import { CARD_SX, IconBubble, InfoTip, PageHeader, PillTabs, SectionTitle, chartSx } from '../ui';
 import { KeyFacts, pacesFacts } from '../highlights';
+import { DIALOG, ZoneRow, online } from './pacesParts';
+import PacesBike from './PacesBike';
+import PacesTri from './PacesTri';
+import { SportIcon } from './sport';
 
-const online = window.location.protocol.startsWith('http');
 /** Primera letra en minúscula salvo siglas (VO2max). */
 const lc = (t: string) => (/^[A-ZÁÉÍÓÚ][a-záéíóúñ]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
-const DIALOG = { paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)', maxWidth: 440 } } };
 
 /** "1:35:40", "45:10" o "7:05" → segundos (null si no se entiende). */
 export function parseTime(t: string): number | null {
@@ -43,17 +44,36 @@ function ZoneRows({ zones, unit }: { zones: PaceZone[]; unit: string }) {
   const mode = useResolvedMode();
   return (
     <Stack spacing={1}>
-      {zones.map((z) => {
-        const c = ZONES[mode][z.zone - 1];
-        return (
-          <Stack key={z.zone} direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 1, pl: 1.25, borderRadius: '12px', bgcolor: alpha(c, mode === 'dark' ? 0.14 : 0.08) }}>
-            <Box sx={{ width: 30, height: 30, borderRadius: '50%', bgcolor: c, color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>Z{z.zone}</Box>
-            <Typography sx={{ flex: 1, minWidth: 0, fontSize: { xs: 14, sm: 16 }, lineHeight: 1.25 }}>{z.name}</Typography>
-            <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{mmss(z.fast)}–{mmss(z.slow)}<Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}> {unit}</Box></Typography>
-          </Stack>
-        );
-      })}
+      {zones.map((z) => <ZoneRow key={z.zone} n={z.zone} color={ZONES[mode][z.zone - 1]} name={z.name} value={`${mmss(z.fast)}–${mmss(z.slow)}`} unit={unit} />)}
     </Stack>
+  );
+}
+
+/** Zonas de pulso del reloj: valen para correr y para la bici. */
+function HrZones({ data }: { data: GarminData }) {
+  const mode = useResolvedMode();
+  const zones = data.profile.zones?.filter((z): z is number => z != null) ?? [];
+  const maxHr = data.profile.max_hr;
+  const chk = data.profile.hrCheck;
+  if (zones.length !== 5) return null;
+  return (
+    <>
+      <SectionTitle help="zones">Zonas de pulso</SectionTitle>
+      <Card sx={{ ...CARD_SX }}>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Las de tu reloj (Garmin){maxHr ? `, con un pulso máximo de ${maxHr} lpm` : ''}.</Typography>
+        {chk && <Alert severity="warning" sx={{ borderRadius: '14px', mb: 1.5 }}>
+          Tu máximo puede estar bajo: en el último año has pasado de {chk.max + 4} lpm en {chk.n} sesiones (varias, cerca de {chk.seen}). Si es así, un rodaje suave te sale como intenso y la carga, alta.
+          Compruébalo con una banda de pecho y cámbialo en Garmin Connect, en las zonas de frecuencia cardiaca de tu perfil.
+        </Alert>}
+        <Stack spacing={1}>
+          {zones.map((lo, i) => {
+            const hi = i < 4 ? zones[i + 1] - 1 : maxHr;
+            return <ZoneRow key={i} n={i + 1} color={ZONES[mode][i]} name={['Muy suave', 'Suave', 'Moderado', 'Umbral', 'Máximo'][i]} value={`${lo}${hi ? `–${hi}` : '+'}`} unit="lpm"
+              end={<FavoriteRounded sx={{ fontSize: 16, color: ZONES[mode][i] }} />} />;
+          })}
+        </Stack>
+      </Card>
+    </>
   );
 }
 
@@ -157,22 +177,35 @@ function SwimTestDialog({ open, onClose, hasTest, pool }: { open: boolean; onClo
 }
 
 // ------------------------------------------------------------------ página
-export default function Paces({ data }: { data: GarminData }) {
+type Tab = 'run' | 'swim' | 'bike' | 'tri';
+const TAB_KEY = 'gs-ritmos';
+
+export default function Paces({ data, go }: { data: GarminData; go: (k: string) => void }) {
   const cat = useCat();
-  const mode = useResolvedMode();
+  const tabs = [
+    { value: 'run' as Tab, label: 'Carrera', icon: <SportIcon group="Correr" /> },
+    { value: 'swim' as Tab, label: 'Natación', icon: <SportIcon group="Natación" />, mark: 'swim' },
+    { value: 'bike' as Tab, label: 'Bici', icon: <SportIcon group="Bici" />, mark: 'bike' },
+    ...(data.tri ? [{ value: 'tri' as Tab, label: 'Triatlón', icon: <SportIcon group="Triatlón" />, mark: 'tri-tab' }] : []),
+  ];
+  // Recuerda el último deporte que miraste
+  const [tab, setTabState] = useState<Tab>(() => { try { return (localStorage.getItem(TAB_KEY) as Tab) || 'run'; } catch { return 'run'; } });
+  const setTab = (t: Tab) => { setTabState(t); try { localStorage.setItem(TAB_KEY, t); } catch { /* sin almacenamiento */ } };
+  const cur: Tab = tabs.some((t) => t.value === tab) ? tab : 'run';
   const [raceOpen, setRaceOpen] = useState(false);
   const [swimOpen, setSwimOpen] = useState(false);
   const p = data.paces;
   const sw = data.swim;
-  const zones = data.profile.zones?.filter((z): z is number => z != null) ?? [];
-  const maxHr = data.profile.max_hr;
   const swimColor = cat('recovery');
 
   return (
     <Box>
       <PageHeader title="Ritmos y zonas" subtitle="A qué ritmo entrenar según tu nivel de ahora. El plan y los entrenos del reloj los usan solos." />
+      <PillTabs label="Deporte" value={cur} onChange={setTab} items={tabs} sx={{ mb: 2.5 }} />
+      {cur === 'tri' && <PacesTri data={data} go={go} />}
+      {cur === 'bike' && <><PacesBike data={data} go={go} /><HrZones data={data} /></>}
+      {cur === 'run' && <>
       <KeyFacts facts={pacesFacts(data)} />
-
       {p ? (
         <>
           <Card data-new="paces" sx={{ ...CARD_SX, mb: 2 }}>
@@ -243,42 +276,22 @@ export default function Paces({ data }: { data: GarminData }) {
         </Card>
       )}
 
-      {zones.length === 5 && (
-        <>
-          <SectionTitle>Zonas de pulso</SectionTitle>
-          <Card sx={{ ...CARD_SX }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Las de tu reloj (Garmin){maxHr ? `, con un pulso máximo de ${maxHr} lpm` : ''}.</Typography>
-            <Stack spacing={1}>
-              {zones.map((lo, i) => {
-                const c = ZONES[mode][i];
-                const hi = i < 4 ? zones[i + 1] - 1 : maxHr;
-                const name = ['Muy suave', 'Suave', 'Moderado', 'Umbral', 'Máximo'][i];
-                return (
-                  <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 1, pl: 1.25, borderRadius: '12px', bgcolor: alpha(c, mode === 'dark' ? 0.14 : 0.08) }}>
-                    <Box sx={{ width: 30, height: 30, borderRadius: '50%', bgcolor: c, color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>Z{i + 1}</Box>
-                    <Typography sx={{ flex: 1 }}>{name}</Typography>
-                    <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{lo}{hi ? `–${hi}` : '+'}<Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}> lpm</Box></Typography>
-                    <FavoriteRounded sx={{ fontSize: 16, color: c }} />
-                  </Stack>
-                );
-              })}
-            </Stack>
-          </Card>
-        </>
-      )}
+      <HrZones data={data} />
+      </>}
 
-      <SectionTitle>Natación</SectionTitle>
+      {cur === 'swim' && <>
       {sw?.css ? (
         <>
-          <Card data-new="swim" sx={{ ...CARD_SX, mb: 2 }}>
+          <Card sx={{ ...CARD_SX, mb: 2 }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
               <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
                 <IconBubble color={swimColor} size={48}><PoolRounded /></IconBubble>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="caption" color="text.secondary">Tu ritmo umbral (CSS)</Typography>
+                  <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><Typography variant="caption" color="text.secondary">Tu ritmo umbral (CSS)</Typography><InfoTip k="css" /></Stack>
                   <Typography sx={{ fontSize: 34, fontWeight: 500, lineHeight: 1.1 }}>{mmss(sw.css)}<Box component="span" sx={{ fontSize: 16, color: 'text.secondary', fontWeight: 400 }}> /100 m</Box></Typography>
                   <Typography variant="body2" color="text.secondary">
                     {sw.cssSource === 'test' && sw.test ? `Test del ${dateShort(toDate(sw.test.date))}: 400 m en ${mmss(sw.test.t400_s)} y 200 m en ${mmss(sw.test.t200_s)}`
+                      : sw.cssSource === 'splits' && sw.from ? `Con tus parciales: ${int(sw.from.m)} m en ${mmss(sw.from.s)} dentro del nado del ${dateShort(toDate(sw.from.d))}. El test lo afina.`
                       : `Estimado con tu mejor nado (${sw.best ? `${int(sw.best.m)} m el ${dateShort(toDate(sw.best.d))}` : '–'}). Haz el test para afinarlo.`}
                   </Typography>
                 </Box>
@@ -289,22 +302,39 @@ export default function Paces({ data }: { data: GarminData }) {
               </Button>
             </Stack>
           </Card>
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1.3fr' } }}>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: sw.bests?.length ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr) minmax(0, 1.3fr)' }, alignItems: 'start' }}>
             <Card sx={{ ...CARD_SX }}>
               <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Zonas de natación</Typography>
               <ZoneRows zones={sw.zones} unit="/100 m" />
             </Card>
-            <Card sx={{ ...CARD_SX }}>
+            {!!sw.bests?.length && (
+              <Card sx={{ ...CARD_SX }}>
+                <Typography variant="subtitle1">Tus mejores tiempos</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Lo más rápido que has nadado cada distancia seguida, también dentro de un nado más largo</Typography>
+                {sw.bests.map((x, i) => (
+                  <Stack key={x.m} direction="row" spacing={1.5} role="button" onClick={() => go(`act-${x.id}`)}
+                    sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
+                    <Typography sx={{ width: 64, flexShrink: 0, fontWeight: 500 }}>{int(x.m)} m</Typography>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography component="span" sx={{ fontWeight: 600 }}>{mmss(x.s)}</Typography>
+                      <Typography component="span" variant="caption" color="text.secondary"> · {mmss(x.s / (x.m / 100))} /100 m · {monthShort(toDate(x.d))}</Typography>
+                    </Box>
+                    <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{x.s90 ? (x.s90 <= x.s ? 'reciente' : `90 días: ${mmss(x.s90)}`) : ''}</Typography>
+                  </Stack>
+                ))}
+              </Card>
+            )}
+            <Card sx={{ ...CARD_SX, gridColumn: sw.bests?.length ? { md: '1 / -1' } : undefined }}>
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
                 <Typography variant="subtitle1">Metros por semana</Typography>
                 <Typography variant="caption" color="text.secondary">{sw.totals.sessions} sesiones · {dec1(sw.totals.km)} km en total</Typography>
               </Stack>
-              <BarChart height={200} sx={chartSx} grid={{ horizontal: true }} borderRadius={5} hideLegend
+              {sw.weeks.some((w) => w.m) && <BarChart height={200} sx={chartSx} grid={{ horizontal: true }} borderRadius={5} hideLegend
                 xAxis={[bandAxis(sw.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean, width: 44 }]}
-                series={[{ data: sw.weeks.map((w) => w.m), label: 'Metros', color: swimColor, valueFormatter: (v) => `${int(v)} m` }]} />
+                series={[{ data: sw.weeks.map((w) => w.m), label: 'Metros', color: swimColor, valueFormatter: (v) => `${int(v)} m` }]} />}
               <Stack spacing={0.5} sx={{ mt: 1 }}>
                 {sw.sessions.slice(-5).reverse().map((s) => (
-                  <Stack key={s.id} direction="row" spacing={1.5} sx={{ fontSize: 14, color: 'text.secondary' }}>
+                  <Stack key={s.id} direction="row" spacing={1.5} role="button" onClick={() => go(`act-${s.id}`)} sx={{ fontSize: 14, color: 'text.secondary', cursor: 'pointer', py: 0.25 }}>
                     <Box sx={{ width: 60 }}>{dateShort(toDate(s.d))}</Box>
                     <Box sx={{ flex: 1, color: 'text.primary' }}>{int(s.m)} m{s.open ? ' (aguas abiertas)' : ''}</Box>
                     <Box sx={{ fontVariantNumeric: 'tabular-nums' }}>{s.pace ? `${mmss(s.pace)} /100 m` : '–'}</Box>
@@ -316,7 +346,7 @@ export default function Paces({ data }: { data: GarminData }) {
           </Box>
         </>
       ) : (
-        <Card data-new="swim" sx={{ ...CARD_SX }}>
+        <Card sx={{ ...CARD_SX }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
             <IconBubble color={swimColor}><PoolRounded /></IconBubble>
             <Typography sx={{ flex: 1 }}>Si nadas, haz el test de 400 + 200 m: con él salen tus zonas por 100 m y el coach puede programarte natación.</Typography>
@@ -324,6 +354,7 @@ export default function Paces({ data }: { data: GarminData }) {
           </Stack>
         </Card>
       )}
+      </>}
 
       <RaceDialog open={raceOpen} onClose={() => setRaceOpen(false)} hasTest={p?.source === 'race' || !!p?.test} />
       <SwimTestDialog open={swimOpen} onClose={() => setSwimOpen(false)} hasTest={!!sw?.test} pool={sw?.poolM ?? 25} />

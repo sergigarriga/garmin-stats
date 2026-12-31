@@ -63,7 +63,7 @@ const TOPIC: Record<string, { icon: ReactNode; color: { light: string; dark: str
   peso: { icon: <MonitorWeightOutlined />, color: { light: '#188038', dark: '#81C995' } },
   preferencias: { icon: <TuneRounded2 />, color: { light: '#80868B', dark: '#BDC1C6' } },
 };
-import { isoLocal, toDate, type CoachView, type GarminData, type PaceRef, type Plan, type PlanSession, type WeatherDay } from '../data';
+import { isoLocal, planRefs, toDate, type CoachView, type GarminData, type Refs, type Plan, type PlanSession, type WeatherDay } from '../data';
 import { TimeEditor, TimeTag, WeatherBadge, WeatherCard } from './PlanTime';
 import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
 import AirRounded from '@mui/icons-material/AirRounded';
@@ -74,8 +74,7 @@ import AcUnitRounded from '@mui/icons-material/AcUnitRounded';
 import { call } from '../account';
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import EventRepeatRounded from '@mui/icons-material/EventRepeatRounded';
-type Refs = Partial<Record<PaceRef, number>> | null | undefined;
-import { dateLong, dateShort, dec1, duration, pace } from '../format';
+import { dateLong, dateShort, dec1, distText, duration, speedText } from '../format';
 import { useResolvedMode } from '../theme';
 import { CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx } from '../ui';
 import { bandAxis, yClean } from '../charts';
@@ -86,6 +85,17 @@ const online = window.location.protocol.startsWith('http');
 const TYPE = SESSION_TYPE;
 const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 const GOALS = ['5 km', '10 km', 'Media maratón', 'Maratón'];
+/** Mismos nombres que en el servidor (triathlon.GOAL_KEY). La distancia: natación / bici / carrera. */
+const TRI_GOALS: { name: string; label: string; what: string; time: string }[] = [
+  { name: 'Triatlón sprint', label: 'Sprint', what: '750 m · 20 km · 5 km', time: '1:20:00' },
+  { name: 'Triatlón olímpico', label: 'Olímpico', what: '1.500 m · 40 km · 10 km', time: '2:45:00' },
+  { name: 'Media distancia (70.3)', label: 'Media (70.3)', what: '1.900 m · 90 km · 21,1 km', time: '5:45:00' },
+  { name: 'Larga distancia (Ironman)', label: 'Larga (Ironman)', what: '3.800 m · 180 km · 42,2 km', time: '12:30:00' },
+];
+const isTriGoal = (g?: string | null) => TRI_GOALS.some((t) => t.name === g);
+/** Lo que toca y lo hecho en la semana: en un plan de carrera se cuenta en km; en uno de triatlón, en horas. */
+const weekLoad = (w: { plannedKm: number; actualKm: number; plannedMin?: number; actualMin?: number }, tri: boolean) =>
+  tri ? { plan: (w.plannedMin ?? 0) / 60, done: (w.actualMin ?? 0) / 60, u: 'h' } : { plan: w.plannedKm, done: w.actualKm, u: 'km' };
 
 async function api(path: string, body?: unknown): Promise<CoachView> {
   const r = await fetch(path, body === undefined ? undefined : {
@@ -120,8 +130,9 @@ function StatusIcon({ s }: { s: PlanSession['status'] }) {
   return <RadioButtonUncheckedRounded sx={{ ...sx, color: s === 'today' ? 'primary.main' : 'text.disabled' }} />;
 }
 
+const actualText = (s: PlanSession) => distText(s.actual?.group ?? '', s.actual?.km) ?? `${s.actual?.min ?? 0} min`;
 function plannedText(s: PlanSession) {
-  return [s.distance_km ? `${dec1(s.distance_km)} km` : null, s.duration_min ? `${s.duration_min} min` : null].filter(Boolean).join(' · ');
+  return [distText(s.type === 'swim' ? 'Natación' : '', s.distance_km), s.duration_min ? `${s.duration_min} min` : null].filter(Boolean).join(' · ');
 }
 
 /** Icono de la nota del tiempo según lo que dice (tormenta, lluvia, nieve, viento, calor o frío). */
@@ -239,6 +250,15 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
   const [avoid, setAvoid] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const tri = TRI_GOALS.find((t) => t.name === goal);
+  // Al pasar de carrera a triatlón (o al revés) cambia lo razonable: más días de entreno y el objetivo por defecto
+  const pickKind = (k: string | null) => {
+    if (!k || (k === 'tri') === !!tri) return;
+    setGoal(k === 'tri' ? 'Triatlón olímpico' : 'Media maratón');
+    setDays(k === 'tri' ? 6 : 4);
+    setGoalTime('');
+    if (k === 'tri') setInclude((v) => v.filter((x) => x !== 'Natación' && x !== 'Bici'));
+  };
   const submit = async () => {
     setBusy(true); setErr(null);
     const rules = [include.length ? `Incluir en la semana: ${include.join(', ')}.` : '', avoid.length ? `Evitar: ${avoid.join(', ')}.` : '']
@@ -259,16 +279,24 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
       <Stack spacing={2.5}>
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Objetivo</Typography>
+          <ToggleButtonGroup exclusive fullWidth value={tri ? 'tri' : 'run'} onChange={(_, v) => pickKind(v)} size="small" data-new="tri-plan"
+            sx={{ mb: 1.5, p: 0.5, borderRadius: 999, bgcolor: 'action.hover', '& .MuiToggleButton-root': { border: 0, borderRadius: '999px !important', py: 0.75 },
+              '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'var(--mui-palette-background-paper) !important', color: 'primary.main', fontWeight: 600, boxShadow: '0 1px 3px rgba(0,0,0,.18)' } }}>
+            <ToggleButton value="run">Carrera a pie</ToggleButton>
+            <ToggleButton value="tri">Triatlón</ToggleButton>
+          </ToggleButtonGroup>
           <ToggleButtonGroup exclusive value={goal} onChange={(_, v) => v && setGoal(v)} size="small"
             sx={{ flexWrap: 'wrap', gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', px: 2 },
               '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'primary.main' } }}>
-            {GOALS.map((g) => <ToggleButton key={g} value={g}>{g}</ToggleButton>)}
+            {tri ? TRI_GOALS.map((g) => <ToggleButton key={g.name} value={g.name}>{g.label}</ToggleButton>)
+              : GOALS.map((g) => <ToggleButton key={g} value={g}>{g}</ToggleButton>)}
           </ToggleButtonGroup>
+          {tri && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Nado, bici y carrera: {tri.what}</Typography>}
         </Box>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField label="Fecha de la carrera" type="date" value={date} onChange={(e) => setDate(e.target.value)} fullWidth
             slotProps={{ inputLabel: { shrink: true } }} />
-          <TextField label="Tiempo objetivo (opcional)" placeholder="1:45:00" value={goalTime} onChange={(e) => setGoalTime(e.target.value)} fullWidth />
+          <TextField label="Tiempo objetivo (opcional)" placeholder={tri?.time ?? '1:45:00'} helperText={tri ? 'Total, con las transiciones' : undefined} value={goalTime} onChange={(e) => setGoalTime(e.target.value)} fullWidth />
         </Stack>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <Box sx={{ flex: 1 }}>
@@ -276,10 +304,10 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
             <ToggleButtonGroup exclusive value={days} onChange={(_, v) => v && setDays(v)} size="small"
               sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', minWidth: 44 },
                 '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'primary.main' } }}>
-              {[3, 4, 5, 6].map((d) => <ToggleButton key={d} value={d}>{d}</ToggleButton>)}
+              {(tri ? [4, 5, 6, 7] : [3, 4, 5, 6]).map((d) => <ToggleButton key={d} value={d}>{d}</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
-          <TextField select label="Día de la tirada larga" value={longDay} onChange={(e) => setLongDay(e.target.value)} sx={{ flex: 1 }}>
+          <TextField select label={tri ? 'Día de la sesión más larga' : 'Día de la tirada larga'} value={longDay} onChange={(e) => setLongDay(e.target.value)} sx={{ flex: 1 }}>
             {DAYS.map((d) => <MenuItem key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</MenuItem>)}
           </TextField>
         </Stack>
@@ -311,7 +339,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
           <ToggleButtonGroup value={include} onChange={(_, v) => setInclude(v)} size="small"
             sx={{ flexWrap: 'wrap', gap: 1, mb: 2, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', px: 1.75 },
               '& .Mui-selected': { bgcolor: `${brandTint(16)} !important`, color: BRAND_INK, borderColor: BRAND } }}>
-            {['Natación', 'Bici', 'Cinta', 'Gimnasio (fuerza)', 'Yoga o movilidad', 'Caminar'].map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
+            {['Natación', 'Bici', 'Cinta', 'Gimnasio (fuerza)', 'Yoga o movilidad', 'Caminar'].filter((o) => !tri || (o !== 'Natación' && o !== 'Bici')).map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
           </ToggleButtonGroup>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>Quiero evitar</Typography>
           <ToggleButtonGroup value={avoid} onChange={(_, v) => setAvoid(v)} size="small"
@@ -320,7 +348,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
             {['Cuestas', 'Series', 'Correr días seguidos', 'Madrugar'].map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
           </ToggleButtonGroup>
         </Box>
-        <TextField label="Otras reglas o molestias (opcional)" placeholder="Ej.: nado 2 días, sin cuestas hasta junio, no puedo los martes…" value={notes}
+        <TextField label="Otras reglas o molestias (opcional)" placeholder={tri ? 'Ej.: piscina solo lunes y jueves, rodillo entre semana, bici larga el sábado…' : 'Ej.: nado 2 días, sin cuestas hasta junio, no puedo los martes…'} value={notes}
           onChange={(e) => setNotes(e.target.value)} multiline minRows={2} />
         {err && <Alert severity="error" sx={{ borderRadius: '14px' }}>{err}</Alert>}
         {!online && <Alert severity="info" sx={{ borderRadius: '14px' }}>Para crear el plan abre la web desde http://localhost:8765.</Alert>}
@@ -390,7 +418,7 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
       {s.actual && (
         <Typography variant="caption" onClick={(e) => { e.stopPropagation(); go(`act-${s.actual!.id}`); }}
           sx={{ color: 'success.main', fontWeight: 500, cursor: 'pointer', mt: 'auto' }}>
-          Hecho: {s.actual.km ? `${dec1(s.actual.km)} km` : `${s.actual.min} min`}{s.actual.pace ? ` · ${pace(s.actual.pace)}` : ''}
+          Hecho: {actualText(s)}{s.actual.pace && speedText({ ...s.actual, group: s.actual.group ?? 'Correr' }) ? ` · ${speedText({ ...s.actual, group: s.actual.group ?? 'Correr' })}` : ''}
           {(() => { const st = sets?.(s.actual!.id); return st && st.length ? ` · ${new Set(st.map((x) => x.ex)).size} ejercicios, ${st.length} series` : ''; })()}
         </Typography>
       )}
@@ -419,7 +447,7 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.35, overflowWrap: 'anywhere', color: s.type === 'rest' ? 'text.secondary' : 'text.primary' }}>{s.title}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
-          {s.actual ? [`Hecho: ${s.actual.km ? `${dec1(s.actual.km)} km` : `${s.actual.min} min`}`, complianceText(s)].filter(Boolean).join(' · ') : s.type === 'rest' ? 'Descanso' : [TYPE[s.type].label, plannedText(s)].filter(Boolean).join(' · ')}
+          {s.actual ? [`Hecho: ${actualText(s)}`, complianceText(s)].filter(Boolean).join(' · ') : s.type === 'rest' ? 'Descanso' : [TYPE[s.type].label, plannedText(s)].filter(Boolean).join(' · ')}
           {/* el tiempo va en esta línea (y baja a la siguiente si no cabe): así el título y las notas usan todo el ancho */}
           {wx && s.status !== 'done' && s.status !== 'partial' && s.status !== 'missed' && (
             <Box component="span" sx={{ display: 'inline-flex', ml: 1, verticalAlign: 'top' }}><WeatherBadge d={wx} compact /></Box>
@@ -434,18 +462,21 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
 }
 
 /** Ventana "Pasar al reloj": prepara los entrenos de la semana y explica cómo copiarlos. */
-function WatchDialog({ open, onClose, weekStart, sessions, onView, refs }: {
-  open: boolean; onClose: () => void; weekStart: string; sessions: PlanSession[]; onView: (v: CoachView) => void; refs: Refs;
+function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, tri }: {
+  open: boolean; onClose: () => void; weekStart: string; sessions: PlanSession[]; onView: (v: CoachView) => void; refs: Refs; tri: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const runs = sessions.filter((x) => ['easy', 'long', 'tempo', 'intervals', 'race'].includes(x.type));
+  // La prueba de un triatlón lleva varios deportes: no se puede mandar como un entreno
+  const runs = sessions.filter((x) => ['easy', 'long', 'tempo', 'intervals'].includes(x.type) || (x.type === 'race' && !tri));
+  const bikes = sessions.filter((x) => x.type === 'bike');
+  const other = sessions.filter((x) => x.type === 'swim' || x.type === 'brick').length;
   const gym = sessions.filter((x) => x.type === 'strength');
   const go = async () => {
     setBusy(true); setMsg(null);
     try {
       let list = sessions;
-      if (runs.some((x) => !x.workout) || gym.some((x) => !x.strength)) {
+      if ([...runs, ...bikes].some((x) => !x.workout) || gym.some((x) => !x.strength)) {
         const v = await api('./api/plan/structure', { week: weekStart });
         onView(v);
         list = v.plan?.weeks.find((w) => w.start === weekStart)?.sessions ?? sessions;
@@ -459,9 +490,12 @@ function WatchDialog({ open, onClose, weekStart, sessions, onView, refs }: {
       <DialogTitle sx={{ pb: 1 }}>Pasar los entrenos al reloj</DialogTitle>
       <DialogContent>
         <Typography color="text.secondary" sx={{ mb: 2 }}>
-          {runs.length} de carrera (calentamiento, series y ritmo o pulso objetivo) y {gym.length} de gimnasio (ejercicios del catálogo de Garmin con series, repeticiones, peso y descansos). El reloj te guiará paso a paso.
+          {[runs.length || !(bikes.length || gym.length) ? `${runs.length} de carrera (calentamiento, series y ritmo o pulso objetivo)` : null,
+            bikes.length ? `${bikes.length} de bici (bloques con vatios${refs?.ftp ? ` según tu FTP de ${refs.ftp} W` : ' o pulso'})` : null,
+            gym.length ? `${gym.length} de gimnasio (ejercicios del catálogo de Garmin con series, repeticiones, peso y descansos)` : null].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1')}. El reloj te guiará paso a paso.
+          {other > 0 && ' La natación y las transiciones van explicadas en cada sesión del plan, sin archivo.'}
         </Typography>
-        <Button variant="contained" disableElevation onClick={go} disabled={busy || !online || runs.length + gym.length === 0}
+        <Button variant="contained" disableElevation onClick={go} disabled={busy || !online || runs.length + bikes.length + gym.length === 0}
           startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <WatchRounded />} sx={{ borderRadius: 999, mb: 2 }}>
           {busy ? 'Preparando entrenos…' : 'Descargar entrenos de la semana'}
         </Button>
@@ -503,7 +537,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
     const s = today.find((x) => x.type !== 'rest') ?? today[0];
     if (s) setSel(s);
   }, []);  // eslint-disable-line react-hooks/exhaustive-deps
-  const refs = data.paces?.refs;
+  const refs = planRefs(data);
   const [confirm, setConfirm] = useState<null | { title: string; text: string; action: () => void }>(null);
   const [cancelling, setCancelling] = useState(false);
   const cancel = async () => { setCancelling(true); try { await api('./api/plan/cancel', {}); } catch { /* el polling lo resuelve */ } };
@@ -550,6 +584,10 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
   const done = plan.weeks.flatMap((w) => w.sessions).filter((s) => ['done', 'partial', 'missed'].includes(s.status));
   const compliance = done.length ? Math.round((100 * done.reduce((x, s) => x + (s.status === 'done' ? 1 : s.status === 'partial' ? 0.5 : 0), 0)) / done.length) : null;
   const pred = data.predictions.find((p) => p.distance === plan.goal);
+  const real = data.paces && data.paces.source !== 'watch' ? data.paces.races.find((r) => r.distance === plan.goal)?.time : undefined;
+  const tri = isTriGoal(plan.goal);
+  const triPred = tri ? data.tri?.predictions.find((p) => p.name === plan.goal && p.total) : undefined;
+  const load = weekLoad(week, tri);
   const last = plan.history[plan.history.length - 1];
   const t = view?.today;
   const wxBy: Record<string, WeatherDay> = Object.fromEntries((wx?.days ?? []).map((d) => [d.date, d]));
@@ -561,6 +599,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
     try { setView(await settle(await api(path, body))); } catch (e) { setErr((e as Error).message); setView(await api('./api/plan').catch(() => view)); }
     finally { setBusy(false); setCancelling(false); }
   };
+  const weekText = (w: Plan['weeks'][number]) => { const l = weekLoad(w, tri); return `${w.start <= todayIso ? `${dec1(l.done)} / ` : ''}${dec1(l.plan)} ${l.u}`; };
   const ask = (title: string, text: string, action: () => void) => setConfirm({ title, text, action });
 
   return (
@@ -618,13 +657,14 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
             <Typography variant="caption" color="text.secondary">semana {wi + 1} de {plan.weeks.length}</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">Objetivo</Typography>
             <Typography sx={{ fontSize: { xs: 21, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{plan.goalTime || 'Terminar bien'}</Typography>
-            {pred && <Typography variant="caption" color="text.secondary">Tu VO2max apunta a {duration(pred.predicted)}</Typography>}</Box>
+            {(real || pred) && <Typography variant="caption" color="text.secondary">{real ? `Hoy harías unas ${duration(real)}` : `Tu VO2max apunta a ${duration(pred!.predicted)}`}</Typography>}
+            {triPred && <Typography variant="caption" color="text.secondary">Hoy harías unas {duration(triPred.total)}</Typography>}</Box>
           <Box><Typography variant="caption" color="text.secondary">Cumplimiento</Typography>
             <Typography sx={{ fontSize: { xs: 21, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{compliance == null ? '–' : `${compliance} %`}</Typography>
             <Typography variant="caption" color="text.secondary">{done.length} sesiones pasadas</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">Esta semana</Typography>
-            <Typography sx={{ fontSize: { xs: 21, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{dec1(week.actualKm)} / {dec1(week.plannedKm)} km</Typography>
-            <LinearProgress variant="determinate" value={Math.min(100, (week.actualKm / (week.plannedKm || 1)) * 100)}
+            <Typography sx={{ fontSize: { xs: 21, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{dec1(load.done)} / {dec1(load.plan)} {load.u}</Typography>
+            <LinearProgress variant="determinate" value={Math.min(100, (load.done / (load.plan || 1)) * 100)}
               sx={{ mt: 1, height: 6, borderRadius: 999, bgcolor: alpha('#808080', 0.15), '& .MuiLinearProgress-bar': { borderRadius: 999 } }} /></Box>
         </Box>
         <Box sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
@@ -668,7 +708,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
                       <WeatherBadge d={wxBy[t.session.date]} compact />
                     </Stack>
                     {t.weatherTip ? <Typography><Rich>{t.weatherTip}</Rich></Typography>
-                      : t.bestWindow && <Typography>Mejor franja para correr: <b>{t.bestWindow.from}-{t.bestWindow.to}</b>{t.bestWindow.temp != null ? ` (${t.bestWindow.temp} °C)` : ''}.</Typography>}
+                      : t.bestWindow && <Typography>Mejor franja para {t.session.type === 'bike' || t.session.type === 'brick' ? 'la bici' : 'correr'}: <b>{t.bestWindow.from}-{t.bestWindow.to}</b>{t.bestWindow.temp != null ? ` (${t.bestWindow.temp} °C)` : ''}.</Typography>}
                   </Box>
                 )}
               </Stack>
@@ -686,7 +726,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
       <SessionDialog s={sel} refs={refs} todayIso={todayIso} go={go} onClose={() => setSel(null)}
         onRedo={async (x) => setView(await api('./api/plan/redo', { date: x.date, type: x.type, today: todayIso }))}
         onUndo={async () => setView(await api('./api/plan/redo-undo', { today: todayIso }))} />
-      <WatchDialog open={watchOpen} onClose={() => setWatchOpen(false)} weekStart={week.start} sessions={week.sessions} onView={setView} refs={refs} />
+      <WatchDialog open={watchOpen} onClose={() => setWatchOpen(false)} weekStart={week.start} sessions={week.sessions} onView={setView} refs={refs} tri={tri} />
       {small ? (
         <Card data-new="compliance" sx={{ ...CARD_SX, p: 0.5 }}>
           {week.sessions.map((s, i) => <DayRow key={`${s.date}-${s.type}`} s={s} onOpen={() => setSel(s)} first={i === 0} wx={wxBy[s.date]} />)}
@@ -709,13 +749,13 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
       )}
 
       {/* planificado vs real */}
-      <SectionTitle>Planificado frente a hecho</SectionTitle>
+      <SectionTitle>Planificado frente a hecho{tri ? ' (horas)' : ''}</SectionTitle>
       <Card sx={{ ...CARD_SX }}>
         <BarChart height={260} sx={chartSx} grid={{ horizontal: true }} borderRadius={6}
           xAxis={[bandAxis(plan.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean }]}
           series={[
-            { data: plan.weeks.map((w) => w.plannedKm), label: 'Planificado', color: alpha(TYPE.long[mode], 0.35), valueFormatter: (v) => `${dec1(v)} km` },
-            { data: plan.weeks.map((w) => (w.start <= todayIso ? w.actualKm : null)), label: 'Hecho', color: TYPE.easy[mode], valueFormatter: (v) => (v == null ? '–' : `${dec1(v)} km`) },
+            { data: plan.weeks.map((w) => weekLoad(w, tri).plan), label: 'Planificado', color: alpha(TYPE.long[mode], 0.35), valueFormatter: (v) => `${dec1(v)} ${load.u}` },
+            { data: plan.weeks.map((w) => (w.start <= todayIso ? weekLoad(w, tri).done : null)), label: 'Hecho', color: TYPE.easy[mode], valueFormatter: (v) => (v == null ? '–' : `${dec1(v)} ${load.u}`) },
           ]} />
       </Card>
 
@@ -767,12 +807,12 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
               <Stack direction="row" sx={{ justifyContent: 'space-between', minWidth: { sm: 92 }, gap: 1 }}>
                 <Typography sx={{ fontWeight: 600 }}>Semana {i + 1}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', display: { sm: 'none' } }}>
-                  {w.start <= todayIso ? `${dec1(w.actualKm)} / ` : ''}{dec1(w.plannedKm)} km
+                  {weekText(w)}
                 </Typography>
               </Stack>
               <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 0, textWrap: 'pretty', lineHeight: 1.4 }}>{dateShort(toDate(w.start))} · {w.focus}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', display: { xs: 'none', sm: 'block' } }}>
-                {w.start <= todayIso ? `${dec1(w.actualKm)} / ` : ''}{dec1(w.plannedKm)} km{w.compliance != null ? ` · ${w.compliance} %` : ''}
+                {weekText(w)}{w.compliance != null ? ` · ${w.compliance} %` : ''}
               </Typography>
             </Stack>
           </AccordionSummary>

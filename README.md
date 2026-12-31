@@ -413,6 +413,32 @@ lo activa. Código: `src/garmin_stats/shopping.py`, `ingredients.py`, `catalog.p
   `/api/shopping/delete`. Estado en `users/<uid>/state/shopping.json`. Desactivar no borra el menú.
 - Pruebas: `tests/test_shopping.py` (catálogo sintético mínimo; IA, S3 y la tienda simulados).
 
+## Triatlón: nadar, pedalear y correr (31-12-2026)
+
+Todo lo de esta sección está en `src/garmin_stats/triathlon.py` (Python puro, sin pandas: la Lambda de la API lo recalcula).
+
+- **Unidades de cada deporte:** km/h y vatios en bici, min/100 m y metros en natación, min/km corriendo. Vale para la web,
+  los textos con IA y el chat.
+- **Lectura de los FIT:** curva de mejores vatios (5 s, 1 min, 5 min, 20 min y 1 h), potencia normalizada, tiempo por zona
+  de potencia, mejores parciales nadando (100-1.500 m, aunque vayan dentro de un nado más largo) y los tramos de un
+  triatlón o duatlón con sus transiciones.
+- **FTP** (`ftp_block`): manda tu test (Entreno → Ritmos → Bici). Sin test, el mayor entre el de tu cuenta de Garmin y lo
+  que has demostrado en 6 meses (95 % de tus mejores 20 min, o tu mejor hora). Dice de dónde sale y avisa si el de Garmin
+  lleva más de un año sin cambiar. 7 zonas de Coggan, sin huecos.
+- **Carga de las sesiones sin pulso:** sale de los vatios (o de tu mediana en ese deporte) y se marca como estimada.
+  Las salidas con vatios imposibles para esa persona no cuentan, y una sesión grabada por dos aparatos cuenta una vez.
+- **Lo que harías hoy** (`predictions`): sprint, olímpico, 70.3 e Ironman con tu CSS, tu FTP (física de la bici, sin
+  drafting) y tu VDOT, corregido con tus propias carreras. Siempre con un margen, y avisa si te falta fondo.
+- **Reparto y forma por disciplina** (`balance`) y **transiciones entrenadas** (`bricks`): correr menos de una hora después
+  de bajar de la bici.
+- **Plan de triatlón** (Plan → Triatlón): cuatro distancias; sesiones de natación, bici y bici + carrera con objetivos en
+  vatios y /100 m. Los entrenos de bici se pueden pasar al reloj con la potencia objetivo; los de natación y los de
+  bici + carrera, no.
+- **Pulso máximo** (`training.hr_max_check`): si en el último año lo superas en 5 lpm o más en al menos 5 sesiones, la web,
+  el coach y los textos avisan de que las zonas pueden estar mal.
+- API nueva: `POST /api/settings/bike` (test de 20 min o FTP conocido).
+- Pruebas: `tests/test_triathlon.py`.
+
 ## Novedades de cada versión (pantalla "Novedades")
 
 La primera vez que cada persona entra después de publicar una versión con novedades, la web le enseña una pantalla

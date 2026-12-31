@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import Tooltip from '@mui/material/Tooltip';
 import { GLOSSARY, type HelpEntry, type HelpKey } from './glossary';
 import Box from '@mui/material/Box';
@@ -76,6 +76,22 @@ export function RangeToggle({ value, onChange, exclude = [] }: {
         <ToggleButton key={r.value} value={r.value}>{r.label}</ToggleButton>
       ))}
     </ToggleButtonGroup>
+  );
+}
+
+/** Selector de pastillas en una línea (en el móvil se desliza si no cabe): deportes, distancias… */
+export function PillTabs<T extends string>({ value, onChange, items, label, sx }: {
+  value: T; onChange: (v: T) => void; items: { value: T; label: string; icon?: ReactElement; mark?: string }[]; label: string; sx?: object;
+}) {
+  return (
+    <Box sx={{ overflowX: 'auto', mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, ...sx }}>
+      <ToggleButtonGroup exclusive size="small" value={value} aria-label={label} onChange={(_, v) => v && onChange(v)}
+        sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid var(--mui-palette-divider) !important', px: 1.75, gap: 0.75, ml: '0 !important',
+          color: 'text.secondary', bgcolor: 'background.paper', whiteSpace: 'nowrap', '& svg': { fontSize: 18, display: { xs: 'none', sm: 'block' } } },
+          '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'var(--mui-palette-primary-main) !important' } }}>
+        {items.map((i) => <ToggleButton key={i.value} value={i.value} data-new={i.mark}>{i.icon}{i.label}</ToggleButton>)}
+      </ToggleButtonGroup>
+    </Box>
   );
 }
 

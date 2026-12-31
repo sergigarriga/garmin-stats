@@ -48,7 +48,8 @@ GOAL_FACTOR = {("maintain", "suave"): 1.0, ("maintain", "moderado"): 1.0, ("lose
 MAX_DEFICIT = 0.20               # nunca más de un 20 % por debajo de lo que gastas...
 MAX_SURPLUS = 0.15
 PROTEIN_REF = (1.2, 1.6)         # g/kg: referencia habitual para quien entrena (ACSM/ISSN, rango bajo-medio)
-FUEL_TYPES = {"long": "tirada larga", "tempo": "sesión de ritmo", "intervals": "series", "race": "carrera"}
+FUEL_TYPES = {"long": "tirada larga", "tempo": "sesión de ritmo", "intervals": "series", "race": "carrera",
+              "brick": "transición de bici y carrera"}
 ACCURACY_NOTE = "Estimación a partir de la foto o la descripción: puede variar un ±20-30 %."
 
 
@@ -596,17 +597,18 @@ def fuel_tip(coach_state: dict | None, today: date | None = None) -> dict | None
     """Si hoy (o mañana) toca una sesión exigente del plan: recordatorio de comer hidratos antes y después."""
     today = today or date.today()
     plan = (coach_state or {}).get("plan") or {}
-    sess = {s.get("date"): s for w in plan.get("weeks") or [] for s in w.get("sessions") or [] if s.get("type") in FUEL_TYPES}
+    sess = {s.get("date"): s for w in plan.get("weeks") or [] for s in w.get("sessions") or [] if s.get("type") in FUEL_TYPES
+            or (s.get("type") in ("bike", "cross") and (s.get("duration_min") or 0) >= 90)}
     t, tm = today.isoformat(), (today + timedelta(days=1)).isoformat()
     if t in sess:
         s = sess[t]
-        return {"when": "hoy", "session": s.get("title") or FUEL_TYPES[s["type"]],
-                "text": f"Hoy toca {s.get('title') or FUEL_TYPES[s['type']]}: unos hidratos 2-3 h antes (pan, arroz, fruta) y, "
+        return {"when": "hoy", "session": s.get("title") or FUEL_TYPES.get(s["type"], "bici larga"),
+                "text": f"Hoy toca {s.get('title') or FUEL_TYPES.get(s['type'], 'bici larga')}: unos hidratos 2-3 h antes (pan, arroz, fruta) y, "
                         "al terminar, hidratos con algo de proteína para recuperar. Y bebe."}
-    if tm in sess and sess[tm]["type"] in ("long", "race"):
+    if tm in sess and sess[tm]["type"] in ("long", "race", "brick", "bike"):
         s = sess[tm]
-        return {"when": "mañana", "session": s.get("title") or FUEL_TYPES[s["type"]],
-                "text": f"Mañana toca {s.get('title') or FUEL_TYPES[s['type']]}: una cena con hidratos (pasta, arroz, patata) "
+        return {"when": "mañana", "session": s.get("title") or FUEL_TYPES.get(s["type"], "bici larga"),
+                "text": f"Mañana toca {s.get('title') or FUEL_TYPES.get(s['type'], 'bici larga')}: una cena con hidratos (pasta, arroz, patata) "
                         "te ayuda a llegar con energía."}
     return None
 

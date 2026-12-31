@@ -57,7 +57,33 @@ def adherence(plan: dict) -> float | None:
     return sum(1 if s["status"] == "done" else 0.5 if s["status"] == "partial" else 0 for s in due) / len(due)
 
 
-def compute(plan: dict | None, paces: dict | None, today: date | None = None) -> dict | None:
+def compute_tri(plan: dict, tri: dict | None, today: date) -> dict | None:
+    """Lo mismo para un triatlón: parte del tiempo previsto hoy (triathlon.predictions) y de una mejora prudente del
+    0,3 % por semana de plan cumplido (como mucho un 6 %)."""
+    from .triathlon import GOAL_KEY
+    p = next((x for x in (tri or {}).get("predictions") or [] if x["key"] == GOAL_KEY[plan["goal"]] and x.get("total")), None)
+    goal_s = goal_seconds(plan.get("goalTime"), 50_000)  # dos números = horas:minutos
+    if not p or not goal_s:
+        return None
+    try:
+        days = (date.fromisoformat(plan["raceDate"]) - today).days
+    except (KeyError, ValueError):
+        return None
+    if days < 0:
+        return None
+    adh = adherence(plan)
+    gain = min(0.06, 0.003 * days / 7) * max(0.0, ((0.8 if adh is None else adh) - 0.3) / 0.7)
+    race_s = p["total"] * (1 - gain)
+    sd = (p["hi"] - p["lo"]) / 2 / p["total"] * 0.8 + 0.001 * days / 7
+    return {"goal": plan["goal"], "goalTime": plan.get("goalTime"), "goalS": round(goal_s), "raceDate": plan["raceDate"],
+            "daysLeft": days, "pct": round(100 * _phi((goal_s - race_s) / (sd * race_s))), "predictedS": round(race_s), "nowS": p["total"],
+            "adherence": None if adh is None else round(100 * adh), "source": "tri"}
+
+
+def compute(plan: dict | None, paces: dict | None, today: date | None = None, tri: dict | None = None) -> dict | None:
+    from .triathlon import GOAL_KEY
+    if plan and plan.get("goal") in GOAL_KEY:
+        return compute_tri(plan, tri, today or date.today())
     if not plan or not paces or not paces.get("vdot"):
         return None
     meters = DIST.get(plan.get("goal", ""))

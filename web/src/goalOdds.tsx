@@ -78,9 +78,10 @@ export function GoalOddsCard({ data, go }: { data: GarminData; go: (k: string) =
       </Box>
       <Spark hist={hist} color={color} />
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25, '& b': { color: 'text.primary', fontWeight: 500 } }}>
+        {o.needVdot == null || o.gain == null ? <>Suma tu nado, tu bici, tu carrera y las transiciones con tu nivel de ahora en cada una. {o.adherence != null ? `Cumples el ${o.adherence} % del plan.` : 'Cumplir el plan es lo que más lo mueve.'}</> : <>
         Necesitas un nivel (VDOT) de <b>{dec1(o.needVdot)}</b> y tienes <b>{dec1(o.vdot)}</b>.
         {o.gain > 0 ? <> Si sigues {o.adherence != null ? `cumpliendo el ${o.adherence} % del plan` : 'el plan'}, ganarías unos <b>{dec1(o.gain)}</b>.</>
-          : <> Cumpliendo el plan subiría: ahora mismo no da para mejorar.</>}
+          : <> Cumpliendo el plan subiría: ahora mismo no da para mejorar.</>}</>}
       </Typography>
     </Card>
   );

@@ -274,8 +274,8 @@ def for_coach(dates: list[str]) -> list[dict] | None:
 
 
 # ======================================================================== consejo del día (sin IA)
-HARD = ("tempo", "intervals", "long", "race")
-OUTDOOR = ("easy", "long", "tempo", "intervals", "race")
+HARD = ("tempo", "intervals", "long", "race", "brick")
+OUTDOOR = ("easy", "long", "tempo", "intervals", "race", "bike", "brick")
 
 
 def _join(items: list[str]) -> str:
@@ -302,7 +302,7 @@ def advice(session: dict, plan_days: list[dict] | None = None, today: date | Non
     start = now.hour + (1 if now.minute >= 30 else 0) if now.date() == today else 0
     left = pick_windows(w.get("slots") or [], 2, start) if w.get("slots") else [x for x in w.get("windows") or [] if int(x["from"][:2]) >= start]
     best = left[0] if left else None
-    hard = session["type"] in HARD
+    hard, bike = session["type"] in HARD, session["type"] in ("bike", "brick")
     tip = None
     bad = flags & BAD
     if bad:
@@ -325,13 +325,14 @@ def advice(session: dict, plan_days: list[dict] | None = None, today: date | Non
             tip = (f"Hoy hay **{what}**{sky}. Cambia esta sesión por la del **{name}** "
                    f"({other['text'].lower()}, {other['tmax']} °C) y hoy haz la de ese día.")
         elif best and best.get("rain", 100) < 40 and best.get("wind", 99) < 30:
-            tip = f"Hoy hay **{what}**, pero {_win_text(best)} da una tregua: sal entonces o haz la sesión en cinta."
+            tip = f"Hoy hay **{what}**, pero {_win_text(best)} da una tregua: sal entonces o haz la sesión en {'el rodillo' if bike else 'cinta'}."
         else:
-            tip = (f"Hoy hay **{what}**: mejor en cinta o en el gimnasio" + (" (mismos bloques y ritmos)." if hard else ", o cámbiala por bici o natación."))
+            tip = f"Hoy hay **{what}**: la bici, mejor en el rodillo (mismos bloques y tiempo)." if bike else (
+                   f"Hoy hay **{what}**: mejor en cinta o en el gimnasio" + (" (mismos bloques y ritmos)." if hard else ", o cámbiala por bici o natación."))
     elif "heat" in flags:
         feels = w.get("feelsMax") or w.get("tmax")
         tip = (f"Hoy se llega a {w['tmax']} °C (sensación {feels} °C): sal {_win_text(best)}"
-               + (", ve por pulso o unos 10-20 s/km más lento" if hard else ", a ritmo cómodo")
+               + (", ve por pulso y baja un punto la intensidad" if bike else ", ve por pulso o unos 10-20 s/km más lento" if hard else ", a ritmo cómodo")
                + " y lleva agua.")
     elif "rain" in flags:
         tip = f"Probabilidad de lluvia del {w['rainProb']} %: la mejor franja es {_win_text(best)}." if best else None

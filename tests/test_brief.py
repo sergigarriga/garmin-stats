@@ -1,6 +1,5 @@
 """Mensaje de bienvenida con IA: franja del día, caché y límites."""
 
-import json
 from datetime import datetime
 
 from garmin_stats import brief as B

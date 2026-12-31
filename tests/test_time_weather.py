@@ -297,7 +297,7 @@ DATA = {"activities": [], "predictions": [], "days": [], "profile": {}}
 
 
 def _fake_call(captured: dict, weeks_fn):
-    def fake(schema, prompt, kind, model=None):
+    def fake(schema, prompt, kind, model=None, system=None):
         captured.update(prompt=prompt, kind=kind)
         weeks = weeks_fn()
         if schema is coach.PlanOut:

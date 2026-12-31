@@ -86,8 +86,8 @@ def insights(A: dict, am: pd.DataFrame, rel: pd.DataFrame, best: pd.DataFrame) -
                                 f"las {_clock(s['wake_clock'].mean() - 12)}. La hora de acostarte varía "
                                 f"±{sd * 60:.0f} min de una noche a otra"
                                 + (" (bastante irregular; >60 min empeora el sueño)." if sd > 1 else "."))
-        wk = s[s["date"].dt.dayofweek < 5]["mid_from_noon"].mean()
-        we = s[s["date"].dt.dayofweek >= 5]["mid_from_noon"].mean()
+        wk = s[s["date"].dt.day_of_week < 5]["mid_from_noon"].mean()
+        we = s[s["date"].dt.day_of_week >= 5]["mid_from_noon"].mean()
         if not math.isnan(wk) and not math.isnan(we):
             jl = (we - wk) * 60
             out["sueno"].append(f"Jet lag social: el punto medio de tu sueño en fin de semana se desplaza "
@@ -121,6 +121,12 @@ def insights(A: dict, am: pd.DataFrame, rel: pd.DataFrame, best: pd.DataFrame) -
         recent = acts[acts["date"] >= A["end"] - pd.Timedelta(weeks=12)]
         out["entreno"].append(f"{len(acts)} actividades en total. Últimas 12 semanas: {len(recent)} sesiones, "
                               f"{recent['duration_min'].sum() / 60 / 12:.1f} h por semana de media.")
+        for g, name in (("Bici", "Ciclismo"), ("Natación", "Natación")):
+            r = recent[recent["group"] == g]
+            if len(r) >= 4:
+                km = r["distance_km"].sum()
+                out["entreno"].append(f"{name}, últimas 12 semanas: {len(r)} sesiones, {r['duration_min'].sum() / 60 / 12:.1f} h y "
+                                      + (f"{km / 12:.0f} km por semana." if g == "Bici" else f"{km * 1000 / 12:.0f} m por semana."))
         end = A["end"]
         h8 = acts[acts["date"] >= end - pd.Timedelta(weeks=8)]["duration_min"].sum() / 60 / 8
         prev = acts[(acts["date"] < end - pd.Timedelta(weeks=8)) & (acts["date"] >= end - pd.Timedelta(weeks=34))]

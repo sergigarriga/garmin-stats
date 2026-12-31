@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
@@ -8,8 +8,8 @@ import { alpha } from '@mui/material/styles';
 import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined';
 import { isoLocal, toDate, type Activity, type Day, type GarminData, type RecordItem } from '../data';
 import { dateLong, dateShort, dec1, duration, int } from '../format';
-import { CATEGORY, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, SectionTitle, chartSx } from '../ui';
+import { CATEGORY, SPORTS, useResolvedMode } from '../theme';
+import { CARD_SX, IconBubble, PillTabs, SectionTitle, chartSx } from '../ui';
 import { LineChart } from '@mui/x-charts/LineChart';
 import { timeAxis } from '../charts';
 import MonitorWeightOutlined from '@mui/icons-material/MonitorWeightOutlined';
@@ -18,6 +18,9 @@ function fmtRecord(r: RecordItem) {
   switch (r.kind) {
     case 'time': return duration(r.value);
     case 'km': return `${dec1(r.value)} km`;
+    case 'm': return `${int(r.value)} m`;
+    case 'kmh': return `${dec1(r.value)} km/h`;
+    case 'watts': return `${int(r.value)} W`;
     case 'vo2': return `${dec1(r.value)}`;
     case 'steps': return `${int(r.value)} pasos`;
     case 'score': return `${int(r.value)} / 100`;
@@ -149,19 +152,28 @@ function Weight({ data }: { data: GarminData }) {
 // Antes era la pestaña "Progreso"; ahora sus piezas viven donde se miran: récords en Entreno,
 // tu año en actividad y el peso en Salud → Actividad.
 
+const REC_COLOR: Record<string, { light: string; dark: string }> = { Carrera: SPORTS.Correr, Ciclismo: SPORTS.Bici, Natación: SPORTS.Natación, Triatlón: SPORTS.Triatlón };
+
 /** "Tus récords" (va en Entreno → Actividades). */
 export function Records({ data, go }: { data: GarminData; go: (k: string) => void }) {
   const mode = useResolvedMode();
-  const recs = data.records ?? [];
-  if (!recs.length) return null;
+  const all = data.records ?? [];
+  const groups = [...new Set(all.map((r) => r.group))];
+  const [picked, setPicked] = useState('');
+  if (!all.length) return null;
+  // Con varios deportes se mira uno cada vez; con carrera y salud se ven juntos, como siempre
+  const tabs = groups.length > 2;
+  const group = groups.includes(picked) ? picked : groups[0];
+  const recs = tabs ? all.filter((r) => r.group === group) : all;
   return (
     <>
       <SectionTitle>Tus récords</SectionTitle>
+      {tabs && <PillTabs label="Récords de" value={group} onChange={setPicked} items={groups.map((g) => ({ value: g, label: g }))} sx={{ mb: 2 }} />}
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
         {recs.map((r) => {
-          const color = (r.group === 'Carrera' ? CATEGORY.training : CATEGORY.recovery)[mode];
+          const color = (REC_COLOR[r.group] ?? CATEGORY.recovery)[mode];
           return (
-            <Card key={r.label} onClick={() => r.activityId && go(`act-${r.activityId}`)}
+            <Card key={`${r.group}-${r.label}`} onClick={() => r.activityId && go(`act-${r.activityId}`)}
               sx={{ ...CARD_SX, cursor: r.activityId ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', gap: 1,
                 transition: 'box-shadow .2s', '&:hover': r.activityId ? { boxShadow: '0 2px 10px rgba(60,64,67,.15)' } : undefined }}>
               <IconBubble color={color} size={32}><EmojiEventsOutlined /></IconBubble>

@@ -11,6 +11,7 @@ from datetime import date, datetime
 import pandas as pd
 
 from . import metrics as M
+from . import tables as T
 from .analysis import insights
 from . import extras as E
 
@@ -63,7 +64,34 @@ DAY_FIELDS = {
 }
 
 
-def payload(A: dict, am: pd.DataFrame, last_sync: str | None, sets: dict | None = None) -> dict:
+def _sport_extra(a) -> dict:
+    """Datos propios de bici y natación (vatios, cadencia, mejores tramos). Solo lo que haya medido el reloj o la bici."""
+    g = lambda c, nd=0: _num(getattr(a, c, None), nd)  # noqa: E731
+    if a.group == "Bici":
+        pw = _clean({str(n): g(f"p{n}") for n in T.POWER_CURVE})
+        pz = [g(f"pz{i}_min", 1) or 0 for i in range(1, 8)]
+        return {"np": g("norm_power"), "w": g("avg_power"), "rpm": g("rpm"), "pw": pw or None, "pz": pz if any(pz) else None}
+    if a.group == "Natación":
+        sb = _clean({str(m): g(f"swim_{m}_s") for m in T.SWIM_SPLITS})
+        return {"sb": sb or None, "sr": g("stroke_rate"), "spl": g("strokes_len", 1)}
+    return {}
+
+
+def _watch_ftp(am: pd.DataFrame) -> dict | None:
+    """FTP que tiene puesto tu cuenta de Garmin (viene en cada actividad) y desde cuándo no cambia."""
+    f = am.dropna(subset=["max_ftp"]).sort_values("start") if "max_ftp" in am else pd.DataFrame()
+    if f.empty:
+        return None
+    last = f["max_ftp"].iloc[-1]
+    other = f[f["max_ftp"] != last]
+    same = f[f["start"] > other["start"].iloc[-1]] if not other.empty else f
+    return {"w": _num(last, 0), "date": f["start"].iloc[-1].strftime("%Y-%m-%d"), "since": same["start"].iloc[0].strftime("%Y-%m-%d")}
+
+
+LOAD_SRC = {"vatios": "power", "estimada": "estimate", "incluida": "included"}
+
+
+def payload(A: dict, am: pd.DataFrame, last_sync: str | None, sets: dict | None = None, legs: dict | None = None) -> dict:
     day = A["day"].copy()
     ready, ready_latest = _safe("readiness", lambda: E.readiness(day), (pd.Series(float("nan"), index=day.index), None))
     day["ready"] = ready
@@ -98,6 +126,9 @@ def payload(A: dict, am: pd.DataFrame, last_sync: str | None, sets: dict | None 
             "swolf": _num(getattr(a, "swolf", None), 0) if a.group == "Natación" else None,
             "poolM": _num(getattr(a, "pool_m", None), 2) if a.group == "Natación" else None,
             "sets": (sets or {}).get(str(a.activity_id)) or None,
+            "legs": (legs or {}).get(str(a.activity_id)) or None,
+            "loadSrc": LOAD_SRC.get(getattr(a, "trimp_source", None)),  # solo si la carga NO sale del pulso
+            **_sport_extra(a),
         }))
 
     preds = _safe("predictions", lambda: _predictions(am, best), [])
@@ -116,6 +147,7 @@ def payload(A: dict, am: pd.DataFrame, last_sync: str | None, sets: dict | None 
         "readiness": ready_latest,
         "alerts": _safe("alerts", lambda: E.alerts(day), []),
         "weeks": _safe("weeks", lambda: E.last_weeks(day, am), None),
+        "watchFtp": _safe("watch_ftp", lambda: _watch_ftp(am) if not am.empty else None, None),
         "records": _safe("records", lambda: E.records(am, day) if not am.empty else [], []),
         "generatedAt": datetime.now().astimezone().isoformat(timespec="seconds"),
         "lastSync": last_sync,

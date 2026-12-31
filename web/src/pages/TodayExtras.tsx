@@ -228,7 +228,9 @@ export function WeekCard({ data }: { data: GarminData }) {
         <Delta label="Pulso en reposo" a={L.rhr} b={P.rhr} fmt={(v) => `${dec1(v)} lpm`} good="down" />
         <Delta label="HRV" a={L.hrv} b={P.hrv} fmt={(v) => `${int(v)} ms`} good="up" />
         <Delta label="Entrenos" a={L.sessions} b={P.sessions} fmt={int} good="up" />
-        <Delta label="Km corridos" a={L.runKm} b={P.runKm} fmt={(v) => `${dec1(v)} km`} good="up" />
+        {(L.runKm || P.runKm || !(L.bikeKm || L.swimKm || P.bikeKm || P.swimKm)) ? <Delta label="Km corridos" a={L.runKm} b={P.runKm} fmt={(v) => `${dec1(v)} km`} good="up" /> : null}
+        {(L.bikeKm || P.bikeKm) ? <Delta label="Km en bici" a={L.bikeKm} b={P.bikeKm} fmt={(v) => `${dec1(v)} km`} good="up" /> : null}
+        {(L.swimKm || P.swimKm) ? <Delta label="Metros nadados" a={L.swimKm} b={P.swimKm} fmt={(v) => `${int(v * 1000)} m`} good="up" /> : null}
       </Box>
       {(w.went_well?.length || w.worse?.length || w.goal) ? (
         <Stack spacing={1.25}>

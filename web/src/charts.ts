@@ -39,4 +39,6 @@ export function bandAxis(isoDates: string[], opts: { weekly?: boolean } = {}) {
   };
 }
 
-export const yClean = { disableLine: true, disableTicks: true } as const;
+const axisNumber = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, useGrouping: true });
+/** Eje vertical limpio, con los números en español (6.000 y 1,5). */
+export const yClean = { disableLine: true, disableTicks: true, valueFormatter: (v: number) => axisNumber.format(v) };

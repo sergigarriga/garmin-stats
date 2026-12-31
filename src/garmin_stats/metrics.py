@@ -20,6 +20,8 @@ def _trimp(hr: np.ndarray, minutes: np.ndarray, rest: float, mx: float) -> float
 def _compute_activity_row(a, r: pd.DataFrame | None, rest_hr: float, max_hr: float) -> dict:
     row = {"activity_id": a.activity_id, "trimp": math.nan, "ef": math.nan,
            "decoupling_pct": math.nan, "trimp_source": None}
+    if r is not None and "hr" in r:  # las bicis estáticas (Concept2...) graban pulso 0 cuando no hay banda: es «sin dato»
+        r = r.assign(hr=r["hr"].where(r["hr"] > 0))
     if r is not None and "hr" in r and r["hr"].notna().sum() > 30:
         r = r.sort_values("ts")
         dt = r["ts"].diff().dt.total_seconds().fillna(1).clip(0, 10) / 60
@@ -176,6 +178,110 @@ def activity_metrics_cached(store, acts: pd.DataFrame, fitsum: pd.DataFrame,
 
     out = [rows_by_id[int(a.activity_id)] for a in acts.itertuples()]
     return _merge_fitsum(acts, pd.DataFrame(out), fitsum)
+
+
+# ---------------------------------------------------------------- sesiones grabadas dos veces y sesiones sin pulso
+ENDURANCE = ("Correr", "Cinta", "Bici", "Natación")
+_FROM_TWIN = ["avg_hr", "max_hr", "min_hr", "trimp", "trimp_source", "ef", "decoupling_pct", "im_moderate", "im_vigorous", "te_aerobic",
+              "te_label", "bb_delta", "rpe", "feel", "recovery_hr"] + [f"z{i}_min" for i in range(1, 6)]
+
+
+def merge_double_recordings(am: pd.DataFrame) -> pd.DataFrame:
+    """La misma sesión grabada a la vez por dos aparatos (el reloj con el pulso, la bici estática con los vatios) es UN
+    entreno: se queda la que tiene vatios o distancia y recibe el pulso de la otra. Si una es solo un trozo de la otra,
+    se quedan las dos pero el trozo no vuelve a sumar carga (`trimp_source` = "incluida")."""
+    if am.empty or "trimp" not in am:
+        return am
+    am = am.copy()
+    am["trimp_source"] = am["trimp_source"].astype(object)
+    end = am["start"] + pd.to_timedelta(am["duration_min"], unit="m")
+    drop = set()
+    for g in ENDURANCE:
+        idx = list(am.index[(am["group"] == g) & (am["duration_min"] >= 5)])
+        for n, i in enumerate(idx):
+            for j in idx[n + 1:n + 4]:
+                if i in drop or j in drop:
+                    continue
+                d1, d2 = am.at[i, "duration_min"], am.at[j, "duration_min"]
+                over = (min(end[i], end[j]) - am.at[j, "start"]).total_seconds() / 60
+                if over < 0.6 * min(d1, d2):
+                    continue
+                if min(d1, d2) >= 0.8 * max(d1, d2):  # la misma sesión
+                    rank = lambda k: (pd.notna(am.at[k, "norm_power"]) if "norm_power" in am else False, am.at[k, "distance_km"])  # noqa: E731
+                    keep, twin = (i, j) if rank(i) >= rank(j) else (j, i)
+                    if pd.isna(am.at[keep, "avg_hr"]) and pd.notna(am.at[twin, "avg_hr"]):
+                        for c in (c for c in _FROM_TWIN if c in am):
+                            am.at[keep, c] = am.at[twin, c]
+                    drop.add(twin)
+                else:  # un trozo dentro de otra más larga
+                    short = i if d1 < d2 else j
+                    other = j if short == i else i
+                    if pd.isna(am.at[short, "avg_hr"]) and pd.notna(am.at[other, "avg_hr"]):
+                        am.at[short, "trimp"], am.at[short, "trimp_source"] = 0.0, "incluida"
+    return am.drop(index=list(drop)).reset_index(drop=True) if drop else am
+
+
+# Reserva de pulso típica por deporte cuando no hay ni pulso ni vatios ni sesiones propias con las que comparar
+_TYPICAL_HRR = {"Bici": 0.55, "Natación": 0.60, "Correr": 0.70, "Cinta": 0.70, "Fuerza": 0.42, "Triatlón": 0.78}
+
+
+def fill_load(am: pd.DataFrame, ftp: float | None = None) -> pd.DataFrame:
+    """Carga de las sesiones SIN pulso (rodillos y bicis estáticas que solo dan vatios, banda olvidada...). Antes
+    contaban como 0 y la forma, el ACWR y la preparación salían mal.
+    1) Con vatios: se calcula el pulso que habrías tenido. La relación pulso/vatio sale de tus sesiones con las dos
+       cosas (mínimo 3); si no hay, del FTP. Los vatios imposibles para ti no se usan.
+    2) Sin vatios: tu TRIMP por minuto habitual en ese deporte (mediana); si no tienes, uno típico."""
+    from .triathlon import HRR_AT_THRESHOLD, bad_power_ids, hrr_from_trimp, trimp_per_min
+    if am.empty or "trimp" not in am:
+        return am
+    am = am.copy()
+    am["trimp_source"] = am["trimp_source"].astype(object)
+    has = am["trimp_source"].isin(["fit", "media"]) & (am["trimp"] > 0) & (am["duration_min"] >= 5)
+    todo = am["trimp"].isna() & (am["duration_min"] >= 5)
+    if not todo.any():
+        return am
+    per_min = am["trimp"] / am["duration_min"]
+    np_ = am["norm_power"].astype(float) if "norm_power" in am else pd.Series(math.nan, index=am.index)
+    if np_.notna().any():
+        p20 = am["p1200"] if "p1200" in am else np_
+        bad = bad_power_ids([{"id": i, "min": am.at[i, "duration_min"], "np": _json_num(np_[i]), "p20": _json_num(p20[i])}
+                             for i in am.index[(am["group"] == "Bici") & np_.notna()]])
+        np_ = np_.where(~am.index.isin(list(bad)))
+    both = am[has & (am["group"] == "Bici") & np_.notna() & (am["duration_min"] >= 20)].tail(40)
+    k = None  # reserva de pulso por vatio
+    if len(both) >= 3:
+        k = float(np.median([hrr_from_trimp(per_min[i]) / np_[i] for i in both.index]))
+    elif ftp:
+        k = HRR_AT_THRESHOLD / ftp
+    indoor = am["type"].isin(["indoor_cycling", "virtual_ride"])
+    for i in am.index[todo]:
+        g, mins = am.at[i, "group"], am.at[i, "duration_min"]
+        if k and g == "Bici" and pd.notna(np_[i]):
+            am.at[i, "trimp"], am.at[i, "trimp_source"] = trimp_per_min(min(1.0, k * np_[i])) * mins, "vatios"
+            continue
+        own = per_min[has & (am["group"] == g)]
+        same = per_min[has & (am["group"] == g) & (indoor == indoor[i])]
+        ref = same if len(same) >= 5 else own
+        if len(ref) >= 3:
+            v = float(ref.tail(60).median())
+        elif g in _TYPICAL_HRR:
+            v = trimp_per_min(_TYPICAL_HRR[g])
+        else:
+            continue  # paseos y otros sin pulso ni referencia: sin carga, como hasta ahora
+        am.at[i, "trimp"], am.at[i, "trimp_source"] = v * mins, "estimada"
+    return am
+
+
+def ftp_guess(am: pd.DataFrame) -> float | None:
+    """FTP aproximado solo con las tablas (para la carga): el del reloj o el 95 % de tu mejor media hora corta."""
+    if am.empty or "p1200" not in am:
+        return None
+    r = am[(am["group"] == "Bici") & (am["date"] >= am["date"].max() - pd.Timedelta(days=365))]
+    vals = [r["max_ftp"].dropna().iloc[-1]] if "max_ftp" in r and r["max_ftp"].notna().any() else []
+    p20 = r["p1200"].dropna()
+    if len(p20):
+        vals.append(0.95 * float(p20.quantile(0.95)))
+    return max(vals) if vals else None
 
 
 def training_load(acts: pd.DataFrame, days: pd.DatetimeIndex) -> pd.DataFrame:

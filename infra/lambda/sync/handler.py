@@ -126,20 +126,40 @@ def _pull(uid: str) -> None:
         try:
             pending = [k for (k,) in db.execute(
                 "SELECT key FROM raw WHERE dataset='activity' AND json_extract(payload,'$.activityType.typeKey')='strength_training' "
-                "AND key NOT IN (SELECT key FROM raw WHERE dataset='strength_sets')")]
+                "AND key NOT IN (SELECT key FROM raw WHERE dataset='strength_sets') "
+                # triatlones y duatlones: los tramos (natación, T1, bici, T2, carrera) solo están en el FIT
+                "UNION SELECT key FROM raw WHERE dataset='activity' AND json_extract(payload,'$.activityType.typeKey') "
+                "IN ('multi_sport','triathlon','duathlon') AND key NOT IN (SELECT key FROM raw WHERE dataset='multisport')")]
+            redo = _old_details(db)
         except sqlite3.Error:
-            pending = []
+            pending, redo = [], []
         finally:
             db.close()
-        for k in pending:
+        for k in {*pending, *redo}:
             try:
                 s3.download_file(BUCKET, f"{sp}fit/{k}.fit", str(ROOT / "data" / "fit" / f"{k}.fit"))
             except s3.exceptions.ClientError:
                 pass
+    else:
+        redo = []
     ids = []
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=users.site_prefix(uid) + "acts/"):
         ids += [Path(o["Key"]).stem for o in page.get("Contents", [])]
-    (ROOT / "site" / "acts" / "_published.txt").write_text("\n".join(ids))
+    (ROOT / "site" / "acts" / "_published.txt").write_text("\n".join(i for i in ids if i not in set(redo)))
+
+
+def _old_details(db) -> list[str]:
+    """Una sola vez por persona: rehace el detalle de los últimos 60 entrenos de bici y triatlón, que se publicaron sin
+    vatios ni tramos. Queda apuntado en la base de datos para no repetirlo."""
+    if db.execute("SELECT 1 FROM sync_state WHERE name='details_v4'").fetchone():
+        return []
+    keys = [k for (k,) in db.execute(
+        "SELECT key FROM raw WHERE dataset='activity' AND (json_extract(payload,'$.activityType.typeKey') IN ('multi_sport','triathlon','duathlon') "
+        "OR json_extract(payload,'$.avgPower') > 0 AND json_extract(payload,'$.activityType.typeKey') LIKE '%cycling%') "
+        "ORDER BY json_extract(payload,'$.startTimeLocal') DESC LIMIT 60")]
+    db.execute("INSERT OR REPLACE INTO sync_state VALUES ('details_v4', '1')")
+    db.commit()
+    return keys
 
 
 def _source_changed(uid: str) -> bool:
@@ -190,7 +210,7 @@ def _forget(aid: str) -> None:
         return
     db = sqlite3.connect(db_path)
     try:
-        db.execute("DELETE FROM raw WHERE key = ? AND dataset IN ('activity_detail', 'fit_summary', 'fit_metrics', 'strength_sets')", (aid,))
+        db.execute("DELETE FROM raw WHERE key = ? AND dataset IN ('activity_detail', 'fit_summary', 'fit_metrics', 'strength_sets', 'multisport')", (aid,))
         try:
             db.execute("DELETE FROM fit_records WHERE activity_id = ?", (int(aid),))
         except sqlite3.Error:  # aún no existe la tabla

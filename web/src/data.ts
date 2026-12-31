@@ -17,8 +17,19 @@ export interface Activity {
   km?: number; min?: number; pace?: number; hr?: number; hrMax?: number; trimp?: number;
   ef?: number; dec?: number; vo2?: number; cad?: number; elev?: number; cal?: number;
   z: number[]; pr?: boolean; swolf?: number; poolM?: number;
+  /** De dónde sale la carga si no es del pulso: vatios, tu media de sesiones parecidas o contada en otra grabación. */
+  loadSrc?: 'power' | 'estimate' | 'included';
+  /** Bici: potencia normalizada y media (W), pedaleo (rpm), mejores vatios por duración (s) y minutos por zona de potencia. */
+  np?: number; w?: number; rpm?: number; pw?: Record<string, number>; pz?: number[];
+  /** Natación: mejores tiempos (s) por distancia (m) dentro del nado, brazadas por minuto y por largo. */
+  sb?: Record<string, number>; sr?: number; spl?: number;
+  /** Triatlón, duatlón…: cada tramo con su tiempo. */
+  legs?: Leg[];
   sets?: { ex: string; name?: string; reps: number; kg?: number | null; kgMax?: number; dur?: number | null }[] | null;
 }
+
+export type LegKind = 'swim' | 'bike' | 'run' | 'transition' | 'other';
+export interface Leg { leg: LegKind; s: number; km?: number; hr?: number; hrMax?: number }
 
 export interface Prediction {
   distance: string; predicted: number; pace?: number; best?: number; bestDate?: string; best90?: number;
@@ -28,7 +39,7 @@ export interface Relation { a: string; b: string; rho?: number; n: number; stren
 
 export interface GoalOdds {
   goal: string; goalTime: string; goalS: number; raceDate: string; daysLeft: number; pct: number;
-  predictedS: number; nowS: number; vdot: number; needVdot: number; gain: number; adherence: number | null;
+  predictedS: number; nowS: number; vdot?: number; needVdot?: number; gain?: number; adherence: number | null;
   source?: string; history?: { d: string; pct: number }[];
 }
 export interface Readiness {
@@ -39,31 +50,33 @@ export interface Alert { id: string; date: string; category: AiCategory; level: 
 export interface WeekStats {
   start: string; end: string; daysWorn: number; sleepH?: number | null; sleepScore?: number | null; steps?: number | null;
   rhr?: number | null; hrv?: number | null; stress?: number | null; bbMax?: number | null; intensity?: number | null;
-  sessions: number; hours?: number | null; runKm?: number | null; load?: number | null; nightsUnder7?: number | null;
+  sessions: number; hours?: number | null; runKm?: number | null; bikeKm?: number | null; swimKm?: number | null; load?: number | null; nightsUnder7?: number | null;
 }
 export interface Weekly {
   week: string; title?: string; went_well?: string[]; worse?: string[]; goal?: string; generatedAt?: string;
   last: WeekStats; previous: WeekStats;
 }
 export interface RecordItem {
-  group: string; label: string; value: number; kind: 'time' | 'km' | 'vo2' | 'steps' | 'score' | 'bpm' | 'ms'; date: string; activityId?: number;
+  group: string; label: string; value: number; kind: 'time' | 'km' | 'm' | 'kmh' | 'watts' | 'vo2' | 'steps' | 'score' | 'bpm' | 'ms'; date: string; activityId?: number;
 }
 export interface ActivityDetail {
   id: number; cols: string[]; series: (number | null)[][]; track: [number, number][];
-  splits: { km: number; time: number; pace: number; hr?: number; elev?: number | null }[];
-  laps: { time: number; dist: number; hr?: number; speed?: number; ascent?: number }[];
+  splits: { km: number; time: number; pace: number; hr?: number; elev?: number | null; w?: number | null }[];
+  laps: { time: number; dist: number; hr?: number; speed?: number; ascent?: number; power?: number; stroke?: string }[];
   zones: number[]; zoneFloors?: number[]; elevGain?: number; minHr?: number; recoveryHr?: number;
   stride?: number; gct?: number; vertOsc?: number; power?: number; location?: string; teLabel?: string;
 }
 
-export type SessionType = 'easy' | 'long' | 'tempo' | 'intervals' | 'race' | 'strength' | 'swim' | 'cross' | 'rest';
+export type SessionType = 'easy' | 'long' | 'tempo' | 'intervals' | 'race' | 'strength' | 'swim' | 'bike' | 'brick' | 'cross' | 'rest';
 export type PaceRef = 'easy' | 'marathon' | 'half' | '10k' | '5k' | 'threshold' | 'interval' | 'repetition';
 export interface WorkoutStep {
   kind: 'warmup' | 'active' | 'recovery' | 'cooldown' | 'rest';
   duration: 'distance' | 'time' | 'open'; value?: number | null;
-  target: 'pace' | 'hr' | 'open'; pace_fast?: string | null; pace_slow?: string | null;
+  target: 'pace' | 'hr' | 'power' | 'open'; pace_fast?: string | null; pace_slow?: string | null;
   hr_low?: number | null; hr_high?: number | null; name: string;
   pace_ref?: PaceRef | null; pace_ref_offset_s?: number | null;
+  /** Bici: % de tu FTP (los vatios se calculan con tu FTP de ahora). */
+  power_low_pct?: number | null; power_high_pct?: number | null;
 }
 export interface WorkoutBlock { repeat: number; steps: WorkoutStep[] }
 export interface StrengthItem {
@@ -79,7 +92,7 @@ export interface PlanSession {
   status: 'done' | 'partial' | 'missed' | 'today' | 'upcoming' | 'rest' | 'moved';
   /** 'Hacerlo hoy': el original lleva moved_to (a qué día pasó) y la copia de hoy redo_from (de qué día viene). */
   moved_to?: string | null; redo_from?: string | null;
-  actual?: { id: number; km: number; min: number; pace?: number; hr?: number; name?: string } | null;
+  actual?: { id: number; km: number; min: number; pace?: number; hr?: number; name?: string; group?: string } | null;
   feedback?: { rating: number; note: string } | null;
   compliance?: Compliance | null;
   workout?: WorkoutBlock[] | null; strength?: StrengthItem[] | null;
@@ -88,7 +101,7 @@ export interface PlanSession {
   /** Minutos que tienes ese día (null = sin límite) y aviso si lo previsto no cabe. Solo si has puesto tu tiempo. */
   availMin?: number | null; timeWarn?: { avail: number; planned: number } | null;
 }
-export interface PlanWeek { start: string; focus: string; sessions: PlanSession[]; plannedKm: number; actualKm: number; compliance?: number | null }
+export interface PlanWeek { start: string; focus: string; sessions: PlanSession[]; plannedKm: number; actualKm: number; plannedMin?: number; actualMin?: number; compliance?: number | null }
 export interface Plan {
   goal: string; raceDate: string; goalTime?: string | null; daysPerWeek: number; longRunDay: string; notes?: string;
   gymDays?: number; bodyGoal?: string | null; ambition?: 'realista' | 'exigente';
@@ -132,12 +145,48 @@ export interface Paces {
   zones: PaceZone[]; races: { distance: string; time: number }[];
   test?: { distance_m: number; time_s: number; date: string } | null;
 }
-export interface SwimSession { id: number; d: string; m: number; min?: number; pace?: number | null; swolf?: number | null; pool?: number | null; open?: boolean }
+export interface SwimSession { id: number; d: string; m: number; min?: number; pace?: number | null; swolf?: number | null; pool?: number | null; open?: boolean;
+  sr?: number | null; spl?: number | null; hr?: number | null }
 export interface Swim {
-  css?: number | null; cssSource?: 'test' | 'estimate' | null; test?: { t400_s: number; t200_s: number; date: string } | null;
+  css?: number | null; cssSource?: 'test' | 'splits' | 'estimate' | null; test?: { t400_s: number; t200_s: number; date: string } | null;
   poolM: number; zones: PaceZone[]; weeks: { start: string; m: number; sessions: number }[]; sessions: SwimSession[];
   best?: { d: string; m: number; pace: number; id: number } | null; longest?: SwimSession | null;
+  /** Nado del que sale el CSS cuando se calcula con tus parciales, y tus mejores tiempos por distancia. */
+  from?: { css: number; m: number; s: number; d: string; id: number } | null;
+  bests?: { m: number; s: number; d: string; id: number; s90?: number | null }[];
   totals: { sessions: number; km: number; sessions90: number; km90: number };
+}
+export interface PowerZone { zone: number; name: string; lo: number; hi: number | null; use: string }
+export interface BikeSession {
+  id: number; d: string; name?: string | null; km?: number | null; min?: number | null; kmh?: number | null; hr?: number | null; rpm?: number | null;
+  np?: number | null; w?: number | null; trimp?: number | null; elev?: number | null; indoor?: boolean; if?: number | null; tss?: number | null; badPower?: boolean;
+}
+export interface Bike {
+  ftp?: { w: number; source: 'test' | 'watch' | 'effort'; label: string; date?: string | null; since?: string | null; stale: boolean;
+    others: { kind: string; w: number; label: string }[] } | null;
+  kg?: number | null; wkg?: number | null; zones: PowerZone[];
+  curve: { s: number; label: string; w: number; d: string; id: number; w90?: number | null }[];
+  weeks: { start: string; km: number; h: number; sessions: number }[]; sessions: BikeSession[];
+  fastest?: { id: number; d: string; km: number; kmh: number } | null; longest?: { id: number; d: string; km: number; min?: number } | null;
+  test?: { ftp_w: number; p20_w?: number | null; date: string } | null; powerMin90?: number[] | null; badPower?: number;
+  totals: { sessions: number; km: number; h: number; sessions90: number; km90: number; h90: number };
+}
+export type TriSport = 'swim' | 'bike' | 'run' | 'gym';
+export interface TriPrediction {
+  key: 'sprint' | 'olympic' | 'half' | 'full'; name: string; km: { swim: number; bike: number; run: number }; trans: number;
+  missing: ('swim' | 'bike' | 'run')[]; short: { leg: 'swim' | 'bike' | 'run'; have: number; need: number }[];
+  swim?: number | null; bike?: number | null; run?: number | null; total?: number | null; lo?: number | null; hi?: number | null; bikeW?: number | null;
+}
+export interface Tri {
+  sessions365: { swim: number; bike: number; run: number };
+  balance: {
+    weeks: ({ start: string } & Record<TriSport, { km: number; h: number; load: number }>)[];
+    ctl: Record<TriSport, { now: number; trend: number[] }>; hoursWeek4: number; share4: { swim: number; bike: number; run: number };
+  };
+  races: { id: number; d: string; name?: string | null; total: number; legs: Leg[]; kind: string; transitions?: number | null }[];
+  bricks: { d: string; bikeId: number; runId: number; bikeMin: number; bikeKm?: number | null; runKm?: number | null; runMin: number; pace?: number | null; gap: number }[];
+  bricksYear: number; predictions: TriPrediction[]; calibration?: Partial<Record<'swim' | 'bike' | 'run', number>> | null;
+  basis?: { css?: number | null; ftp?: number | null; vdot?: number | null; kg?: number | null; roadKmh?: number | null };
 }
 export interface GymRecord {
   ex: string; muscle?: string | null; label: string; sets: number; maxReps: number; last?: string;
@@ -169,7 +218,9 @@ export interface GarminData {
   lastSync?: string;
   period: { start: string; end: string };
   profile: { max_hr?: number; rest_hr?: number; age?: number; fitness_age?: number;
-    achievable_fitness_age?: number; zones?: number[] };
+    achievable_fitness_age?: number; zones?: number[];
+    /** El pulso máximo del reloj parece bajo: cuántas sesiones del último año lo pasan de sobra y hasta dónde llegan. */
+    hrCheck?: { max: number; seen: number; n: number; of: number } | null };
   days: Day[];
   activities: Activity[];
   insights: Record<'datos' | 'sueno' | 'corazon' | 'entreno' | 'carrera' | 'relaciones' | 'acciones', string[]>;
@@ -190,6 +241,8 @@ export interface GarminData {
   live?: Live | null;
   paces?: Paces | null;
   swim?: Swim | null;
+  bike?: Bike | null;
+  tri?: Tri | null;
   gym?: Gym | null;
   wellness?: Wellness | null;
   availability?: Availability | null;
@@ -223,6 +276,20 @@ export const mmss = (sec?: number | null) => {
   const s = Math.round(sec);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/** Vatios de un paso de bici (mínimo, máximo) con tu FTP de ahora; null si no va por potencia o no hay FTP. */
+export function stepWatts(st: WorkoutStep, ftp?: number | null): [number, number] | null {
+  if (st.target !== 'power' || !st.power_low_pct || !st.power_high_pct || !ftp) return null;
+  const r = (pct: number) => Math.round((ftp * pct) / 100);
+  return [r(Math.min(st.power_low_pct, st.power_high_pct)), r(Math.max(st.power_low_pct, st.power_high_pct))];
+}
+
+/** Referencias para pintar y exportar un entreno: tus ritmos de carrera (s/km) y tu FTP de bici (W). */
+export type Refs = (Partial<Record<PaceRef, number>> & { ftp?: number }) | null | undefined;
+export function planRefs(data: Pick<GarminData, 'paces' | 'bike'>): Refs {
+  const ftp = data.bike?.ftp?.w;
+  return data.paces?.refs || ftp ? { ...data.paces?.refs, ...(ftp ? { ftp } : {}) } : null;
+}
 
 /** Rango de ritmo (rápido, lento) en s/km de un paso: con su ritmo de referencia (si lo tiene) y tus ritmos actuales. */
 export function stepPace(st: WorkoutStep, refs?: Partial<Record<PaceRef, number>> | null): [number, number] | null {

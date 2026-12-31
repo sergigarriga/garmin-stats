@@ -178,6 +178,17 @@ def paces_block(data: dict, settings: dict) -> dict | None:
     }
 
 
+def sport_speed(a: dict) -> dict:
+    """Ritmo o velocidad en la unidad de cada deporte: min/km corriendo, km/h en bici, min:s por 100 m nadando."""
+    p, g = a.get("pace"), a.get("group")
+    if g == "Bici":
+        kmh = 60 / p if p else (a["km"] / a["min"] * 60 if a.get("km") and a.get("min") else None)
+        return {"kmh": round(kmh, 1)} if kmh else {}
+    if not p:
+        return {}
+    return {"pace_per_100m": mmss(p * 6)} if g == "Natación" else {"pace": p}
+
+
 def _dist_label(m: float) -> str:
     named = {5000: "5 km", 10000: "10 km", 21097.5: "media maratón", 21098: "media maratón", 42195: "maratón"}
     return named.get(m) or (f"{m / 1000:g} km".replace(".", ",") if m >= 1000 else f"{m:g} m")
@@ -208,6 +219,27 @@ def _monday(d: date) -> date:
     return d - timedelta(days=d.weekday())
 
 
+# Ritmo de tu mejor tramo seguido → CSS: un 400 a tope va ~4 % más rápido que el CSS; un 1500, algo más lento.
+CSS_FROM = {400: 1.045, 750: 1.02, 1000: 1.01, 1500: 0.99}
+
+
+def css_from_splits(swims: list[dict], today: date, days: int = 180) -> dict | None:
+    """CSS estimado con tus mejores 400, 750, 1000 y 1500 m seguidos de los últimos 6 meses (los mide el reloj dentro
+    de cada sesión). De cada distancia se usa el segundo mejor si hay 3 o más y el primero se escapa más de un 3 %:
+    así un largo mal contado o una serie con aletas no te regala un CSS que no tienes."""
+    lim = (today - timedelta(days=days)).isoformat()
+    cand = []
+    for m, f in CSS_FROM.items():
+        v = sorted((s / m * 100, a["start"][:10], a["id"], s) for a in swims
+                   if a["start"][:10] >= lim and (s := (a.get("sb") or {}).get(str(m))))
+        v = [x for x in v if x[0] >= 55]
+        if not v:
+            continue
+        pick = v[1] if len(v) >= 3 and v[0][0] < 0.97 * v[1][0] else v[0]
+        cand.append({"css": pick[0] * f, "m": m, "s": round(pick[3]), "d": pick[1], "id": pick[2]})
+    return min(cand, key=lambda c: c["css"]) if cand else None
+
+
 def swim_block(data: dict, settings: dict, weeks: int = 16) -> dict | None:
     swims = [a for a in data.get("activities") or [] if a.get("group") == "Natación" and a.get("km")]
     test = settings.get("swim_test") or {}
@@ -220,12 +252,15 @@ def swim_block(data: dict, settings: dict, weeks: int = 16) -> dict | None:
         pace100 = a["pace"] * 6 if a.get("pace") else None  # min/km → s/100 m
         rows.append({"id": a["id"], "d": a["start"][:10], "m": round(a["km"] * 1000), "min": a.get("min"),
                      "pace": round(pace100) if pace100 else None, "swolf": a.get("swolf"), "pool": a.get("poolM"),
-                     "open": a.get("type") == "open_water_swimming"})
+                     "open": a.get("type") == "open_water_swimming", "sr": a.get("sr"), "spl": a.get("spl"), "hr": a.get("hr")})
     year_ago = (today - timedelta(days=365)).isoformat()
     cont = [r for r in rows if r["pace"] and r["m"] >= 400 and r["d"] >= year_ago]
     best = min(cont, key=lambda r: r["pace"]) if cont else None
+    split = css_from_splits(swims, today)
     if test.get("t400_s") and test.get("t200_s"):
         css, src = css_from_test(test["t400_s"], test["t200_s"]), "test"
+    elif split:
+        css, src = split["css"], "splits"  # tus mejores tramos seguidos: mucho más fiable que la media de una sesión
     elif best:
         css, src = float(best["pace"]), "estimate"  # nado continuo más rápido: estimación prudente (algo lenta)
     else:
@@ -244,10 +279,29 @@ def swim_block(data: dict, settings: dict, weeks: int = 16) -> dict | None:
         "zones": swim_zones(css) if css else [],
         "weeks": wk, "sessions": rows[-30:],
         "best": best and {k: best[k] for k in ("d", "m", "pace", "id")},
+        "from": split if src == "splits" else None, "bests": swim_bests(swims, today),
         "longest": max(rows, key=lambda r: r["m"]) if rows else None,
         "totals": {"sessions": len(rows), "km": round(sum(r["m"] for r in rows) / 1000, 1),
                    "sessions90": len(last90), "km90": round(sum(r["m"] for r in last90) / 1000, 1)},
     }
+
+
+def swim_bests(swims: list[dict], today: date) -> list[dict]:
+    """Tu mejor tiempo seguido en cada distancia (y el de los últimos 90 días). Fuera lo imposible, que es un largo mal
+    contado: más de un 12 % más rápido que tu segundo mejor, o un 100 más de un 20 % más rápido que el ritmo de tu 400."""
+    lim, out = (today - timedelta(days=90)).isoformat(), []
+    rows = {m: sorted((s, a["start"][:10], a["id"]) for a in swims
+                      if (s := (a.get("sb") or {}).get(str(m))) and s / m * 100 >= 55) for m in (100, 400, 750, 1000, 1500)}
+    for v in rows.values():
+        while len(v) >= 2 and v[0][0] < 0.88 * v[1][0]:
+            v.pop(0)
+    if rows[400]:
+        rows[100] = [x for x in rows[100] if x[0] >= 0.8 * rows[400][0][0] / 4]
+    for m, v in rows.items():
+        if v:
+            r = [x[0] for x in v if x[1] >= lim]
+            out.append({"m": m, "s": round(v[0][0]), "d": v[0][1], "id": v[0][2], "s90": round(min(r)) if r else None})
+    return out
 
 
 # ======================================================================== gimnasio
@@ -359,8 +413,20 @@ def gym_block(data: dict, weeks: int = 12) -> dict | None:
 
 
 # ======================================================================== todo junto
+def hr_max_check(data: dict, today: date | None = None) -> dict | None:
+    """¿Se ha quedado bajo el pulso máximo del reloj? Solo avisa si en el último año lo has pasado por 5 lpm o más en al menos
+    5 sesiones (una lectura suelta puede ser del sensor). `seen` = el quinto valor más alto."""
+    top = (data.get("profile") or {}).get("max_hr")
+    if not top:
+        return None
+    lim = ((today or date.today()) - timedelta(days=365)).isoformat()
+    vals = sorted((a["hrMax"] for a in data.get("activities") or [] if a.get("hrMax") and a["start"][:10] >= lim), reverse=True)
+    over = sum(v >= top + 5 for v in vals)
+    return {"max": round(top), "seen": round(vals[4]), "n": over, "of": len(vals)} if over >= 5 else None
+
+
 def enrich(data: dict, settings: dict | None = None, wellness_block: dict | None = None) -> dict:
-    """Añade a data.js los bloques paces, swim, gym, wellness, tu tiempo disponible y la previsión del tiempo
+    """Añade a data.js los bloques paces, swim, gym, bike, tri, wellness, tu tiempo disponible y la previsión del tiempo
     (los puede recalcular la API sin pandas)."""
     if settings is None:
         from . import settings as S
@@ -368,9 +434,14 @@ def enrich(data: dict, settings: dict | None = None, wellness_block: dict | None
     if wellness_block is None:
         from . import wellness as W
         wellness_block = W.block()
+    if data.get("profile"):
+        data["profile"]["hrCheck"] = hr_max_check(data)
     data["paces"] = paces_block(data, settings)
     data["swim"] = swim_block(data, settings)
     data["gym"] = gym_block(data)
+    from . import triathlon
+    data["bike"] = triathlon.bike_block(data, settings)
+    data["tri"] = triathlon.tri_block(data)  # el último: usa los ritmos, el CSS y el FTP de arriba
     data["wellness"] = wellness_block
     from . import settings as S2, weather
     data["availability"] = S2.availability(settings) if S2.has_availability(settings) else None

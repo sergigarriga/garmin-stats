@@ -548,10 +548,11 @@ def _handle(event):
         _push("coach.json", "ai_usage_lambda.log")
         _refresh_site(coach)
         return _json(200, _with_job(coach.view(_read_data()), coach))
-    if path in ("/api/settings/race", "/api/settings/swim", "/api/settings/availability", "/api/settings/location",
+    if path in ("/api/settings/race", "/api/settings/swim", "/api/settings/bike", "/api/settings/availability", "/api/settings/location",
                 "/api/wellness", "/api/injury"):
         from garmin_stats import settings as S, weather, wellness as W
         fn = {"/api/settings/race": S.set_race_test, "/api/settings/swim": S.set_swim_test,
+              "/api/settings/bike": S.set_bike_test,
               "/api/settings/availability": S.set_availability, "/api/settings/location": S.set_location,
               "/api/wellness": W.set_day, "/api/injury": W.injury}[path]
         try:
@@ -563,7 +564,7 @@ def _handle(event):
             _push("weather.json")
         _refresh_site(coach)
         data = _read_data()
-        return _json(200, {k: data.get(k) for k in ("paces", "swim", "wellness", "coach", "availability", "weather")})
+        return _json(200, {k: data.get(k) for k in ("paces", "swim", "bike", "tri", "wellness", "coach", "availability", "weather")})
     if path == "/api/plan/feedback":
         try:
             coach.feedback(str(date.fromisoformat(str(payload.get("date")))), int(payload.get("rating") or 3),
@@ -800,7 +801,8 @@ def _calendar_feed(token: str):
     state = coach.load()
     refs = None
     try:
-        refs = (_read_data().get("paces") or {}).get("refs")
+        data = _read_data()
+        refs = {**((data.get("paces") or {}).get("refs") or {}), "ftp": ((data.get("bike") or {}).get("ftp") or {}).get("w")}
     except (OSError, ValueError):
         pass
     name = "Plan de entreno" + (f" · {state['plan']['goal']}" if state.get("plan") else "")
