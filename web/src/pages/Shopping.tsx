@@ -26,7 +26,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { alpha, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import ShoppingCartRounded from '@mui/icons-material/ShoppingCartRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
@@ -40,7 +40,7 @@ import SearchRounded from '@mui/icons-material/SearchRounded';
 import { call } from '../account';
 import { toDate } from '../data';
 import { dateLong, int } from '../format';
-import { useResolvedMode } from '../theme';
+import { SEG_SX, R, useResolvedMode } from '../theme';
 import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
 
 // ------------------------------------------------------------------ tipos (los manda /api/shopping)
@@ -82,7 +82,6 @@ const DIETS: { k: keyof Diet; label: string }[] = [
   { k: 'noPescado', label: 'Sin pescado' },
 ];
 const COLOR = { light: '#E8710A', dark: '#FCAD70' };
-const PILL = { borderRadius: 999 } as const;
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 const money = (v?: number | null) => (v == null ? '–' : eur.format(v));
 const num = (v: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(v);
@@ -142,21 +141,20 @@ function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClose: () 
     if (b != null && !Number.isFinite(b)) { setErr('Escribe el presupuesto en euros, p. ej. 60.'); return; }
     if (await set({ allergies, budget: b })) onClose();
   };
-  const tg = { flexWrap: 'wrap', '& .MuiToggleButton-root': { borderRadius: '999px !important', px: 1.75 } } as const;
   return (
-    <Dialog open={open} onClose={save} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)' } } }}>
+    <Dialog open={open} onClose={save} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <DialogTitle>Tu menú semanal</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5}>
           <Box>
             <Typography sx={{ mb: 1 }}>Personas</Typography>
-            <ToggleButtonGroup exclusive size="small" value={p.people} sx={tg} onChange={(_, n) => n && set({ people: n })}>
+            <ToggleButtonGroup exclusive size="small" value={p.people} onChange={(_, n) => n && set({ people: n })}>
               {[1, 2, 3, 4].map((n) => <ToggleButton key={n} value={n}>{n}</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
           <Box>
             <Typography sx={{ mb: 1 }}>Comidas que planificar</Typography>
-            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
               {MEALS.map((m) => {
                 const on = p.meals.includes(m.v);
                 return <Chip key={m.v} label={m.label} onClick={() => toggleMeal(m.v)} color={on ? 'primary' : 'default'} variant={on ? 'filled' : 'outlined'} />;
@@ -165,7 +163,7 @@ function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClose: () 
           </Box>
           <Box>
             <Typography sx={{ mb: 1 }}>Preferencias</Typography>
-            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+            <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
               {DIETS.map((d) => {
                 const on = p.diet[d.k];
                 return <Chip key={d.k} label={d.label} onClick={() => set({ diet: { ...p.diet, [d.k]: !on } })} color={on ? 'primary' : 'default'} variant={on ? 'filled' : 'outlined'} />;
@@ -176,7 +174,7 @@ function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClose: () 
             placeholder="p. ej. frutos secos, kiwi" slotProps={{ htmlInput: { maxLength: 160 } }} />
           <Box>
             <Typography sx={{ mb: 1 }}>Tiempo para cocinar</Typography>
-            <ToggleButtonGroup exclusive size="small" value={p.cooking} sx={tg} onChange={(_, c) => c && set({ cooking: c })}>
+            <ToggleButtonGroup exclusive size="small" value={p.cooking} onChange={(_, c) => c && set({ cooking: c })}>
               <ToggleButton value="rapido">Rápido (≤ 30 min)</ToggleButton>
               <ToggleButton value="normal">Normal</ToggleButton>
             </ToggleButtonGroup>
@@ -187,16 +185,16 @@ function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClose: () 
             Las calorías salen de tu objetivo de Comida (con sus límites) y de lo que gastas según el reloj; los días de tirada larga o calidad, más hidratos.
             Los cambios valen para el próximo menú.
           </Typography>
-          {err && <Alert severity="warning" sx={{ borderRadius: '16px' }}>{err}</Alert>}
+          {err && <Alert severity="warning">{err}</Alert>}
           <Divider />
-          <Button color="inherit" onClick={async () => { if (await set({ enabled: false })) onClose(); }} sx={{ ...PILL, alignSelf: 'flex-start' }}>
+          <Button color="inherit" onClick={async () => { if (await set({ enabled: false })) onClose(); }} sx={{ alignSelf: 'flex-start' }}>
             Desactivar el menú semanal
           </Button>
           <Typography variant="caption" color="text.secondary" sx={{ mt: -1.5 }}>Se oculta; tu último menú y tu lista no se borran.</Typography>
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button variant="contained" disableElevation onClick={save} sx={PILL}>Hecho</Button>
+        <Button variant="contained" disableElevation onClick={save}>Hecho</Button>
       </DialogActions>
     </Dialog>
   );
@@ -210,7 +208,7 @@ function LineRow({ l, onOpen, onCheck }: { l: Line; onOpen: () => void; onCheck:
     <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start', py: 1, opacity: off ? 0.55 : 1 }}>
       <Checkbox checked={l.checked} disabled={off || !p} onChange={(e) => onCheck(e.target.checked)} sx={{ mt: -0.5, ml: -1 }}
         slotProps={{ input: { 'aria-label': `Ya lo tengo: ${l.name}` } }} />
-      <ButtonBase onClick={onOpen} sx={{ flex: 1, minWidth: 0, textAlign: 'left', display: 'block', borderRadius: '12px' }}>
+      <ButtonBase onClick={onOpen} sx={{ flex: 1, minWidth: 0, textAlign: 'left', display: 'block', borderRadius: R.box }}>
         <Typography sx={{ fontWeight: 500, textDecoration: l.checked || l.removed ? 'line-through' : 'none', overflowWrap: 'anywhere' }}>
           {p ? p.name : l.name}
         </Typography>
@@ -253,12 +251,12 @@ function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () => void; 
   };
   const p = l.product;
   return (
-    <Dialog open onClose={onClose} fullScreen={full} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: '28px' }, pt: { xs: 'env(safe-area-inset-top)', sm: 0 }, pb: { xs: 'env(safe-area-inset-bottom)', sm: 0 } } } }}>
+    <Dialog open onClose={onClose} fullScreen={full} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: R.dialog }, pt: { xs: 'env(safe-area-inset-top)', sm: 0 }, pb: { xs: 'env(safe-area-inset-bottom)', sm: 0 } } } }}>
       <DialogTitle sx={{ pr: 6 }}>{l.name.charAt(0).toUpperCase() + l.name.slice(1)} · {amountLabel(l)}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>
           {p ? (
-            <Card variant="outlined" sx={{ p: 2, borderRadius: '16px' }}>
+            <Card variant="outlined" sx={{ p: 2, borderRadius: R.box }}>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{l.swapped ? 'Elegido por ti' : 'Recomendado'}</Typography>
               <Typography sx={{ fontWeight: 500 }}>{p.name}</Typography>
               <Typography variant="body2" color="text.secondary">
@@ -274,7 +272,7 @@ function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () => void; 
                 Ver en Mercadona <OpenInNewRounded sx={{ fontSize: 16 }} /></Link>}
             </Card>
           ) : (
-            <Alert severity="info" sx={{ borderRadius: '16px' }}>
+            <Alert severity="info">
               No he encontrado un producto que encaje. <Link href={l.searchUrl} target="_blank" rel="noopener noreferrer">Búscalo en Mercadona</Link>.
             </Alert>
           )}
@@ -284,7 +282,7 @@ function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () => void; 
               <Stack spacing={1}>
                 {l.alternatives.map((a) => (
                   <ButtonBase key={a.id} disabled={busy} onClick={() => run({ productId: a.id })}
-                    sx={{ display: 'flex', gap: 1.5, alignItems: 'center', p: 1.5, borderRadius: '16px', textAlign: 'left',
+                    sx={{ display: 'flex', gap: 1.5, alignItems: 'center', p: 1.5, borderRadius: R.box, textAlign: 'left',
                       border: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
                     <SwapHorizRounded color="action" />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -297,16 +295,16 @@ function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () => void; 
               </Stack>
             </Box>
           )}
-          {err && <Alert severity="warning" sx={{ borderRadius: '16px' }}>{err}</Alert>}
+          {err && <Alert severity="warning">{err}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, flexWrap: 'wrap', gap: 1 }}>
-        {l.swapped && <Button disabled={busy} onClick={() => run({ productId: null })} sx={PILL}>Volver al recomendado</Button>}
-        {l.pantry && <Button disabled={busy} onClick={() => run({ need: l.skip })} sx={PILL}>{l.skip ? 'Lo necesito' : 'Ya lo tengo'}</Button>}
-        <Button color={l.removed ? 'primary' : 'inherit'} disabled={busy} onClick={() => run({ removed: !l.removed })} sx={PILL}>
+        {l.swapped && <Button disabled={busy} onClick={() => run({ productId: null })}>Volver al recomendado</Button>}
+        {l.pantry && <Button disabled={busy} onClick={() => run({ need: l.skip })}>{l.skip ? 'Lo necesito' : 'Ya lo tengo'}</Button>}
+        <Button color={l.removed ? 'primary' : 'inherit'} disabled={busy} onClick={() => run({ removed: !l.removed })}>
           {l.removed ? 'Volver a añadir' : 'Quitar de la lista'}
         </Button>
-        <Button variant="contained" disableElevation onClick={onClose} sx={PILL}>Cerrar</Button>
+        <Button variant="contained" disableElevation onClick={onClose}>Cerrar</Button>
       </DialogActions>
     </Dialog>
   );
@@ -348,16 +346,15 @@ function MenuDays({ plan, hide }: { plan: Plan; hide: boolean }) {
 }
 
 function NutritionCard({ n, hide, people }: { n: Nutrition; hide: boolean; people: number }) {
-  const mode = useResolvedMode() as 'light' | 'dark';
   const rows: [string, string][] = [];
   if (!hide && n.kcalDay != null) rows.push(['Energía de lo planificado', `${int(n.kcalDay)} kcal al día`]);
   if (n.proteinDay != null) rows.push(['Proteína', `${int(n.proteinDay)} g al día`]);
   if (n.carbsDay != null) rows.push(['Hidratos', `${int(n.carbsDay)} g al día`]);
   if (n.fatDay != null) rows.push(['Grasa', `${int(n.fatDay)} g al día`]);
   return (
-    <Card sx={{ ...CARD_SX, bgcolor: alpha(COLOR[mode], mode === 'dark' ? 0.1 : 0.06) }}>
+    <Card sx={{ ...CARD_SX }}>
       <Typography variant="subtitle2" color="text.secondary">Por persona y día{people > 1 ? ` (repartido entre ${people})` : ''}</Typography>
-      <Stack spacing={0.75} sx={{ mt: 1 }}>
+      <Stack spacing={1} sx={{ mt: 1 }}>
         {rows.map(([k, val]) => (
           <Stack key={k} direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
             <Typography color="text.secondary">{k}</Typography><Typography sx={{ fontWeight: 600, textAlign: 'right' }}>{val}</Typography>
@@ -391,7 +388,7 @@ function Intro({ onEnable }: { onEnable: () => Promise<void> }) {
     'Tú eliges personas, comidas, si es vegetariano, sin lactosa, sin gluten o sin pescado, y un presupuesto.',
   ];
   return (
-    <Card sx={{ ...CARD_SX, maxWidth: 640, bgcolor: alpha(COLOR[mode], mode === 'dark' ? 0.12 : 0.07) }}>
+    <Card sx={{ ...CARD_SX, maxWidth: 640 }}>
       <IconBubble color={COLOR[mode]} size={48}><ShoppingCartRounded /></IconBubble>
       <Typography variant="h5" sx={{ mt: 2 }}>Tu compra de la semana</Typography>
       <Stack component="ul" spacing={1} sx={{ pl: 2.5, my: 2, color: 'text.secondary' }}>
@@ -400,7 +397,7 @@ function Intro({ onEnable }: { onEnable: () => Promise<void> }) {
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
         Cada menú gasta unos 5-8 céntimos de tu IA del mes. Es una propuesta orientativa, no un consejo médico.
       </Typography>
-      <Button data-new="shopping" variant="contained" disableElevation size="large" disabled={busy} sx={{ ...PILL, px: 3 }}
+      <Button data-new="shopping" variant="contained" disableElevation size="large" disabled={busy} sx={{ px: 3 }}
         onClick={async () => { setBusy(true); setErr(null); try { await onEnable(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } }}>
         Activar el menú semanal
       </Button>
@@ -424,15 +421,15 @@ function Generate({ v, act, again }: { v: ShoppingView; act: (p: string, b: unkn
         {diet.length ? ` · ${diet.join(', ')}` : ''}{p.budget ? ` · hasta ${money(p.budget)}` : ''}{p.cooking === 'rapido' ? ' · cocina rápida' : ''}
       </Typography>
       <ToggleButtonGroup exclusive size="small" value={start} onChange={(_, s) => s && setStart(s)}
-        sx={{ mt: 1.5, flexWrap: 'wrap', '& .MuiToggleButton-root': { borderRadius: '999px !important', px: 1.75 } }}>
+        sx={{ mt: 1.5 }}>
         <ToggleButton value="today">Desde hoy</ToggleButton>
         <ToggleButton value="monday">Desde el lunes</ToggleButton>
       </ToggleButtonGroup>
-      {err && <Alert severity="warning" sx={{ borderRadius: '16px', mt: 1.5 }}>{err}</Alert>}
-      {v.budgetOver && <Alert severity="info" sx={{ borderRadius: '16px', mt: 1.5 }}>Has llegado al tope de IA de este mes: el menú vuelve el día 1.</Alert>}
+      {err && <Alert severity="warning" sx={{ mt: 1.5 }}>{err}</Alert>}
+      {v.budgetOver && <Alert severity="info" sx={{ mt: 1.5 }}>Has llegado al tope de IA de este mes: el menú vuelve el día 1.</Alert>}
       <Box>
         <Button data-new="shopping" variant="contained" disableElevation size="large" startIcon={<AutoAwesomeRounded />} onClick={go} disabled={busy || v.budgetOver}
-          sx={{ ...PILL, mt: 2, px: 3 }}>{again ? 'Nuevo menú' : 'Preparar mi menú'}</Button>
+          sx={{ mt: 2, px: 3 }}>{again ? 'Nuevo menú' : 'Preparar mi menú'}</Button>
       </Box>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Tarda menos de un minuto. Unos 5-8 céntimos de tu IA.</Typography>
     </Card>
@@ -449,10 +446,10 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
   const [again, setAgain] = useState(false);
   const lines = useMemo(() => (v?.list?.groups ?? []).flatMap((g) => g.items), [v]);
   const line = lines.find((l) => l.key === open) ?? null;
-  if (error && !v) return <Alert severity="warning" sx={{ borderRadius: '16px' }}>{error}</Alert>;
+  if (error && !v) return <Alert severity="warning">{error}</Alert>;
   if (!v) return <Box sx={{ py: 6, display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
   const back = (
-    <Button size="small" startIcon={<ChevronLeftRounded />} onClick={() => go('comida')} sx={{ ...PILL, mb: 1, ml: -1 }}>Comida</Button>
+    <Button size="small" startIcon={<ChevronLeftRounded />} onClick={() => go('comida')} sx={{ mb: 1, ml: -1 }}>Comida</Button>
   );
   const header = <PageHeader title="Menú y compra" subtitle="Tu semana de comidas y la lista del súper" />;
   const attribution = (
@@ -486,16 +483,16 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
     <Box>
       {back}
       <PageHeader title="Menú y compra" subtitle="Tu semana de comidas y la lista del súper"
-        action={<IconButton aria-label="Ajustes del menú semanal" onClick={() => setSettings(true)} sx={{ alignSelf: { xs: 'flex-start', sm: 'auto' } }}><TuneRounded /></IconButton>} />
-      {!v.catalog.available && <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}>El catálogo de productos no está disponible ahora: verás el menú, pero la lista sin precios.</Alert>}
+        corner={<IconButton aria-label="Ajustes del menú semanal" onClick={() => setSettings(true)}><TuneRounded /></IconButton>} />
+      {!v.catalog.available && <Alert severity="info" sx={{ mb: 2 }}>El catálogo de productos no está disponible ahora: verás el menú, pero la lista sin precios.</Alert>}
       {running && (
         <Card sx={{ ...CARD_SX, mb: 2 }}>
           <Typography sx={{ fontWeight: 600 }}>Preparando tu menú…</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>El coach mira tu plan y tu objetivo. Tarda menos de un minuto; puedes salir y volver.</Typography>
-          <LinearProgress sx={{ borderRadius: 4 }} />
+          <LinearProgress sx={{ borderRadius: 999 }} />
         </Card>
       )}
-      {job?.status === 'error' && !running && <Alert severity="warning" sx={{ borderRadius: '16px', mb: 2 }}>{job.error ?? 'No se ha podido preparar el menú.'}</Alert>}
+      {job?.status === 'error' && !running && <Alert severity="warning" sx={{ mb: 2 }}>{job.error ?? 'No se ha podido preparar el menú.'}</Alert>}
       {!plan && !running && <Generate v={v} act={act} />}
       {plan && list && (
         <>
@@ -505,7 +502,7 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
                 <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                   Semana del {dShort(plan.start)} al {dShort(plan.end)} · {plan.people} {plan.people === 1 ? 'persona' : 'personas'}
                 </Typography>
-                <Typography data-new="shopping" variant="h4" component="p" sx={{ fontWeight: 600, fontSize: { xs: 30, sm: 36 } }}>{money(list.total)}</Typography>
+                <Typography data-new="shopping" variant="h4" component="p" sx={{ fontWeight: 600, fontSize: { xs: 28, sm: 32 } }}>{money(list.total)}</Typography>
                 <Typography variant="body2" color="text.secondary">
                   {list.items} productos{list.checkedTotal ? ` · en el carro ${money(list.checkedTotal)}` : ''}{list.unmatched ? ` · ${list.unmatched} sin producto` : ''}
                 </Typography>
@@ -516,12 +513,12 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
                 )}
               </Box>
               <Stack direction="row" spacing={1}>
-                <Button variant="outlined" startIcon={<ContentCopyRounded />} onClick={copy} sx={PILL}>Copiar</Button>
+                <Button variant="outlined" startIcon={<ContentCopyRounded />} onClick={copy}>Copiar</Button>
                 {canShare && <IconButton aria-label="Compartir la lista" onClick={share}><IosShareRounded /></IconButton>}
               </Stack>
             </Stack>
             {list.budget && (list.budget.over ? (
-              <Alert severity="warning" sx={{ borderRadius: '16px', mt: 1.5 }}>
+              <Alert severity="warning" sx={{ mt: 1.5 }}>
                 Te pasas {money(list.total - list.budget.target)} de tu presupuesto ({money(list.budget.target)}).
                 {list.budget.mode === 'ahorro' ? ' Ya he elegido lo más barato.' : ''} Lo que más pesa: {list.budget.biggest.map((b) => `${b.name} (${money(b.cost)})`).join(', ')}.
                 Puedes cambiar o quitar productos, o pedir un menú nuevo.
@@ -534,12 +531,10 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{plan.summary}</Typography>
           </Card>
           {plan.warnings?.length > 0 && (
-            <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}>{plan.warnings.join(' ')}</Alert>
+            <Alert severity="info" sx={{ mb: 2 }}>{plan.warnings.join(' ')}</Alert>
           )}
           <ToggleButtonGroup exclusive fullWidth value={tab} onChange={(_, t) => t && setTab(t)} size="small"
-            sx={{ mb: 2, maxWidth: 480, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: 0, py: 1, fontWeight: 600 },
-              bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)', borderRadius: 999, p: 0.5,
-              '& .Mui-selected': { bgcolor: 'var(--mui-palette-background-paper) !important', boxShadow: '0 1px 3px rgba(0,0,0,.12)' } }}>
+            sx={{ ...SEG_SX, mb: 2, maxWidth: 480 }}>
             <ToggleButton value="lista">Lista</ToggleButton>
             <ToggleButton value="menu">Menú</ToggleButton>
             <ToggleButton value="nutricion">Nutrición</ToggleButton>
@@ -562,7 +557,7 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
                 </Card>
               ))}
               {list.checkedTotal > 0 && (
-                <Button color="inherit" onClick={() => act('item', { action: 'uncheck-all' })} sx={{ ...PILL, alignSelf: 'flex-start' }}>Desmarcar todo</Button>
+                <Button color="inherit" onClick={() => act('item', { action: 'uncheck-all' })} sx={{ alignSelf: 'flex-start' }}>Desmarcar todo</Button>
               )}
             </Stack>
           )}
@@ -572,7 +567,7 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
               {plan.tips?.length > 0 && (
                 <>
                   <SectionTitle>Para organizarte</SectionTitle>
-                  <Stack component="ul" spacing={0.75} sx={{ pl: 2.5, m: 0 }}>
+                  <Stack component="ul" spacing={1} sx={{ pl: 2.5, m: 0 }}>
                     {plan.tips.map((t) => <li key={t}><Typography>{t}</Typography></li>)}
                   </Stack>
                 </>
@@ -583,7 +578,7 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
 
           <Box sx={{ mt: 3 }}>
             {again ? <Generate v={v} act={async (p, b) => { const r = await act(p, b); setAgain(false); return r; }} again /> : (
-              <Button variant="outlined" startIcon={<AutoAwesomeRounded />} onClick={() => setAgain(true)} disabled={running} sx={PILL}>Nuevo menú</Button>
+              <Button variant="outlined" startIcon={<AutoAwesomeRounded />} onClick={() => setAgain(true)} disabled={running}>Nuevo menú</Button>
             )}
           </Box>
         </>
@@ -600,8 +595,8 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
 export function ShoppingEntryCard({ go }: { go: (k: string) => void }) {
   const mode = useResolvedMode() as 'light' | 'dark';
   return (
-    <ButtonBase onClick={() => go('compra')} sx={{ display: 'block', width: '100%', textAlign: 'left', borderRadius: '28px' }}>
-      <Card data-new="shopping" sx={{ ...CARD_SX, display: 'flex', gap: 2, alignItems: 'center', bgcolor: alpha(COLOR[mode], mode === 'dark' ? 0.1 : 0.06) }}>
+    <ButtonBase onClick={() => go('compra')} sx={{ display: 'block', width: '100%', textAlign: 'left', borderRadius: R.card }}>
+      <Card data-new="shopping" sx={{ ...CARD_SX, display: 'flex', gap: 2, alignItems: 'center' }}>
         <IconBubble color={COLOR[mode]}><ShoppingCartRounded /></IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 600 }}>Plan de comidas y compra semanal</Typography>

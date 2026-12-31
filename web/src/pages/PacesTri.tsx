@@ -8,7 +8,7 @@ import Typography from '@mui/material/Typography';
 import { BarChart } from '@mui/x-charts/BarChart';
 import { type GarminData, toDate, type Tri, type TriPrediction, type TriSport } from '../data';
 import { dateShort, dec1, duration, hmShort, int, pace, speedOf } from '../format';
-import { SPORTS, useResolvedMode } from '../theme';
+import { R, SPORTS, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
 import { CARD_SX, InfoTip, PillTabs, SectionTitle, chartSx } from '../ui';
 
@@ -34,12 +34,12 @@ function Prediction({ tri }: { tri: Tri }) {
   });
   return (
     <Card data-new="tri" sx={{ ...CARD_SX, mb: 2 }}>
-      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', mb: 1.5 }}><Typography variant="subtitle1">Lo que harías hoy</Typography><InfoTip k="triPrediction" /></Stack>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}><Typography variant="subtitle1">Lo que harías hoy</Typography><InfoTip k="triPrediction" /></Stack>
       <PillTabs label="Distancia" value={p.key} onChange={setKey} items={tri.predictions.map((x) => ({ value: x.key, label: SHORT[x.key] }))} sx={{ mb: 2 }} />
       {p.total ? (
         <>
           <Typography variant="caption" color="text.secondary">{p.name}</Typography>
-          <Typography sx={{ fontSize: 38, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{duration(p.total)}</Typography>
+          <Typography sx={{ fontSize: 32, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{duration(p.total)}</Typography>
           <Typography variant="body2" color="text.secondary">Entre {hmShort(p.lo! / 3600)} y {hmShort(p.hi! / 3600)}, según el día y el recorrido</Typography>
           <Box sx={{ display: 'flex', gap: '3px', mt: 2 }} aria-hidden>
             {rows.map(({ l, s }, i) => [
@@ -50,7 +50,7 @@ function Prediction({ tri }: { tri: Tri }) {
           <Box sx={{ mt: 1.5 }}>
             {[...rows.map((r) => ({ key: r.l as string, label: SPORT[r.l].label, color: SPORTS[SPORT[r.l].group][mode], dist: r.dist, v: r.l === 'bike' && p.bikeW ? `${r.v} · ${p.bikeW} W` : r.v, s: r.s })),
               { key: 'trans', label: 'Transiciones', color: SPORTS.Otros[mode], dist: '', v: 'T1 + T2', s: p.trans }].map((r, i) => (
-              <Stack key={r.key} direction="row" spacing={1.25} sx={{ py: 0.9, borderTop: i ? 1 : 0, borderColor: 'divider', alignItems: 'center', fontVariantNumeric: 'tabular-nums' }}>
+              <Stack key={r.key} direction="row" spacing={1.5} sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', alignItems: 'center', fontVariantNumeric: 'tabular-nums' }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: r.color, flexShrink: 0 }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2" sx={{ fontWeight: 500 }}>{r.label}</Typography>
                   <Typography variant="caption" color="text.secondary">{[r.dist, r.v].filter(Boolean).join(' · ')}</Typography></Box>
@@ -59,7 +59,7 @@ function Prediction({ tri }: { tri: Tri }) {
             ))}
           </Box>
           {p.short.length > 0 && (
-            <Typography variant="body2" sx={{ mt: 1.5, p: 1.5, borderRadius: '14px', bgcolor: 'action.hover' }}>
+            <Typography variant="body2" sx={{ mt: 1.5, p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
               <b>Te falta fondo</b> para asegurar ese tiempo. En los últimos 2 meses, lo más largo ha sido {listEs(p.short.map((x) => (x.leg === 'swim'
                 ? `${int(x.have * 1000)} m nadando (lo ideal, ${int(x.need * 1000)})` : `${dec1(x.have).replace(',0', '')} km ${x.leg === 'bike' ? 'en bici' : 'corriendo'} (lo ideal, ${int(x.need)})`)))}.
             </Typography>
@@ -93,7 +93,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
     <>
       <Prediction tri={tri} />
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
         <Card sx={CARD_SX}>
           <Typography variant="subtitle1">Cómo repartes el tiempo</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Últimas 4 semanas completas: {dec1(b.hoursWeek4)} h por semana entre las tres</Typography>
@@ -115,7 +115,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
         </Card>
 
         <Card sx={CARD_SX}>
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><Typography variant="subtitle1">Tu forma en cada disciplina</Typography><InfoTip k="ctlSport" /></Stack>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="subtitle1">Tu forma en cada disciplina</Typography><InfoTip k="ctlSport" /></Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Carga media de 42 días; la línea son los últimos 6 meses</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
             {sports.map((k) => {
@@ -123,8 +123,8 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
               return (
                 <Box key={k} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" color="text.secondary">{SPORT[k].label}</Typography>
-                  <Typography sx={{ fontSize: 22, fontWeight: 600, lineHeight: 1.15 }}>{int(b.ctl[k].now)}
-                    <Box component="span" sx={{ fontSize: 12, fontWeight: 500, color: 'text.secondary', ml: 0.75 }}>{Math.abs(d) < 1 ? 'estable' : `${d > 0 ? '▲' : '▼'} ${int(Math.abs(d))} en 4 sem.`}</Box></Typography>
+                  <Typography sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.15 }}>{int(b.ctl[k].now)}
+                    <Box component="span" sx={{ fontSize: 12, fontWeight: 500, color: 'text.secondary', ml: 1 }}>{Math.abs(d) < 1 ? 'estable' : `${d > 0 ? '▲' : '▼'} ${int(Math.abs(d))} en 4 sem.`}</Box></Typography>
                   <Trend values={t} color={SPORTS[SPORT[k].group][mode]} />
                 </Box>
               );
@@ -156,7 +156,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
                   {r.legs.map((l, j) => <Box key={j} sx={{ flexGrow: l.s / r.total, flexBasis: 0, minWidth: 3, height: 8, borderRadius: 999,
                     bgcolor: SPORTS[l.leg === 'transition' || l.leg === 'other' ? 'Otros' : SPORT[l.leg].group][mode] }} />)}
                 </Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75, fontVariantNumeric: 'tabular-nums' }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, fontVariantNumeric: 'tabular-nums' }}>
                   {r.legs.filter((l) => l.leg !== 'transition' && l.leg !== 'other').map((l) => `${SPORT[l.leg as TriSport].label} ${duration(l.s)}`).join(' · ')}
                 </Typography>
               </Box>
@@ -169,7 +169,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
       <Card sx={{ ...CARD_SX, py: tri.bricks.length ? 1 : undefined }}>
         {tri.bricks.length ? tri.bricks.map((x, i) => (
           <Stack key={x.runId} direction="row" spacing={1.5} role="button" onClick={() => go(`act-${x.runId}`)}
-            sx={{ py: 1.1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
+            sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
             <Typography variant="body2" color="text.secondary" sx={{ width: 52, flexShrink: 0 }}>{dateShort(toDate(x.d))}</Typography>
             <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>{x.bikeKm ? `${dec1(x.bikeKm)} km` : `${x.bikeMin} min`} de bici + {x.runKm ? `${dec1(x.runKm)} km` : `${x.runMin} min`} corriendo</Typography>
             {x.pace ? <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{pace(x.pace)}</Typography> : null}

@@ -23,7 +23,7 @@ function Gauge({ pct, color }: { pct: number; color: string }) {
         <path d={arc} fill="none" stroke={color} strokeWidth={9} strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />
       </svg>
       <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center' }}>
-        <Typography component="span" sx={{ fontSize: 30, fontWeight: 500, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{pct}</Typography>
+        <Typography component="span" sx={{ fontSize: 28, fontWeight: 500, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{pct}</Typography>
         <Typography component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.25 }}>%</Typography>
       </Box>
     </Box>
@@ -56,10 +56,8 @@ export function GoalOddsCard({ data, go }: { data: GarminData; go: (k: string) =
   const verdict = o.pct >= 65 ? 'Vas bien encaminado' : o.pct >= 35 ? 'Posible, pero hay que cumplir' : 'Ahora mismo, difícil';
   const raceDay = toDate(o.raceDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
   return (
-    <Card onClick={() => go('plan')} sx={{ ...CARD_SX, mb: 2, cursor: 'pointer', background: mode === 'dark'
-      ? `linear-gradient(135deg, color-mix(in srgb, ${color} 16%, transparent), transparent 60%)`
-      : `linear-gradient(135deg, color-mix(in srgb, ${color} 12%, #fff), #fff 60%)` }}>
-      <Typography variant="overline" color="text.secondary" sx={{ display: 'block', lineHeight: 1.5 }}>
+    <Card onClick={() => go('plan')} sx={{ ...CARD_SX, mb: 2, cursor: 'pointer' }}>
+      <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>
         Tus opciones · {o.goal} en {o.goalTime}
       </Typography>
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mt: 1 }}>
@@ -77,7 +75,7 @@ export function GoalOddsCard({ data, go }: { data: GarminData; go: (k: string) =
         </Box>
       </Box>
       <Spark hist={hist} color={color} />
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1.25, '& b': { color: 'text.primary', fontWeight: 500 } }}>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, '& b': { color: 'text.primary', fontWeight: 500 } }}>
         {o.needVdot == null || o.gain == null ? <>Suma tu nado, tu bici, tu carrera y las transiciones con tu nivel de ahora en cada una. {o.adherence != null ? `Cumples el ${o.adherence} % del plan.` : 'Cumplir el plan es lo que más lo mueve.'}</> : <>
         Necesitas un nivel (VDOT) de <b>{dec1(o.needVdot)}</b> y tienes <b>{dec1(o.vdot)}</b>.
         {o.gain > 0 ? <> Si sigues {o.adherence != null ? `cumpliendo el ${o.adherence} % del plan` : 'el plan'}, ganarías unos <b>{dec1(o.gain)}</b>.</>

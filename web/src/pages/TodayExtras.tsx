@@ -15,7 +15,7 @@ import LocalFireDepartmentRounded from '@mui/icons-material/LocalFireDepartmentR
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import { isoLocal, streaks, toDate, type Alert, type GarminData, type WeekStats } from '../data';
 import { dateShort, dec1, hm, int } from '../format';
-import { CATEGORY, useResolvedMode } from '../theme';
+import { R, CATEGORY, useResolvedMode } from '../theme';
 import { AiBadge, CARD_SX, IconBubble, InfoTip } from '../ui';
 import { Rich } from '../rich';
 
@@ -41,13 +41,15 @@ export function Alerts({ alerts }: { alerts?: Alert[] }) {
         const color = CATEGORY[a.category]?.[mode] ?? CATEGORY.energy[mode];
         return (
           <Card key={a.id} sx={{ ...CARD_SX, py: 2, display: 'flex', gap: 2, alignItems: 'flex-start',
-            bgcolor: alpha(color, mode === 'dark' ? 0.14 : 0.09), border: 1, borderColor: alpha(color, 0.3) }}>
+            bgcolor: `color-mix(in srgb, ${color} 6%, var(--mui-palette-background-paper))`, borderColor: alpha(color, 0.25) }}>
             <IconBubble color={color} size={36}><InfoOutlined /></IconBubble>
-            <Box sx={{ flex: 1 }}>
-              <Typography variant="subtitle1">{a.title}</Typography>
-              <Typography color="text.secondary">{a.body}</Typography>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Typography variant="subtitle1">{a.title}</Typography>
+                <IconButton size="small" aria-label="Ocultar aviso" onClick={() => hide(a)} sx={{ mt: '-3px', mr: '-5px !important' }}><CloseRounded fontSize="small" /></IconButton>
+              </Stack>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{a.body}</Typography>
             </Box>
-            <IconButton size="small" aria-label="Ocultar aviso" onClick={() => hide(a)}><CloseRounded fontSize="small" /></IconButton>
           </Card>
         );
       })}
@@ -69,11 +71,11 @@ export function ReadinessCard({ data }: { data: GarminData }) {
     return (
       <Card sx={{ ...CARD_SX, mb: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
         <Box sx={{ width: 64, height: 64, borderRadius: '50%', border: '6px solid', borderColor: 'divider', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-          <Typography sx={{ fontSize: 22, fontWeight: 500, color: 'text.secondary' }}>—</Typography>
+          <Typography sx={{ fontSize: 20, fontWeight: 500, color: 'text.secondary' }}>—</Typography>
         </Box>
         <Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.5 }}>Preparación</Typography>
+            <Typography variant="overline" color="text.secondary">Preparación</Typography>
             <InfoTip k="readiness" />
           </Stack>
           <Typography sx={{ fontWeight: 500 }}>Aún no hay datos de esta noche</Typography>
@@ -83,21 +85,20 @@ export function ReadinessCard({ data }: { data: GarminData }) {
     );
   }
   return (
-    <Card sx={{ ...CARD_SX, mb: 2, background: mode === 'dark'
-      ? `linear-gradient(135deg, ${alpha(color, 0.16)}, transparent 60%)` : `linear-gradient(135deg, ${alpha(color, 0.12)}, #fff 60%)` }}>
+    <Card sx={{ ...CARD_SX, mb: 2 }}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2, md: 5 }} sx={{ alignItems: { md: 'center' } }}>
         <Stack direction="row" spacing={3} sx={{ alignItems: 'center' }}>
           <Box sx={{ position: 'relative', width: 150, height: 150, flexShrink: 0 }}>
             <Gauge width={150} height={150} value={r.score} valueMax={100} innerRadius="80%" outerRadius="100%" cornerRadius="50%" text=""
               sx={{ [`& .${gaugeClasses.valueArc}`]: { fill: color, transition: 'd .55s cubic-bezier(.22, 1, .36, 1)' }, [`& .${gaugeClasses.referenceArc}`]: { fill: alpha(color, 0.16) } }} />
             <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center' }}>
-              <Typography sx={{ fontSize: 40, fontWeight: 500, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{r.score}</Typography>
+              <Typography sx={{ fontSize: 36, fontWeight: 500, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{r.score}</Typography>
               <Typography variant="caption" color="text.secondary">de 100</Typography>
             </Box>
           </Box>
           <Box>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Typography variant="overline" color="text.secondary" sx={{ lineHeight: 1.5 }}>Preparación</Typography>
+              <Typography variant="overline" color="text.secondary">Preparación</Typography>
               <InfoTip k="readiness" />
             </Stack>
             <Typography sx={{ fontSize: 28, fontWeight: 500, color, lineHeight: 1.2 }}>{r.label}</Typography>
@@ -105,7 +106,7 @@ export function ReadinessCard({ data }: { data: GarminData }) {
             {r.date !== today && <Typography variant="caption" color="text.secondary">Con datos del {dateShort(toDate(r.date))}</Typography>}
           </Box>
         </Stack>
-        <Box sx={{ flex: 1, display: 'grid', gap: { xs: 1.5, sm: 1.75 }, columnGap: { xs: 2, sm: 3 }, gridTemplateColumns: '1fr 1fr' }}>
+        <Box sx={{ flex: 1, display: 'grid', gap: { xs: 1.5, sm: 2 }, columnGap: { xs: 2, sm: 3 }, gridTemplateColumns: '1fr 1fr' }}>
           {r.parts.map((p) => {
             const c = READY_COLOR(p.score, mode);
             return (
@@ -114,7 +115,7 @@ export function ReadinessCard({ data }: { data: GarminData }) {
                   <Typography variant="body2" sx={{ fontWeight: 500 }}>{p.label}</Typography>
                   <Typography variant="body2" color="text.secondary">{p.score}</Typography>
                 </Stack>
-                <Box sx={{ height: 6, borderRadius: 999, bgcolor: alpha(c, 0.16), my: 0.75, overflow: 'hidden' }}>
+                <Box sx={{ height: 6, borderRadius: 999, bgcolor: alpha(c, 0.16), my: 1, overflow: 'hidden' }}>
                   <Box sx={{ width: `${p.score}%`, height: '100%', bgcolor: c, borderRadius: 999 }} />
                 </Box>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35 }}>{p.detail}</Typography>
@@ -169,7 +170,7 @@ export function Goals({ data }: { data: GarminData }) {
         const done = g.value >= g.max;
         const left = Math.max(0, g.max - g.value);
         return (
-          <Card key={g.key} sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 1.25 }}>
+          <Card key={g.key} sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 1.5 }}>
             <MiniRing value={g.value} max={g.max} color={color} center={`${int(g.value)}/${int(g.max)}`} sub={g.sub} />
             <Typography variant="subtitle2" sx={{ maxWidth: '100%', textWrap: 'balance', lineHeight: 1.3 }}>{g.label}</Typography>
             <Typography variant="body2" sx={{ maxWidth: '100%', textWrap: 'balance', lineHeight: 1.3, color: done ? 'success.main' : 'text.secondary', fontWeight: done ? 500 : 400 }}>
@@ -178,7 +179,7 @@ export function Goals({ data }: { data: GarminData }) {
             <Typography variant="caption" color="text.secondary" sx={{ mt: 'auto', maxWidth: '100%', textWrap: 'balance', lineHeight: 1.35 }}>
               {g.streak ? (
                 <>
-                  <LocalFireDepartmentRounded sx={{ fontSize: 15, verticalAlign: '-3px', mr: 0.25, color: g.streak.current ? '#E8710A' : 'text.disabled' }} />
+                  <LocalFireDepartmentRounded sx={{ fontSize: 14, verticalAlign: '-3px', mr: 0.25, color: g.streak.current ? '#E8710A' : 'text.disabled' }} />
                   Racha {g.streak.current} · mejor {g.streak.best}
                 </>
               ) : 'Meta semanal'}
@@ -215,13 +216,11 @@ export function WeekCard({ data }: { data: GarminData }) {
   const color = CATEGORY.energy[mode];
   return (
     <Card sx={{ ...CARD_SX }}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }} spacing={2}>
-        <Box>
-          <Typography variant="overline" color="text.secondary">Semana del {dateShort(toDate(L.start))} al {dateShort(toDate(L.end))}</Typography>
-          <Typography variant="h6" sx={{ lineHeight: 1.3 }}>{w.title ?? (L.daysWorn < 2 ? 'Semana con muy pocos datos del reloj' : 'Tu semana')}</Typography>
-        </Box>
+      <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Typography variant="overline" color="text.secondary">{dateShort(toDate(L.start))} – {dateShort(toDate(L.end))}</Typography>
         {w.generatedAt && <AiBadge at={w.generatedAt} />}
       </Stack>
+      <Typography variant="h6" sx={{ mt: 0.5, mb: 2, textWrap: 'pretty' }}>{w.title ?? (L.daysWorn < 2 ? 'Semana con muy pocos datos del reloj' : 'Tu semana')}</Typography>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(3, 1fr)', md: 'repeat(6, 1fr)' }, mb: (w.went_well?.length || w.worse?.length) ? 2.5 : 0 }}>
         <Delta label="Sueño medio" a={L.sleepH} b={P.sleepH} fmt={hm} good="up" />
         <Delta label="Pasos al día" a={L.steps} b={P.steps} fmt={int} good="up" />
@@ -233,16 +232,16 @@ export function WeekCard({ data }: { data: GarminData }) {
         {(L.swimKm || P.swimKm) ? <Delta label="Metros nadados" a={L.swimKm} b={P.swimKm} fmt={(v) => `${int(v * 1000)} m`} good="up" /> : null}
       </Box>
       {(w.went_well?.length || w.worse?.length || w.goal) ? (
-        <Stack spacing={1.25}>
+        <Stack spacing={1.5}>
           {w.went_well?.map((t, i) => (
-            <Stack key={`g${i}`} direction="row" spacing={1.25}><CheckCircleRounded sx={{ fontSize: 20, color: CATEGORY.activity[mode], mt: 0.2 }} /><Typography color="text.secondary"><Rich>{t}</Rich></Typography></Stack>
+            <Stack key={`g${i}`} direction="row" spacing={1.5}><CheckCircleRounded sx={{ fontSize: 20, color: CATEGORY.activity[mode], mt: 0.25 }} /><Typography color="text.secondary"><Rich>{t}</Rich></Typography></Stack>
           ))}
           {w.worse?.map((t, i) => (
-            <Stack key={`w${i}`} direction="row" spacing={1.25}><TrendingDownRounded sx={{ fontSize: 20, color: CATEGORY.stress[mode], mt: 0.2 }} /><Typography color="text.secondary"><Rich>{t}</Rich></Typography></Stack>
+            <Stack key={`w${i}`} direction="row" spacing={1.5}><TrendingDownRounded sx={{ fontSize: 20, color: CATEGORY.stress[mode], mt: 0.25 }} /><Typography color="text.secondary"><Rich>{t}</Rich></Typography></Stack>
           ))}
           {w.goal && (
-            <Stack direction="row" spacing={1.25} sx={{ p: 1.5, borderRadius: '14px', bgcolor: alpha(color, 0.08) }}>
-              <FlagRounded sx={{ fontSize: 20, color, mt: 0.2 }} /><Typography><b>Para esta semana:</b> <Rich>{w.goal}</Rich></Typography>
+            <Stack direction="row" spacing={1.5} sx={{ p: 1.5, borderRadius: R.box, bgcolor: alpha(color, 0.08) }}>
+              <FlagRounded sx={{ fontSize: 20, color, mt: 0.25 }} /><Typography><b>Para esta semana:</b> <Rich>{w.goal}</Rich></Typography>
             </Stack>
           )}
         </Stack>

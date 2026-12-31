@@ -76,6 +76,7 @@ import { WelcomeTour } from './tour';
 import NewReleasesOutlined from '@mui/icons-material/NewReleasesOutlined';
 import LockRounded from '@mui/icons-material/LockRounded';
 import { BRAND, BRAND_INK, brandTint, sectionInk } from './brand/colors';
+import { R, SEG_CHIP } from './theme';
 
 type Page = { key: string; label: string; icon: ReactElement; render: (d: GarminData, go: (k: string) => void) => ReactElement };
 
@@ -134,9 +135,9 @@ function ModeMenu({
   const activeMode = opts.find((o) => o.v === mode)?.v ?? 'system';
   const initial = ((me?.name || me?.email || 'R').trim()[0] || 'R').toUpperCase();
   const planBadge = me?.plan === 'comp' ? 'Cortesía' : me?.plan === 'founder' && me?.entitled ? 'Fundadores' : me?.entitled ? 'Plus' : 'Gratis';
-  const itemSx = { minHeight: 44, mx: 0.5, px: 1.25, py: 0.75, borderRadius: '12px', gap: 0.5 } as const;
+  const itemSx = { minHeight: 44, mx: 0.5, px: 1.5, py: 1, borderRadius: R.box, gap: 0.5 } as const;
   const iconBoxSx = {
-    width: 32, height: 32, borderRadius: '10px', display: 'grid', placeItems: 'center', flexShrink: 0,
+    width: 32, height: 32, borderRadius: R.control, display: 'grid', placeItems: 'center', flexShrink: 0,
     bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)', color: 'text.secondary',
   } as const;
 
@@ -149,7 +150,7 @@ function ModeMenu({
             bgcolor: anchor ? brandTint(16) : brandTint(10),
             '&:hover': { bgcolor: brandTint(18), borderColor: BRAND } }}>
           <Box sx={{ width: 28, height: 28, borderRadius: '50%', display: 'grid', placeItems: 'center',
-            bgcolor: BRAND, color: '#FFFFFF', fontSize: 13, fontWeight: 700, lineHeight: 1 }}>
+            bgcolor: BRAND, color: '#FFFFFF', fontSize: 13, fontWeight: 600, lineHeight: 1 }}>
             {initial}
           </Box>
         </IconButton>
@@ -157,44 +158,44 @@ function ModeMenu({
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        slotProps={{ paper: { sx: { mt: 1, width: 296, maxWidth: 'calc(100vw - 24px)', borderRadius: '22px', p: 0.75,
+        slotProps={{ paper: { sx: { mt: 1, width: 296, maxWidth: 'calc(100vw - 24px)', borderRadius: R.card, p: 1,
           border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
           boxShadow: '0 10px 36px rgba(0,0,0,.14), 0 2px 8px rgba(0,0,0,.06)' } } }}>
         {me && (
           <Box onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}
-            sx={{ mx: 0.5, mt: 0.25, mb: 1, p: 1.5, borderRadius: '16px', cursor: 'pointer',
+            sx={{ mx: 0.5, mt: 0.25, mb: 1, p: 1.5, borderRadius: R.box, cursor: 'pointer',
               background: `linear-gradient(135deg, ${brandTint(14)} 0%, ${brandTint(5)} 100%)`,
               border: '1px solid', borderColor: brandTint(20),
-              display: 'flex', alignItems: 'center', gap: 1.25,
+              display: 'flex', alignItems: 'center', gap: 1.5,
               transition: 'background-color .15s ease, transform .15s ease',
               '&:hover': { borderColor: brandTint(38) }, '&:active': { transform: 'scale(0.985)' } }}>
             <Box sx={{ width: 38, height: 38, borderRadius: '50%', display: 'grid', placeItems: 'center',
-              bgcolor: BRAND, color: '#FFFFFF', fontWeight: 700, fontSize: 15, flexShrink: 0 }}>
+              bgcolor: BRAND, color: '#FFFFFF', fontWeight: 600, fontSize: 14, flexShrink: 0 }}>
               {initial}
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography sx={{ fontWeight: 600, fontSize: 14.5, lineHeight: 1.2 }} noWrap>{me.name || 'Tu cuenta'}</Typography>
-                <Box component="span" sx={{ px: 1, py: 0.2, borderRadius: 999, fontSize: 11, fontWeight: 700,
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                <Typography sx={{ fontWeight: 600, fontSize: 14, lineHeight: 1.2 }} noWrap>{me.name || 'Tu cuenta'}</Typography>
+                <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 11, fontWeight: 600,
                   bgcolor: me.entitled || me.plan === 'comp' ? BRAND : 'color-mix(in srgb, var(--mui-palette-text-primary) 10%, transparent)',
                   color: me.entitled || me.plan === 'comp' ? '#FFFFFF' : 'text.secondary', flexShrink: 0 }}>
                   {planBadge}
                 </Box>
               </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.2 }} noWrap>{me.email}</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }} noWrap>{me.email}</Typography>
             </Box>
           </Box>
         )}
 
         {/* Selector compacto de tema en una sola fila */}
-        <Box sx={{ mx: 0.5, mb: 1, p: 0.5, borderRadius: 999, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 0.5,
+        <Box sx={{ mx: 0.5, mb: 1, p: 0.5, borderRadius: R.seg, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 0.5,
           bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)' }}>
           {opts.map((o) => {
             const sel = o.v === activeMode;
             return (
               <Box key={o.v} component="button" type="button" onClick={() => { haptic('tap'); setMode(o.v); }}
-                sx={{ py: 0.65, px: 1, border: 0, borderRadius: 999, cursor: 'pointer', font: 'inherit',
-                  fontSize: 12.5, fontWeight: sel ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.6,
+                sx={{ py: 0.75, px: 1, border: 0, borderRadius: R.control, cursor: 'pointer', font: 'inherit',
+                  fontSize: 12, fontWeight: sel ? 600 : 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5,
                   color: sel ? BRAND_INK : 'text.secondary', bgcolor: sel ? 'background.paper' : 'transparent',
                   boxShadow: sel ? '0 1px 3px rgba(0,0,0,.12)' : 'none', transition: 'all .18s ease' }}>
                 {o.icon}{o.label}
@@ -241,7 +242,7 @@ function ModeMenu({
               secondary={pushActive ? 'Activos (7:30) · pulsa para probar' : 'Resumen y sesión a las 7:30'}
               slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500 } }, secondary: { sx: { fontSize: 12 } } }} />
             <Box component="span" sx={{
-              px: 0.9, py: 0.2, borderRadius: 999, fontSize: 11, fontWeight: 600, flexShrink: 0,
+              px: 1, py: 0.25, borderRadius: R.tag, fontSize: 11, fontWeight: 600, flexShrink: 0,
               bgcolor: pushActive ? brandTint(14) : 'color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
               color: pushActive ? BRAND_INK : 'text.secondary',
             }}>
@@ -250,7 +251,7 @@ function ModeMenu({
           </MenuItem>
         )}
 
-        <Divider sx={{ my: 0.75, mx: 1 }} />
+        <Divider sx={{ my: 1, mx: 1 }} />
 
         <MenuItem sx={itemSx} onClick={() => { setAnchor(null); window.dispatchEvent(new CustomEvent('open-plan')); }}>
           <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={{ ...iconBoxSx, color: BRAND_INK, bgcolor: brandTint(12) }}><WorkspacePremiumOutlined fontSize="small" /></Box></ListItemIcon>
@@ -279,7 +280,7 @@ function ModeMenu({
           </MenuItem>
         )}
 
-        {(remote || me?.role === 'friend') && <Divider sx={{ my: 0.75, mx: 1 }} />}
+        {(remote || me?.role === 'friend') && <Divider sx={{ my: 1, mx: 1 }} />}
 
         {remote && (
           <MenuItem component="a" href="/auth/logout" sx={itemSx}>
@@ -295,7 +296,7 @@ function ModeMenu({
               </Box>
             </ListItemIcon>
             <ListItemText primary="Borrar mi cuenta" secondary="Elimina cuenta y datos"
-              slotProps={{ primary: { sx: { fontSize: 13.5, fontWeight: 500, color: 'error.main' } }, secondary: { sx: { fontSize: 11.5 } } }} />
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 500, color: 'error.main' } }, secondary: { sx: { fontSize: 12 } } }} />
           </MenuItem>
         )}
       </Menu>
@@ -331,10 +332,10 @@ function SubTabs({ section, page, go, owner }: { section: Section; page: string;
   const activeIdx = Math.max(0, tabs.indexOf(SUB_PARENT[page] ?? page));
   return (
     <Box sx={{ position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`,
-      p: 0.5, borderRadius: 999, mb: { xs: 2.5, sm: 3 }, width: { xs: '100%', sm: 'fit-content' }, minWidth: { sm: tabs.length * 108 },
+      p: 0.5, borderRadius: R.seg, mb: 3, width: { xs: '100%', sm: 'fit-content' }, minWidth: { sm: tabs.length * 108 },
       bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)' }}>
       <Box aria-hidden sx={{
-        position: 'absolute', top: 4, bottom: 4, borderRadius: 999, bgcolor: 'background.paper',
+        position: 'absolute', top: 4, bottom: 4, borderRadius: R.control, bgcolor: SEG_CHIP,
         boxShadow: '0 1px 4px rgba(0,0,0,.10), 0 0 0 0.5px rgba(0,0,0,.04)',
         width: `calc((100% - 8px) / ${tabs.length})`,
         left: `calc(4px + (100% - 8px) / ${tabs.length} * ${activeIdx})`,
@@ -344,7 +345,7 @@ function SubTabs({ section, page, go, owner }: { section: Section; page: string;
         const on = k === (SUB_PARENT[page] ?? page);
         return (
           <Box key={k} component="button" onClick={() => { haptic('tap'); go(k); }}
-            sx={{ position: 'relative', zIndex: 1, px: { xs: many ? 0.5 : 1, sm: 2.25 }, py: 1, border: 0, borderRadius: 999, cursor: 'pointer',
+            sx={{ position: 'relative', zIndex: 1, px: { xs: many ? 0.5 : 1, sm: 2 }, py: 1, border: 0, borderRadius: R.control, cursor: 'pointer',
               font: 'inherit', fontSize: { xs: many ? 13 : 14, sm: 14 }, fontWeight: on ? 600 : 500, whiteSpace: 'nowrap', minWidth: 0,
               color: on ? sectionInk(section.key) : 'text.secondary', background: 'transparent',
               transition: 'color .2s ease, transform .18s ease', '&:active': { transform: 'scale(0.96)' } }}>
@@ -376,9 +377,9 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
       display: 'flex', gap: 1, alignItems: 'center', maxWidth: 520, mx: 'auto', transform: 'translateZ(0)',
       // Con el teclado abierto se esconde: si no, se queda flotando encima del teclado o a media pantalla.
       'html[data-kb="1"] &': { display: 'none' } }}>
-      <Box sx={{ ...glass, flex: 1, height: 64, borderRadius: 999, display: 'flex', p: 0.5, position: 'relative' }}>
+      <Box sx={{ ...glass, flex: 1, height: 64, borderRadius: R.dialog, display: 'flex', p: 0.5, position: 'relative' }}>
         {/* Burbuja que se desliza hasta la sección activa (efecto líquido, con rebote suave) */}
-        <Box aria-hidden sx={{ position: 'absolute', top: 4, bottom: 4, borderRadius: 999, bgcolor: brandTint(15, sectionInk(current.key)),
+        <Box aria-hidden sx={{ position: 'absolute', top: 4, bottom: 4, borderRadius: R.card, bgcolor: brandTint(15, sectionInk(current.key)),
           width: `calc((100% - 8px) / ${SECTIONS.length})`,
           left: `calc(4px + (100% - 8px) / ${SECTIONS.length} * ${Math.max(0, SECTIONS.findIndex((x) => x.key === current.key))})`,
           transition: 'left 560ms cubic-bezier(.34,1.4,.64,1), width 560ms cubic-bezier(.34,1.4,.64,1), background-color .4s ease',
@@ -387,13 +388,13 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
           const on = sec.key === current.key;
           return (
             <Box key={sec.key} component="button" onClick={() => { haptic('tap'); go(last[sec.key] ?? sec.pages[0]); }} aria-label={sec.label}
-              sx={{ flex: 1, border: 0, borderRadius: 999, cursor: 'pointer', font: 'inherit', display: 'flex', flexDirection: 'column',
+              sx={{ flex: 1, border: 0, borderRadius: R.card, cursor: 'pointer', font: 'inherit', display: 'flex', flexDirection: 'column',
                 alignItems: 'center', justifyContent: 'center', gap: 0.25, color: on ? sectionInk(sec.key) : 'text.secondary',
                 position: 'relative', zIndex: 1, background: 'transparent',
                 transition: 'color .3s ease, transform .45s cubic-bezier(.34,1.4,.64,1)',
                 transform: on ? 'scale(1.04)' : 'scale(1)',
                 '&:active': { transform: 'scale(0.94)' },
-                '& svg': { fontSize: 23, transition: 'transform .5s cubic-bezier(.34,1.4,.64,1)' },
+                '& svg': { fontSize: 24, transition: 'transform .5s cubic-bezier(.34,1.4,.64,1)' },
                 '&:hover svg': { transform: 'translateY(-1px)' } }}>
               <Box sx={{ position: 'relative', display: 'flex' }}>
                 {sec.icon}
@@ -406,9 +407,9 @@ function GlassNav({ current, go, last, sections: SECTIONS }: { current: Section;
         })}
       </Box>
       <Box component="button" data-chat-btn aria-label="Pregúntale a la IA" onClick={() => { haptic('tap'); window.dispatchEvent(new Event('open-chat')); }}
-        sx={{ ...chatBtn, width: 64, height: 64, borderRadius: '50%', cursor: 'pointer', display: 'grid', placeItems: 'center',
+        sx={{ ...chatBtn, width: 64, height: 64, borderRadius: R.dialog, cursor: 'pointer', display: 'grid', placeItems: 'center',
           transition: 'transform .3s cubic-bezier(.34,1.4,.64,1)', '&:active': { transform: 'scale(0.9)' },
-          color: '#FFFFFF', '& svg': { fontSize: 26 } }}>
+          color: '#FFFFFF', '& svg': { fontSize: 24 } }}>
         <AutoAwesomeRounded />
       </Box>
     </Box>
@@ -544,10 +545,10 @@ export default function App() {
       <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3, textAlign: 'center' }}>
         {meError
           ? <Stack spacing={2} sx={{ alignItems: 'center' }}><Typography color="text.secondary">{meError}</Typography>
-              <Button href="./" variant="outlined" sx={{ borderRadius: 999 }}>Reintentar</Button></Stack>
+              <Button href="./" variant="outlined">Reintentar</Button></Stack>
           : me?.hasData && !checking
             ? <Stack spacing={2} sx={{ alignItems: 'center' }}><Typography color="text.secondary">No hemos podido cargar tus datos.</Typography>
-                <Button onClick={() => { check(); }} variant="outlined" sx={{ borderRadius: 999 }}>Reintentar</Button></Stack>
+                <Button onClick={() => { check(); }} variant="outlined">Reintentar</Button></Stack>
             : <Typography color="text.secondary">Cargando tus datos…</Typography>}
       </Box>
     );
@@ -573,7 +574,7 @@ export default function App() {
         // Con un diálogo a pantalla completa (novedades, comida…) la cabecera se quita de en medio para que no asome.
         'html:has(.MuiDialog-paperFullScreen) &': { visibility: 'hidden' } }}>
         <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 2 }}>
-          <Toolbar disableGutters sx={{ gap: { xs: 0.75, sm: 1.5 }, minHeight: { xs: 56, sm: 68 } }}>
+          <Toolbar disableGutters sx={{ gap: { xs: 1, sm: 1.5 }, minHeight: { xs: 56, sm: 68 } }}>
             {mobile ? (
               <Box sx={{ flex: 1, minWidth: 0, lineHeight: 1 }}>
                 <Box component="button" aria-label="Ir al inicio" onClick={goHome}
@@ -609,7 +610,7 @@ export default function App() {
             )}
             {Date.now() - new Date(`${LATEST.date}T00:00:00`).getTime() < 30 * 864e5 && (
               <Tooltip title="Novedades">
-                <IconButton data-new="news-button" aria-label="Novedades" onClick={() => window.dispatchEvent(new Event('open-whatsnew'))} sx={{ color: 'primary.main', p: { xs: 0.75, sm: 1 } }}>
+                <IconButton data-new="news-button" aria-label="Novedades" onClick={() => window.dispatchEvent(new Event('open-whatsnew'))} sx={{ color: 'primary.main', p: { xs: 1, sm: 1 } }}>
                   <NewReleasesOutlined />
                 </IconButton>
               </Tooltip>
@@ -625,14 +626,14 @@ export default function App() {
 
       <Container maxWidth="lg" sx={{ pt: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}>
         {me?.status === 'key_invalid' && (
-          <Alert severity="warning" sx={{ borderRadius: '16px', mb: 2 }}
+          <Alert severity="warning" sx={{ mb: 2 }}
             action={<Button color="inherit" size="small" onClick={() => setDialog('key')}>Poner clave nueva</Button>}>
             Garmin ya no acepta tu clave (puede haber caducado): tus datos no se actualizan.
           </Alert>
         )}
         {me && <GoogleHealthAlert me={me} onSynced={setInfo} />}
         {!hasData && me && (
-          <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}
+          <Alert severity="info" sx={{ mb: 2 }}
             action={<Button color="inherit" size="small" onClick={openOnboarding}>{me.status === 'active' ? 'Ver estado' : 'Conectar datos'}</Button>}>
             {me.status === 'active' && me.sync?.empty
               ? `${srcName} todavía no tiene datos tuyos. Cuando sincronice pasos o entrenos aparecerán aquí solos; mientras tanto puedes usar Comida, Tu plan y ajustes.`
@@ -642,12 +643,12 @@ export default function App() {
           </Alert>
         )}
         {me?.sync?.status === 'running' && me.sync.backfill && (
-          <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}>
+          <Alert severity="info" sx={{ mb: 2 }}>
             Seguimos bajando tu historial de {srcName}: algunas gráficas se completarán en unos minutos.
           </Alert>
         )}
         {me && me.budgetUsd > 0 && me.monthSpendUsd >= me.budgetUsd && (
-          <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}>
+          <Alert severity="info" sx={{ mb: 2 }}>
             Has usado el tope de IA de este mes{isOwner ? ` (${me.budgetUsd} $)` : ''}. Los textos del coach y el chat vuelven el día 1; tus datos se siguen actualizando.
           </Alert>
         )}
@@ -660,7 +661,7 @@ export default function App() {
             onRefresh={me?.source === 'google' ? undefined : () => { haptic('tap'); track('act', 'activity-refresh'); sync(actId); }}
             back={() => (window.history.length > 1 ? window.history.back() : go('entreno'))} /></Box></ErrorBoundary>
           : <ErrorBoundary key={pageKey}><Box className="gs-page-enter">{current.render(viewData, go)}</Box></ErrorBoundary>}
-        <Typography variant="caption" color="text.disabled" sx={{ display: 'block', textAlign: 'center', mt: 6 }}>
+        <Typography variant="caption" color="text.disabled" sx={{ display: 'block', textAlign: 'center', textWrap: 'balance', mt: 6 }}>
           {me?.source === 'google' ? 'Datos de Google Health' : 'Datos de Garmin Connect'} · No es consejo médico · {hasData ? `actualizado ${relative(generated, now)}` : 'sin datos todavía'}
         </Typography>
       </Container>
@@ -682,7 +683,7 @@ export default function App() {
       <Snackbar open={!!info} autoHideDuration={9000} onClose={() => setInfo(null)} message={info}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         sx={{ ...(mobile ? { bottom: 'calc(max(10px, env(safe-area-inset-bottom) - 12px) + 76px) !important' } : {}),
-          '& .MuiSnackbarContent-root': { maxWidth: 520, fontSize: 15, lineHeight: 1.4, borderRadius: '16px' } }} />
+          '& .MuiSnackbarContent-root': { maxWidth: 520, fontSize: 14, lineHeight: 1.4, borderRadius: R.box } }} />
       <Snackbar open={fresh} autoHideDuration={4000} onClose={clearFresh} message="Datos actualizados"
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         sx={mobile ? { bottom: 'calc(max(10px, env(safe-area-inset-bottom) - 12px) + 76px) !important' } : undefined} />

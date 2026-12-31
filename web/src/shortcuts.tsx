@@ -19,6 +19,7 @@ import type { GarminData } from './data';
 import { haptic } from './haptics';
 import { sectionInk } from './brand/colors';
 import { IconBubble } from './ui';
+import { R } from './theme';
 
 const mark = (key: string) => { try { sessionStorage.setItem(key, '1'); } catch { /* sin almacenamiento: se abre la página sin el diálogo */ } };
 
@@ -55,14 +56,14 @@ export function Shortcuts({ data, go }: { data: GarminData; go: (k: string) => v
         display: 'grid', gridTemplateColumns: { xs: `repeat(${items.length}, minmax(0, 1fr))`, sm: `repeat(${items.length}, 92px)` } }}>
       {items.map((s) => (
         <ButtonBase key={s.key} data-shortcut={s.key} aria-label={s.hint} title={s.hint} onClick={() => { haptic('tap'); s.run(); }}
-          sx={{ minWidth: 0, minHeight: 68, py: 0.75, borderRadius: '18px', display: 'flex', flexDirection: 'column', gap: 0.75,
+          sx={{ minWidth: 0, minHeight: 68, py: 1, borderRadius: R.card, display: 'flex', flexDirection: 'column', gap: 1,
             alignItems: 'center', justifyContent: 'center', font: 'inherit', color: 'text.primary',
             transition: 'transform .25s cubic-bezier(.34,1.4,.64,1), background-color .15s',
             '&:active': { transform: 'scale(0.92)' },
             '@media (hover: hover)': { '&:hover': { bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 5%, transparent)' } },
             '&.Mui-focusVisible': { outline: '2px solid', outlineColor: sectionInk(s.section), outlineOffset: -2 } }}>
           <IconBubble color={sectionInk(s.section)} size={44}>{s.icon}</IconBubble>
-          <Box component="span" sx={{ fontSize: { xs: 11.5, sm: 13 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.01em',
+          <Box component="span" sx={{ fontSize: { xs: 12, sm: 13 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.01em',
             maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.label}</Box>
         </ButtonBase>
       ))}

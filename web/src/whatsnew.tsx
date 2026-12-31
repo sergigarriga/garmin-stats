@@ -42,7 +42,7 @@ import DashboardRounded from '@mui/icons-material/DashboardRounded';
 import TodayRounded from '@mui/icons-material/TodayRounded';
 import DateRangeRounded from '@mui/icons-material/DateRangeRounded';
 import { call, type Me } from './account';
-import { useResolvedMode } from './theme';
+import { R, useResolvedMode } from './theme';
 import { spotlight } from './spotlight';
 
 type Color = { light: string; dark: string };
@@ -73,6 +73,8 @@ export const RELEASES: Release[] = [
         body: 'Bici en km/h y vatios, natación en minutos por 100 m, récords por deporte y un filtro para ver solo el que quieras.' },
       { icon: <BalanceRounded />, color: C.purple, title: 'Carga más justa', where: 'Entreno · Actividades', go: 'entreno',
         body: 'Las salidas en bici sin pulso ya cuentan (con tus vatios) y las sesiones grabadas dos veces cuentan una. Tu forma y tu fatiga pueden cambiar un poco.' },
+      { icon: <DashboardRounded />, color: C.blue, title: 'Diseño más limpio',
+        body: 'Las mismas esquinas, los mismos espacios y los mismos botones en todas las pantallas. Las gráficas llegan al borde y ya no cortan sus números.' },
     ],
   },
   {
@@ -272,23 +274,23 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
         display: 'flex', flexDirection: 'column', maxHeight: full ? 'none' : 'calc(100% - 48px)',
         ...(full ? { position: 'fixed', inset: 0, height: 'auto', m: 0 } : {}) } } }}>
       {/* cabecera */}
-      <Box sx={{ position: 'relative', flexShrink: 0, px: 3, pt: full ? 'calc(env(safe-area-inset-top) + 40px)' : 5, pb: 3.5, textAlign: 'center',
+      <Box sx={{ position: 'relative', flexShrink: 0, px: 3, pt: full ? 'calc(env(safe-area-inset-top) + 40px)' : 5, pb: 3, textAlign: 'center',
         background: mode === 'dark'
           ? 'radial-gradient(120% 90% at 50% 0%, rgba(138,180,248,.28), transparent 70%), linear-gradient(180deg, #1B1C1F, var(--mui-palette-background-default))'
           : 'radial-gradient(120% 90% at 50% 0%, rgba(26,115,232,.18), transparent 70%), linear-gradient(180deg, #EEF3FD, var(--mui-palette-background-default))' }}>
         <IconButton onClick={() => close()} aria-label="Cerrar" sx={{ position: 'absolute', top: full ? 'calc(env(safe-area-inset-top) + 8px)' : 12, right: 12, color: 'text.secondary' }}>
           <CloseRounded />
         </IconButton>
-        <Box sx={{ width: 64, height: 64, mx: 'auto', mb: 2, borderRadius: '20px', display: 'grid', placeItems: 'center', color: '#fff',
+        <Box sx={{ width: 64, height: 64, mx: 'auto', mb: 2, borderRadius: R.card, display: 'grid', placeItems: 'center', color: '#fff',
           background: 'conic-gradient(from 200deg, #5A6B32, #9DB43A, #F1DEA6, #8B6FD6, #24496D, #5A6B32)',  // paleta Runch
           boxShadow: `0 10px 30px ${alpha(accent, 0.35)}`, '& svg': { fontSize: 32 } }}>
           <AutoAwesomeRounded />
         </Box>
-        <Typography variant="overline" sx={{ color: accent, fontWeight: 700, letterSpacing: '0.12em' }}>
+        <Typography variant="overline" sx={{ color: accent, fontWeight: 600, letterSpacing: '0.12em' }}>
           {new Date(`${r.date}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
         </Typography>
-        <Typography id="whatsnew-title" component="h2" sx={{ fontSize: { xs: 30, sm: 34 }, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em' }}>{r.title}</Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.75 }}>{r.subtitle}</Typography>
+        <Typography id="whatsnew-title" component="h2" sx={{ fontSize: { xs: 28, sm: 32 }, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em' }}>{r.title}</Typography>
+        <Typography color="text.secondary" sx={{ mt: 1 }}>{r.subtitle}</Typography>
       </Box>
 
       {/* novedades */}
@@ -298,11 +300,11 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
             const c = f.color[mode];
             return (
               <ButtonBase key={f.title} onClick={() => close(f)} disabled={!f.go}
-                sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, p: 1.5, borderRadius: '20px', textAlign: 'left', width: '100%',
+                sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, p: 1.5, borderRadius: R.card, textAlign: 'left', width: '100%',
                   transition: 'background-color .15s', '&:hover': { bgcolor: alpha(c, 0.08) },
                   animation: open ? `wnIn .45s ${0.08 + i * 0.05}s both cubic-bezier(.2,.8,.2,1)` : 'none',
                   '@keyframes wnIn': { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } } }}>
-                <Box sx={{ width: 44, height: 44, borderRadius: '14px', flexShrink: 0, display: 'grid', placeItems: 'center', color: c,
+                <Box sx={{ width: 44, height: 44, borderRadius: R.box, flexShrink: 0, display: 'grid', placeItems: 'center', color: c,
                   bgcolor: alpha(c, mode === 'dark' ? 0.18 : 0.12), '& svg': { fontSize: 24 } }}>{f.icon}</Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600, fontSize: 16, lineHeight: 1.3 }}>{f.title}</Typography>
@@ -320,7 +322,7 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
       <Box sx={{ flexShrink: 0, px: 3, pt: 1.5, pb: full ? 'calc(env(safe-area-inset-bottom) + 20px)' : 3,
         background: 'linear-gradient(180deg, transparent, var(--mui-palette-background-default) 30%)' }}>
         <Button fullWidth variant="contained" size="large" disableElevation onClick={() => close()}
-          sx={{ borderRadius: 999, py: 1.5, fontSize: 16, fontWeight: 600, textTransform: 'none' }}>Continuar</Button>
+          sx={{ py: 1.5, fontSize: 16, fontWeight: 600, textTransform: 'none' }}>Continuar</Button>
       </Box>
     </Dialog>
   );

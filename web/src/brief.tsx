@@ -13,7 +13,7 @@ import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
 import { call } from './account';
 import { isoLocal, type GarminData } from './data';
 import { hm, int } from './format';
-import { useCat } from './theme';
+import { R, useCat } from './theme';
 import { IconBubble } from './ui';
 
 export interface BriefText {
@@ -132,7 +132,7 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
   const Icon = b.tone === 'attention' ? ErrorOutlineRounded : b.tone === 'positive' ? CheckCircleRounded : WbSunnyRounded;
 
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)', maxWidth: 460, p: 3 } } }}>
+    <Dialog open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 460, p: 3 } } }}>
       {loading ? (
         <Stack spacing={2} sx={{ py: 4, alignItems: 'center' }}>
           <CircularProgress size={28} />
@@ -149,14 +149,14 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
           </Stack>
           <Typography sx={{ lineHeight: 1.55 }}>{b.body}</Typography>
           {b.next_step && (
-            <Box sx={{ p: 1.5, borderRadius: '16px', bgcolor: `color-mix(in srgb, ${color} 12%, transparent)` }}>
+            <Box sx={{ p: 1.5, borderRadius: R.box, bgcolor: `color-mix(in srgb, ${color} 12%, transparent)` }}>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 500 }}>Para lo que queda de día</Typography>
               <Typography variant="body2">{b.next_step}</Typography>
             </Box>
           )}
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button onClick={() => setOpen(false)} sx={{ borderRadius: 999 }}>Cerrar</Button>
-            {hasData && <Button variant="contained" disableElevation onClick={() => { setOpen(false); go('dia'); }} sx={{ borderRadius: 999 }}>Ver mi día</Button>}
+            <Button onClick={() => setOpen(false)}>Cerrar</Button>
+            {hasData && <Button variant="contained" disableElevation onClick={() => { setOpen(false); go('dia'); }}>Ver mi día</Button>}
           </Stack>
           <Typography variant="caption" color="text.disabled" sx={{ textAlign: 'center' }}>
             {b.local ? 'Resumen rápido con tus datos actuales · No es consejo médico.' : 'Resumen escrito por IA con tus datos · No es consejo médico.'}

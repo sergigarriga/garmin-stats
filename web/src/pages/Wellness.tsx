@@ -24,7 +24,7 @@ import EditNoteRounded from '@mui/icons-material/EditNoteRounded';
 import { call } from '../account';
 import { isoLocal, refreshData, toDate, type GarminData, type Injury, type Wellness } from '../data';
 import { dateShort } from '../format';
-import { useCat } from '../theme';
+import { R, useCat } from '../theme';
 import { CARD_SX, IconBubble } from '../ui';
 
 const online = window.location.protocol.startsWith('http');
@@ -39,11 +39,7 @@ const SORE = ['Nada', 'Leves', 'Moderadas', 'Fuertes', 'Muy fuertes'];
 export const SEVERITY = ['Leve', 'Molesta', 'Moderada', 'Fuerte', 'Muy fuerte'];
 const sevColor = (n: number) => (n >= 4 ? 'error' : n >= 3 ? 'warning' : 'default') as 'error' | 'warning' | 'default';
 
-const pillGroup = {
-  gap: 0.75, flexWrap: 'wrap',
-  '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid !important', borderColor: 'var(--mui-palette-divider) !important', px: 1.5, py: 0.5, textTransform: 'none', gap: 0.5 },
-  '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'var(--mui-palette-primary-main) !important' },
-} as const;
+const pillGroup = { '& .MuiToggleButton-root': { gap: 0.5 } } as const;
 
 /** Tarjeta de la portada: cómo te encuentras hoy (ánimo y agujetas) y tus molestias. El coach lo tiene en cuenta. */
 export function CheckIn({ data }: { data: GarminData }) {
@@ -89,10 +85,10 @@ export function CheckIn({ data }: { data: GarminData }) {
         </Box>
         {busy && <CircularProgress size={18} />}
       </Stack>
-      {!online && <Alert severity="info" sx={{ borderRadius: '14px', mb: 2 }}>Para guardarlo abre la web desde internet.</Alert>}
-      <Stack spacing={1.75}>
+      {!online && <Alert severity="info" sx={{ mb: 2 }}>Para guardarlo abre la web desde internet.</Alert>}
+      <Stack spacing={2}>
         <Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>Ánimo</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Ánimo</Typography>
           <ToggleButtonGroup exclusive size="small" value={mood} disabled={!online || busy} sx={pillGroup}
             onChange={(_, v) => { const m = v ?? null; setMood(m); save(m, sore, note); }}>
             {MOOD.map((o) => (
@@ -103,7 +99,7 @@ export function CheckIn({ data }: { data: GarminData }) {
           </ToggleButtonGroup>
         </Box>
         <Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>Agujetas o cansancio muscular</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Agujetas o cansancio muscular</Typography>
           <ToggleButtonGroup exclusive size="small" value={sore} disabled={!online || busy} sx={pillGroup}
             onChange={(_, v) => { const s = v ?? null; setSore(s); save(mood, s, note); }}>
             {SORE.map((l, i) => <ToggleButton key={l} value={i + 1}>{l}</ToggleButton>)}
@@ -113,16 +109,16 @@ export function CheckIn({ data }: { data: GarminData }) {
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' } }}>
             <TextField size="small" fullWidth label="Nota (opcional)" placeholder="Dormí mal, mucho trabajo, piernas cargadas…"
               value={note} onChange={(e) => setNote(e.target.value)} slotProps={{ htmlInput: { maxLength: 300 } }} />
-            <Button variant="outlined" disabled={!online || busy} onClick={() => save(mood, sore, note)} sx={{ borderRadius: 999, flexShrink: 0 }}>Guardar nota</Button>
+            <Button variant="outlined" disabled={!online || busy} onClick={() => save(mood, sore, note)} sx={{ flexShrink: 0 }}>Guardar nota</Button>
           </Stack>
         ) : (
-          <Button size="small" startIcon={<EditNoteRounded />} onClick={() => setShowNote(true)} sx={{ alignSelf: 'flex-start', borderRadius: 999, ml: -0.5 }}>Añadir una nota</Button>
+          <Button size="small" startIcon={<EditNoteRounded />} onClick={() => setShowNote(true)} sx={{ alignSelf: 'flex-start', ml: -0.5 }}>Añadir una nota</Button>
         )}
-        {msg && <Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)} sx={{ borderRadius: '14px' }}>{msg.text}</Alert>}
+        {msg && <Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)}>{msg.text}</Alert>}
         <Box sx={{ pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
           <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: active.length || healed.length ? 1 : 0, gap: 1 }}>
             <Typography variant="body2" color="text.secondary">Molestias y lesiones</Typography>
-            <Button size="small" startIcon={<AddRounded />} disabled={!online} onClick={() => setInjDialog('new')} sx={{ borderRadius: 999 }}>Añadir</Button>
+            <Button size="small" startIcon={<AddRounded />} disabled={!online} onClick={() => setInjDialog('new')}>Añadir</Button>
           </Stack>
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
             {active.map((i) => (
@@ -159,14 +155,14 @@ function InjuryDialog({ value, onClose }: { value: Injury | 'new' | null; onClos
     try { await call('./api/injury', body); refreshData(); onClose(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
-    <Dialog open={!!value} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)' } } }}>
+    <Dialog open={!!value} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <DialogTitle sx={{ pb: 1 }}>{isNew ? 'Nueva molestia o lesión' : inj?.area}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {isNew && <TextField label="Zona" placeholder="Rodilla derecha, gemelo, espalda baja…" value={area} onChange={(e) => setArea(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 60 } }} autoFocus />}
           <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>Intensidad</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Intensidad</Typography>
             <ToggleButtonGroup exclusive size="small" value={sev} onChange={(_, v) => v && setSev(v)} sx={pillGroup}>
               {SEVERITY.map((l, i) => <ToggleButton key={l} value={i + 1}>{l}</ToggleButton>)}
             </ToggleButtonGroup>
@@ -174,13 +170,13 @@ function InjuryDialog({ value, onClose }: { value: Injury | 'new' | null; onClos
           {isNew && <TextField label="Desde" type="date" value={start} onChange={(e) => setStart(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
           <TextField label="Notas (opcional)" placeholder="Cuándo duele, qué la empeora…" value={notes} onChange={(e) => setNotes(e.target.value)}
             multiline minRows={2} slotProps={{ htmlInput: { maxLength: 500 } }} />
-          {inj?.end && <Alert severity="success" sx={{ borderRadius: '14px' }}>Recuperada el {dateShort(toDate(inj.end))}.</Alert>}
-          {err && <Alert severity="error" sx={{ borderRadius: '14px' }}>{err}</Alert>}
+          {inj?.end && <Alert severity="success">Recuperada el {dateShort(toDate(inj.end))}.</Alert>}
+          {err && <Alert severity="error">{err}</Alert>}
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, justifyContent: 'flex-end' }}>
-            {inj && <Button color="error" disabled={busy} onClick={() => act({ action: 'delete', id: inj.id })} sx={{ borderRadius: 999, mr: 'auto' }}>Borrar</Button>}
-            {inj && !inj.end && <Button variant="outlined" color="success" disabled={busy} onClick={() => act({ action: 'close', id: inj.id })} sx={{ borderRadius: 999 }}>Ya estoy bien</Button>}
-            {inj?.end && <Button variant="outlined" disabled={busy} onClick={() => act({ action: 'reopen', id: inj.id })} sx={{ borderRadius: 999 }}>Ha vuelto</Button>}
-            <Button variant="contained" disableElevation disabled={busy || (isNew && !area.trim())} sx={{ borderRadius: 999 }}
+            {inj && <Button color="error" disabled={busy} onClick={() => act({ action: 'delete', id: inj.id })} sx={{ mr: 'auto' }}>Borrar</Button>}
+            {inj && !inj.end && <Button variant="outlined" color="success" disabled={busy} onClick={() => act({ action: 'close', id: inj.id })}>Ya estoy bien</Button>}
+            {inj?.end && <Button variant="outlined" disabled={busy} onClick={() => act({ action: 'reopen', id: inj.id })}>Ha vuelto</Button>}
+            <Button variant="contained" disableElevation disabled={busy || (isNew && !area.trim())}
               onClick={() => act(isNew ? { action: 'add', area, severity: sev, start, notes } : { action: 'update', id: inj!.id, severity: sev, notes })}>
               {busy ? 'Guardando…' : 'Guardar'}
             </Button>

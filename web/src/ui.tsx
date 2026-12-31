@@ -23,39 +23,52 @@ import type { AiCard } from './data';
 import { Rich } from './rich';
 import { RANGES, type Range } from './data';
 import { signed } from './format';
-import { CATEGORY, useResolvedMode } from './theme';
+import { SEG_SX, R, CATEGORY, useResolvedMode } from './theme';
 import useMediaQuery from '@mui/material/useMediaQuery';
 
-export const CARD_SX = { p: { xs: 2.25, sm: 2.75 }, bgcolor: 'background.paper' } as const;
+export const CARD_SX = { p: { xs: 2, sm: 3 }, bgcolor: 'background.paper' } as const;
 
-/** Círculo tonal con icono, en el color de la categoría. */
+/** Tabla que ocupa la tarjeta entera: los extremos quedan a la misma distancia del borde que el resto de tarjetas. */
+export const TABLE_SX = {
+  '& td, & th': { px: { xs: 1, sm: 2 } },
+  '& td:first-of-type, & th:first-of-type': { pl: { xs: 2, sm: 3 } },
+  '& td:last-of-type, & th:last-of-type': { pr: { xs: 2, sm: 3 } },
+  '& tbody tr:last-of-type td': { borderBottom: 0 },
+} as const;
+
+/** Cuadro tonal con icono, en el color de la categoría. */
 export function IconBubble({ color, children, size = 40 }: { color: string; children: ReactNode; size?: number }) {
   return (
     <Box sx={{
-      width: size, height: size, borderRadius: '50%', display: 'grid', placeItems: 'center', flexShrink: 0,
-      color, bgcolor: `color-mix(in srgb, ${color} 14%, transparent)`, '& svg': { fontSize: size * 0.55 },
+      width: size, height: size, borderRadius: size > 36 ? R.box : R.control, display: 'grid', placeItems: 'center', flexShrink: 0,
+      color, bgcolor: `color-mix(in srgb, ${color} 12%, transparent)`, '& svg': { fontSize: size * 0.55 },
     }}>
       {children}
     </Box>
   );
 }
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+/** Título de página. `action`: el botón o selector (en el móvil, debajo); `corner`: iconos sueltos, siempre arriba a la derecha. */
+export function PageHeader({ title, subtitle, action, corner }: { title: string; subtitle?: string; action?: ReactNode; corner?: ReactNode }) {
+  const a = action ? 'a' : 't', c = corner ? 'c' : a;
   return (
-    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1.5, sm: 2 }} sx={{ mb: { xs: 2, sm: 3 }, alignItems: { sm: 'flex-end' }, justifyContent: 'space-between' }}>
-      <Box>
-        <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 26, sm: 34 } }}>{title}</Typography>
-        {subtitle && <Typography color="text.secondary" sx={{ mt: 0.5 }}>{subtitle}</Typography>}
+    <Box sx={{ display: 'grid', columnGap: 2, rowGap: 1.5, alignItems: 'end', mb: { xs: 2, sm: 3 },
+      gridTemplateColumns: { xs: 'minmax(0, 1fr) auto', sm: 'minmax(0, 1fr) auto auto' },
+      gridTemplateAreas: { xs: `"t ${corner ? 'c' : 't'}"${action ? ' "a a"' : ''}`, sm: `"t ${a} ${c}"` } }}>
+      <Box sx={{ gridArea: 't', minWidth: 0 }}>
+        <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 28, sm: 32 } }}>{title}</Typography>
+        {subtitle && <Typography color="text.secondary" sx={{ mt: 0.5, textWrap: 'pretty' }}>{subtitle}</Typography>}
       </Box>
-      {action}
-    </Stack>
+      {action && <Box sx={{ gridArea: 'a', minWidth: 0 }}>{action}</Box>}
+      {corner && <Stack direction="row" sx={{ gridArea: 'c', alignSelf: { xs: 'start', sm: 'end' }, mt: { xs: '-3px', sm: 0 }, mr: -1 }}>{corner}</Stack>}
+    </Box>
   );
 }
 
 export function SectionTitle({ children, help }: { children: ReactNode; help?: HelpKey }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: { xs: 4, sm: 5 }, mb: 2 }}>
-      <Typography variant="h6">{children}</Typography>
+    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 4, mb: 1.5 }}>
+      <Typography variant="h6" component="h2">{children}</Typography>
       {help && <InfoTip k={help} />}
     </Stack>
   );
@@ -68,9 +81,7 @@ export function RangeToggle({ value, onChange, exclude = [] }: {
     <ToggleButtonGroup
       exclusive size="small" value={value}
       onChange={(_, v) => v && onChange(v)}
-      sx={{ bgcolor: 'background.paper', alignSelf: { xs: 'flex-start', sm: 'auto' }, flexWrap: 'wrap',
-        '& .MuiToggleButton-root': { borderRadius: '999px !important', color: 'text.secondary' },
-        '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main' } }}
+      sx={{ ...SEG_SX, width: { xs: '100%', sm: 'auto' }, '& .MuiToggleButton-root': { ...SEG_SX['& .MuiToggleButton-root'], flex: { xs: '1 1 auto', sm: 'none' }, px: { xs: 0.5, sm: 1.5 } } }}
     >
       {RANGES.filter((r) => !exclude.includes(r.value)).map((r) => (
         <ToggleButton key={r.value} value={r.value}>{r.label}</ToggleButton>
@@ -86,9 +97,7 @@ export function PillTabs<T extends string>({ value, onChange, items, label, sx }
   return (
     <Box sx={{ overflowX: 'auto', mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, ...sx }}>
       <ToggleButtonGroup exclusive size="small" value={value} aria-label={label} onChange={(_, v) => v && onChange(v)}
-        sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid var(--mui-palette-divider) !important', px: 1.75, gap: 0.75, ml: '0 !important',
-          color: 'text.secondary', bgcolor: 'background.paper', whiteSpace: 'nowrap', '& svg': { fontSize: 18, display: { xs: 'none', sm: 'block' } } },
-          '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'var(--mui-palette-primary-main) !important' } }}>
+        sx={{ flexWrap: 'nowrap', '& .MuiToggleButton-root': { gap: 0.75, '& svg': { fontSize: 18, display: { xs: 'none', sm: 'block' } } } }}>
         {items.map((i) => <ToggleButton key={i.value} value={i.value} data-new={i.mark}>{i.icon}{i.label}</ToggleButton>)}
       </ToggleButtonGroup>
     </Box>
@@ -117,7 +126,7 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
 }) {
   return (
     <Card onClick={onClick} sx={{
-      ...CARD_SX, p: { xs: 1.75, sm: 2.75 }, height: '100%', display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 },
+      ...CARD_SX, p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 },
       cursor: onClick ? 'pointer' : 'default',
       transition: 'box-shadow .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1)',
       '@media (hover: hover)': onClick ? {
@@ -125,13 +134,13 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
       } : undefined,
       '&:active': onClick ? { transform: 'scale(0.985)' } : undefined,
     }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconBubble color={color} size={32}>{icon}</IconBubble>
         <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, flex: 1, minWidth: 0 }}>{label}</Typography>
         {help && <Box sx={{ display: { xs: 'none', sm: 'block' } }}><InfoTip k={help} /></Box>}
       </Stack>
       <Box>
-        <Typography component="div" sx={{ fontSize: { xs: 26, sm: 34 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em',
+        <Typography component="div" sx={{ fontSize: { xs: 24, sm: 32 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em',
           fontVariantNumeric: 'tabular-nums', color: value === '—' || value === '–' ? 'text.disabled' : 'text.primary' }}>
           {value}
           {unit && <Box component="span" sx={{ fontSize: { xs: 13, sm: 16 }, fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>{unit}</Box>}
@@ -159,8 +168,8 @@ export function RingCard({ icon, color, label, value, max, center, sub, caption,
   const size = small ? 96 : 168;
   const empty = center === '—' || center === '–';
   return (
-    <Card sx={{ ...CARD_SX, p: { xs: 1.5, sm: 2.75 }, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-      <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', alignSelf: { xs: 'center', sm: 'flex-start' } }}>
+    <Card sx={{ ...CARD_SX, p: { xs: 1.5, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', alignSelf: { xs: 'center', sm: 'flex-start' } }}>
         {!small && <IconBubble color={color} size={32}>{icon}</IconBubble>}
         <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 12, sm: 14 } }}>{label}</Typography>
         {help && !small && <InfoTip k={help} />}
@@ -193,7 +202,7 @@ export function EmptyState({ icon, color, title, body }: { icon: ReactNode; colo
       <IconBubble color={color} size={44}>{icon}</IconBubble>
       <Box sx={{ minWidth: 0 }}>
         <Typography variant="h6" sx={{ fontSize: 18, lineHeight: 1.3 }}>{title}</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75, lineHeight: 1.55 }}>{body}</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.55 }}>{body}</Typography>
       </Box>
     </Card>
   );
@@ -222,22 +231,23 @@ export function ChartCard({ title, subtitle, children, action, help }: {
 export function InsightList({ items, color, icon }: { items?: string[]; color: string; icon?: ReactNode }) {
   if (!items?.length) return null;
   return (
-    <Stack spacing={1.5}>
+    <Card sx={{ ...CARD_SX, py: { xs: 0.5, sm: 1 } }}>
       {items.map((t, i) => (
-        <Card key={i} sx={{ ...CARD_SX, py: 2, display: 'flex', gap: 2, alignItems: 'flex-start', bgcolor: alpha(color, 0.07) }}>
+        <Box key={i} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
           <IconBubble color={color} size={32}>{icon ?? <LightbulbOutlined />}</IconBubble>
           <Typography sx={{ pt: 0.5, color: 'text.secondary', '& b': { color: 'text.primary' } }}><Rich>{t}</Rich></Typography>
-        </Card>
+        </Box>
       ))}
-    </Stack>
+    </Card>
   );
 }
 
 /** Estilo común de los gráficos: sin líneas de eje, cuadrícula suave. */
 export const chartSx = {
-  '& .MuiChartsGrid-line': { stroke: 'var(--mui-palette-divider)', strokeDasharray: '3 4' },
+  '& .MuiChartsGrid-line': { stroke: 'color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)' },
   '& .MuiChartsAxis-tickLabel': { fill: 'var(--mui-palette-text-secondary) !important', fontSize: '12px !important' },
   '& .MuiChartsReferenceLine-label': { fill: 'var(--mui-palette-text-secondary) !important', fontSize: '12px !important' },
+  '& .MuiChartsLegend-root': { marginInline: 0 },
   '& .MuiChartsLegend-label': { fontSize: 13 },
   '& .MuiLineChart-area': { fillOpacity: 0.16 },
 } as const;
@@ -252,7 +262,7 @@ const CAT_ICON = {
 /** Etiqueta discreta que indica que el texto lo ha escrito la IA. */
 export function AiBadge({ at }: { at?: string }) {
   return (
-    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'text.secondary' }}>
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary', whiteSpace: 'nowrap', flexShrink: 0 }}>
       <AutoAwesomeOutlined sx={{ fontSize: 16, color: 'primary.main' }} />
       <Typography variant="caption">Escrito con IA{at ? ` · ${new Date(at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '')}` : ''}</Typography>
     </Stack>
@@ -267,7 +277,7 @@ export function AiCards({ cards }: { cards: AiCard[] }) {
       {cards.map((c, i) => {
         const color = CATEGORY[c.category]?.[mode] ?? CATEGORY.energy[mode];
         return (
-          <Card key={i} sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', gap: 1.5, bgcolor: alpha(color, mode === 'dark' ? 0.12 : 0.08) }}>
+          <Card key={i} sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <IconBubble color={color} size={36}>{CAT_ICON[c.category] ?? <LightbulbOutlined />}</IconBubble>
               <Typography variant="caption" sx={{ color, fontWeight: 600, letterSpacing: '0.02em' }}>
@@ -294,7 +304,7 @@ export function InfoTip({ k }: { k: HelpKey }) {
       slotProps={{
         tooltip: {
           sx: (t) => ({
-            bgcolor: 'background.paper', color: 'text.primary', p: 2, maxWidth: 320, borderRadius: '16px',
+            bgcolor: 'background.paper', color: 'text.primary', p: 2, maxWidth: 320, borderRadius: R.box,
             boxShadow: '0 1px 2px rgba(60,64,67,.25), 0 4px 12px 3px rgba(60,64,67,.15)',
             border: '1px solid', borderColor: 'divider', fontSize: 14, lineHeight: 1.5,
             ...t.applyStyles('dark', { bgcolor: '#2B2C2E', color: '#E3E3E3', boxShadow: '0 4px 16px rgba(0,0,0,.5)' }),
@@ -303,10 +313,10 @@ export function InfoTip({ k }: { k: HelpKey }) {
       }}
       title={
         <Box>
-          <Typography sx={{ fontWeight: 600, fontSize: 15, mb: 0.75 }}>{e.title}</Typography>
+          <Typography sx={{ fontWeight: 600, fontSize: 14, mb: 1 }}>{e.title}</Typography>
           <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{e.body}</Typography>
           {e.good && (
-            <Typography sx={{ fontSize: 13, mt: 1.25, pt: 1.25, borderTop: 1, borderColor: 'divider' }}>
+            <Typography sx={{ fontSize: 13, mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
               <Box component="span" sx={{ fontWeight: 600, color: 'primary.main' }}>Referencia · </Box>{e.good}
             </Typography>
           )}
@@ -317,7 +327,7 @@ export function InfoTip({ k }: { k: HelpKey }) {
         onClick={(ev: React.MouseEvent) => { ev.stopPropagation(); setOpen((o) => !o); }}
         sx={{
           width: 18, height: 18, p: 0, borderRadius: '50%', border: '1.5px solid', borderColor: 'text.disabled',
-          bgcolor: 'transparent', color: 'text.secondary', fontSize: 11, fontWeight: 700, lineHeight: 1, cursor: 'pointer',
+          bgcolor: 'transparent', color: 'text.secondary', fontSize: 11, fontWeight: 600, lineHeight: 1, cursor: 'pointer',
           display: 'inline-grid', placeItems: 'center', flexShrink: 0, fontFamily: 'inherit', verticalAlign: 'middle',
           transition: 'all .15s', '&:hover, &:focus-visible': { borderColor: 'primary.main', color: 'primary.main', outline: 'none' },
         }}>?</Box>

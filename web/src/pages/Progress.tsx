@@ -72,7 +72,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
         <Stack direction="row" sx={{ gap: `${GAP}px` }}>
           <Stack sx={{ gap: `${GAP}px`, mr: 0.5, width: 22 }}>
             {['L', '', 'X', '', 'V', '', 'D'].map((l, i) => (
-              <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: 10 }}>{l}</Typography>
+              <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: 11 }}>{l}</Typography>
             ))}
           </Stack>
           {weeks.map((col, w) => (
@@ -125,7 +125,7 @@ function Weight({ data }: { data: GarminData }) {
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <IconBubble color={color} size={48}><MonitorWeightOutlined /></IconBubble>
             <Box>
-              <Typography sx={{ fontSize: 30, fontWeight: 500, lineHeight: 1.1 }}>{dec1(last.kg)} kg</Typography>
+              <Typography sx={{ fontSize: 28, fontWeight: 500, lineHeight: 1.1 }}>{dec1(last.kg)} kg</Typography>
               <Typography variant="body2" color="text.secondary">Último registro · {dateShort(toDate(last.d))}{last.fat != null ? ` · ${dec1(last.fat)} % grasa` : ''}</Typography>
             </Box>
           </Stack>
@@ -176,8 +176,10 @@ export function Records({ data, go }: { data: GarminData; go: (k: string) => voi
             <Card key={`${r.group}-${r.label}`} onClick={() => r.activityId && go(`act-${r.activityId}`)}
               sx={{ ...CARD_SX, cursor: r.activityId ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', gap: 1,
                 transition: 'box-shadow .2s', '&:hover': r.activityId ? { boxShadow: '0 2px 10px rgba(60,64,67,.15)' } : undefined }}>
-              <IconBubble color={color} size={32}><EmojiEventsOutlined /></IconBubble>
-              <Typography variant="body2" color="text.secondary">{r.label}</Typography>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                <IconBubble color={color} size={32}><EmojiEventsOutlined /></IconBubble>
+                <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, minWidth: 0 }}>{r.label}</Typography>
+              </Stack>
               <Typography sx={{ fontSize: 24, fontWeight: 500, lineHeight: 1.15 }}>{fmtRecord(r)}</Typography>
               <Typography variant="caption" color="text.secondary">{dateShort(toDate(r.date))} {toDate(r.date).getFullYear()}</Typography>
             </Card>

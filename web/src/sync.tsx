@@ -4,6 +4,7 @@ import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import { isoLocal, type GarminData } from './data';
+import { R } from './theme';
 
 type Status = { status?: 'running' | 'done' | 'error'; at?: number; finished?: number; token?: string; recent?: boolean; already?: boolean; error?: string };
 
@@ -140,12 +141,12 @@ export function PullToRefresh({ onRefresh, busy }: { onRefresh: () => void; busy
     <Box aria-hidden sx={{ position: 'fixed', left: '50%', zIndex: 1200, pointerEvents: 'none',
       top: 'calc(env(safe-area-inset-top) + 8px)', transform: `translate(-50%, ${y}px)`,
       transition: pull ? 'none' : 'transform 200ms ease',
-      height: 40, minWidth: 40, px: ready || (busy && !pull) ? 1.75 : 0, borderRadius: 999, display: 'flex', gap: 0.75, alignItems: 'center', justifyContent: 'center',
+      height: 40, minWidth: 40, px: ready || (busy && !pull) ? 1.75 : 0, borderRadius: R.control, display: 'flex', gap: 1, alignItems: 'center', justifyContent: 'center',
       whiteSpace: 'nowrap', fontSize: 14, fontWeight: 500,
       bgcolor: 'background.paper', boxShadow: '0 2px 10px rgba(0,0,0,.18)', color: ready || busy ? 'primary.main' : 'text.secondary' }}>
       {busy && !pull
         ? <CircularProgress size={20} thickness={5} />
-        : <RefreshRounded sx={{ fontSize: 22, transform: `rotate(${pull * 3}deg)`, opacity: Math.min(1, 0.3 + pull / PULL_READY) }} />}
+        : <RefreshRounded sx={{ fontSize: 20, transform: `rotate(${pull * 3}deg)`, opacity: Math.min(1, 0.3 + pull / PULL_READY) }} />}
       {ready && <span>Suelta para actualizar</span>}
       {busy && !pull && <span>Actualizando con Garmin…</span>}
     </Box>

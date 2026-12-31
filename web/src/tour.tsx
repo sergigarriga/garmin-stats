@@ -12,6 +12,7 @@ import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import type { Me } from './account';
 import { haptic } from './haptics';
 import { BRAND, BRAND_DARK } from './brand/colors';
+import { R } from './theme';
 
 const KEY = 'runch-tour-v1';
 
@@ -41,23 +42,23 @@ export function WelcomeTour({ me }: { me: Me | null }) {
   const last = i === SLIDES.length - 1;
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="xs"
-      slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)' } } }}>
+      slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <Box sx={{ p: 3, pt: 4, textAlign: 'center' }}>
         <Box sx={{ width: 72, height: 72, mx: 'auto', borderRadius: '50%', display: 'grid', placeItems: 'center', color: '#FFFFFF',
-          bgcolor: s.color, '& svg': { fontSize: 36 }, boxShadow: `0 10px 30px color-mix(in srgb, ${s.color} 35%, transparent)` }}>{s.icon}</Box>
+          bgcolor: s.color, '& svg': { fontSize: 32 }, boxShadow: `0 10px 30px color-mix(in srgb, ${s.color} 35%, transparent)` }}>{s.icon}</Box>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2.5, fontWeight: 600 }}>
           {i === 0 ? 'BIENVENIDA A RUNCH' : `${i + 1} DE ${SLIDES.length}`}
         </Typography>
         <Typography sx={{ fontSize: 24, fontWeight: 600, mt: 0.5 }}>{s.title}</Typography>
         <Typography color="text.secondary" sx={{ mt: 1.5, minHeight: 96 }}>{s.body}</Typography>
-        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.75, mt: 2 }}>
-          {SLIDES.map((_, k) => <Box key={k} sx={{ width: k === i ? 22 : 8, height: 8, borderRadius: 4, transition: 'all .3s',
+        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, mt: 2 }}>
+          {SLIDES.map((_, k) => <Box key={k} sx={{ width: k === i ? 22 : 8, height: 8, borderRadius: 999, transition: 'all .3s',
             bgcolor: k === i ? BRAND : 'action.selected' }} />)}
         </Box>
         <Box sx={{ display: 'flex', gap: 1, mt: 3 }}>
-          {!last && <Button onClick={close} sx={{ borderRadius: 999, color: 'text.secondary', flex: 1 }}>Saltar</Button>}
+          {!last && <Button onClick={close} sx={{ color: 'text.secondary', flex: 1 }}>Saltar</Button>}
           <Button variant="contained" disableElevation onClick={() => { haptic('tap'); if (last) close(); else setI(i + 1); }}
-            sx={{ borderRadius: 999, flex: 2, py: 1.25, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
+            sx={{ flex: 2, py: 1.5, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
             {last ? 'Empezar' : 'Siguiente'}
           </Button>
         </Box>

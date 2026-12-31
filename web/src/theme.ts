@@ -1,5 +1,6 @@
 import { createTheme, useColorScheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import type {} from '@mui/x-charts/themeAugmentation';
 
 /** Un color por categoría, como en Google Health / Fitbit. Tono claro y tono oscuro. */
 export const CATEGORY = {
@@ -43,6 +44,26 @@ export const SPORTS: Record<string, { light: string; dark: string }> = {
   Otros: { light: '#80868B', dark: '#BDC1C6' },
 };
 
+/**
+ * Radios de toda la app: redondeado, sin pasarse. Lo de dentro siempre algo menos que lo de fuera.
+ * `card` tarjetas · `box` cajas dentro de tarjetas, avisos y campos · `control` botones, opciones y cuadros de icono ·
+ * `seg` carril de un selector (deja 4 px a `control`) · `tag` etiquetas pequeñas · `dialog` diálogos y barra inferior.
+ * Las barras de progreso, los puntos y las fotos de perfil van redondos del todo (999 o 50 %).
+ * Espacios: rejilla de 4 px (0,5 · 1 · 1,5 · 2 · 2,5 · 3 · 4). Letra: 11, 12, 13, 14, 16, 18, 20, 24, 28 y 32.
+ */
+export const R = { card: '16px', box: '12px', control: '10px', seg: '14px', tag: '6px', dialog: '20px' } as const;
+
+/** Color del carril de los selectores (pestañas y rangos). */
+export const TRACK = 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)';
+/** Ficha elegida dentro del carril: blanca en claro y un gris más claro que la tarjeta en oscuro (si no, no se ve). */
+export const SEG_CHIP = 'var(--seg-chip)';
+/** Selector con carril: las opciones van juntas y la elegida es una ficha. */
+export const SEG_SX = {
+  p: 0.5, gap: 0.5, flexWrap: 'nowrap', borderRadius: R.seg, bgcolor: TRACK,
+  '& .MuiToggleButton-root': { border: '0 !important', bgcolor: 'transparent' },
+  '& .MuiToggleButton-root.Mui-selected': { bgcolor: `${SEG_CHIP} !important`, boxShadow: '0 1px 2px rgba(0,0,0,.12)' },
+} as const;
+
 export function useResolvedMode(): 'light' | 'dark' {
   const { mode, systemMode } = useColorScheme();
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
@@ -57,6 +78,9 @@ export function useCat() {
 }
 
 const font = '"Google Sans Flex Variable", "Google Sans", Roboto, system-ui, -apple-system, sans-serif';
+
+const CHART_MARGIN = { top: 12, right: 8, bottom: 0, left: 0 };
+const LEGEND = { legend: { position: { horizontal: 'start' as const } } };
 
 export const theme = createTheme({
   cssVariables: { colorSchemeSelector: 'data-mui-color-scheme' },
@@ -86,25 +110,32 @@ export const theme = createTheme({
       },
     },
   },
-  shape: { borderRadius: 16 },
+  shape: { borderRadius: 12 },
   typography: {
     fontFamily: font,
-    h3: { fontWeight: 500, letterSpacing: '-0.02em' },
-    h4: { fontWeight: 500, letterSpacing: '-0.015em' },
-    h5: { fontWeight: 500, letterSpacing: '-0.01em' },
-    h6: { fontWeight: 500 },
-    subtitle1: { fontWeight: 500 },
-    subtitle2: { fontWeight: 500 },
+    h3: { fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15 },
+    h4: { fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.2 },
+    h5: { fontWeight: 500, letterSpacing: '-0.01em', lineHeight: 1.25 },
+    h6: { fontWeight: 500, fontSize: 18, letterSpacing: '-0.005em', lineHeight: 1.35 },
+    subtitle1: { fontWeight: 500, lineHeight: 1.4 },
+    subtitle2: { fontWeight: 500, lineHeight: 1.4 },
+    body1: { lineHeight: 1.5 },
+    body2: { lineHeight: 1.45 },
+    caption: { display: 'inline-block', lineHeight: 1.4, letterSpacing: 0 },
+    overline: { display: 'inline-block', fontSize: 11, fontWeight: 600, lineHeight: 1.5, letterSpacing: '0.04em' },
     button: { textTransform: 'none', fontWeight: 500, letterSpacing: 0 },
   },
   components: {
+    MuiCssBaseline: { styleOverrides: { ':root': { '--seg-chip': '#FFFFFF' }, '[data-mui-color-scheme="dark"]': { '--seg-chip': '#3A3C3F' } } },
+    // Separación con `gap`: así lo que salta de línea o va tras un campo oculto no queda sangrado
+    MuiStack: { defaultProps: { useFlexGap: true } },
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
     MuiCard: {
       defaultProps: { elevation: 0 },
       styleOverrides: {
         root: {
-          borderRadius: 24,
-          border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)',
+          borderRadius: R.card,
+          border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 7%, transparent)',
           transition: 'transform .22s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease, border-color .2s ease',
         },
       },
@@ -112,6 +143,7 @@ export const theme = createTheme({
     MuiButton: {
       styleOverrides: {
         root: {
+          borderRadius: R.control,
           transition: 'transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s ease, border-color .18s ease, box-shadow .18s ease',
           '&:active': { transform: 'scale(0.97)' },
         },
@@ -129,6 +161,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           alignItems: 'center',
+          borderRadius: R.box,
           border: '1px solid color-mix(in srgb, currentColor 16%, transparent)',
         },
         action: {
@@ -144,6 +177,7 @@ export const theme = createTheme({
     MuiDialog: {
       styleOverrides: {
         paper: ({ theme }) => ({
+          borderRadius: R.dialog,
           ...theme.applyStyles('dark', {
             border: '1px solid rgba(255,255,255,0.08)',
           }),
@@ -153,23 +187,37 @@ export const theme = createTheme({
     MuiAppBar: { defaultProps: { elevation: 0, color: 'transparent' } },
     MuiTab: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 500, fontSize: 15, minHeight: 48, borderRadius: 999 },
+        root: { textTransform: 'none', fontWeight: 500, fontSize: 14, minHeight: 48, borderRadius: R.control },
       },
     },
     MuiToggleButton: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 500, paddingInline: 14, paddingBlock: 4, border: 0 },
+        root: { textTransform: 'none', fontWeight: 500, fontSize: 14, lineHeight: 1.45, paddingInline: 12, paddingBlock: 6 },
       },
     },
+    // Opciones sueltas (lo normal). Para el selector con carril, añadir SEG_SX.
     MuiToggleButtonGroup: {
-      styleOverrides: { root: { borderRadius: 999, padding: 3, gap: 2 } },
+      styleOverrides: {
+        root: {
+          gap: 8, flexWrap: 'wrap',
+          '& .MuiToggleButton-root': {
+            borderRadius: `${R.control} !important`, border: '1px solid var(--mui-palette-divider) !important', marginLeft: '0 !important',
+            color: 'var(--mui-palette-text-secondary)', backgroundColor: 'var(--mui-palette-background-paper)', whiteSpace: 'nowrap',
+          },
+          '& .MuiToggleButton-root.Mui-selected': {
+            color: 'var(--mui-palette-primary-main)', borderColor: 'var(--mui-palette-primary-main) !important',
+            backgroundColor: 'color-mix(in srgb, var(--mui-palette-primary-main) 12%, var(--mui-palette-background-paper)) !important',
+          },
+        },
+      },
     },
-    MuiChip: { styleOverrides: { root: { fontWeight: 500 } } },
+    MuiChip: { styleOverrides: { root: { fontWeight: 500, borderRadius: 8 } } },
+    MuiOutlinedInput: { styleOverrides: { root: { borderRadius: R.box } } },
     // Menús y popups al estilo Material 3: esquinas 16 px, sombra suave, superficie elevada.
     MuiPopover: {
       styleOverrides: {
         paper: ({ theme }) => ({
-          borderRadius: 16,
+          borderRadius: R.card,
           backgroundColor: '#FFFFFF',
           boxShadow: '0 1px 2px rgba(60,64,67,.20), 0 2px 8px 2px rgba(60,64,67,.12)',
           ...theme.applyStyles('dark', {
@@ -183,7 +231,7 @@ export const theme = createTheme({
     MuiMenuItem: {
       styleOverrides: {
         root: {
-          minHeight: 48, marginInline: 8, borderRadius: 12, gap: 4,
+          minHeight: 48, marginInline: 8, borderRadius: R.control, gap: 4,
           '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: 'color-mix(in srgb, var(--mui-palette-primary-main) 13%, transparent)' },
           '&.Mui-focusVisible': { backgroundColor: 'color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)' },
         },
@@ -195,7 +243,7 @@ export const theme = createTheme({
       styleOverrides: {
         tooltip: ({ theme }) => ({
           backgroundColor: '#3C4043', color: '#F1F3F4', fontSize: 12, fontWeight: 400,
-          borderRadius: 6, padding: '6px 10px', maxWidth: 280,
+          borderRadius: 8, padding: '6px 10px', maxWidth: 280,
           ...theme.applyStyles('dark', { backgroundColor: '#E3E3E3', color: '#1F1F1F' }),
         }),
       },
@@ -203,11 +251,15 @@ export const theme = createTheme({
     MuiSnackbarContent: {
       styleOverrides: {
         root: ({ theme }) => ({
-          borderRadius: 12, backgroundColor: '#303030', color: '#F2F2F2', fontWeight: 500, boxShadow: 'none',
+          borderRadius: R.box, backgroundColor: '#303030', color: '#F2F2F2', fontWeight: 500, boxShadow: 'none',
           ...theme.applyStyles('dark', { backgroundColor: '#E3E3E3', color: '#1F1F1F' }),
         }),
       },
     },
+    // Gráficas pegadas a los bordes de su tarjeta: el hueco lo pone la tarjeta, no la gráfica.
+    MuiBarChart: { defaultProps: { margin: CHART_MARGIN, slotProps: LEGEND } },
+    MuiLineChart: { defaultProps: { margin: CHART_MARGIN, slotProps: LEGEND } },
+    MuiScatterChart: { defaultProps: { margin: CHART_MARGIN, slotProps: LEGEND } },
     MuiTableCell: { styleOverrides: { root: { borderColor: 'var(--mui-palette-divider)' } } },
   },
 },

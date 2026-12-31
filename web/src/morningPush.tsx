@@ -12,6 +12,7 @@ import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActive
 import { enablePushResult, isIos, isStandalone, pushSupported } from './pwa';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
 import { haptic } from './haptics';
+import { R } from './theme';
 
 const NUDGE_KEY = 'gs-push-nudge';
 const DAY_MS = 86_400_000;
@@ -44,7 +45,7 @@ function snoozeNudge(): void {
 
 export function IosPushHelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: '28px', p: 1, maxWidth: 420 } } }}>
+    <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: R.dialog, p: 1, maxWidth: 420 } } }}>
       <DialogTitle sx={{ fontWeight: 600 }}>Recibir avisos en iPhone</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
@@ -56,7 +57,7 @@ export function IosPushHelpDialog({ open, onClose }: { open: boolean; onClose: (
           <li>Elige <b>Añadir a pantalla de inicio</b> y pulsa <b>Añadir</b>.</li>
           <li>Abre <b>Runch</b> desde su icono y pulsa <b>Activar avisos</b>.</li>
         </Typography>
-        <Button onClick={onClose} fullWidth sx={{ mt: 2.5, borderRadius: 999 }} variant="contained" disableElevation>
+        <Button onClick={onClose} fullWidth sx={{ mt: 2.5 }} variant="contained" disableElevation>
           Entendido
         </Button>
       </DialogContent>
@@ -122,7 +123,7 @@ export function MorningPushCard({
   return (
     <>
       <Box sx={{
-        mb: 2.5, p: { xs: 1.75, sm: 2 }, borderRadius: '22px',
+        mb: 2.5, p: { xs: 2, sm: 2 }, borderRadius: R.card,
         background: `linear-gradient(135deg, ${brandTint(12)} 0%, ${brandTint(4)} 100%)`,
         border: '1px solid', borderColor: brandTint(22),
         display: 'flex', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5,
@@ -130,26 +131,26 @@ export function MorningPushCard({
         '@keyframes gsFadeSlide': { from: { opacity: 0, transform: 'translateY(-6px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
       }}>
         <Box sx={{
-          width: 40, height: 40, borderRadius: '14px', display: 'grid', placeItems: 'center', flexShrink: 0,
+          width: 40, height: 40, borderRadius: R.box, display: 'grid', placeItems: 'center', flexShrink: 0,
           bgcolor: brandTint(18), color: BRAND_INK, mt: { xs: 0.25, sm: 0 },
         }}>
-          <NotificationsActiveOutlined sx={{ fontSize: 21 }} />
+          <NotificationsActiveOutlined sx={{ fontSize: 20 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 14.5, lineHeight: 1.25 }}>
+          <Typography sx={{ fontWeight: 600, fontSize: 14, lineHeight: 1.25 }}>
             ¿Te mandamos el resumen a las 7:30?
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13, lineHeight: 1.4, mt: 0.35 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13, lineHeight: 1.4, mt: 0.25 }}>
             Un aviso breve cada mañana con tu preparación y la sesión del día, sin ruido el resto del día.
           </Typography>
-          <Stack direction="row" spacing={1} sx={{ mt: 1.25, alignItems: 'center', flexWrap: 'wrap' }}>
+          <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button size="small" variant="contained" disableElevation disabled={busy} onClick={activate}
-              sx={{ borderRadius: 999, px: 2, py: 0.55, fontSize: 13, fontWeight: 600, textTransform: 'none',
+              sx={{ px: 2, py: 0.5, fontSize: 13, fontWeight: 600, textTransform: 'none',
                 bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
               {busy ? 'Activando…' : iosNeedsInstall ? 'Ver cómo en iPhone' : 'Activar avisos'}
             </Button>
             <Button size="small" color="inherit" onClick={dismiss}
-              sx={{ borderRadius: 999, px: 1.5, py: 0.55, fontSize: 12.5, color: 'text.secondary', textTransform: 'none' }}>
+              sx={{ px: 1.5, py: 0.5, fontSize: 12, color: 'text.secondary', textTransform: 'none' }}>
               Ahora no
             </Button>
           </Stack>

@@ -17,7 +17,7 @@ import { toDate, type GarminData } from '../data';
 import { dateShort, dec1, int } from '../format';
 import { useCat, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, EmptyState, IconBubble, PageHeader, SectionTitle, chartSx } from '../ui';
+import { CARD_SX, EmptyState, IconBubble, PageHeader, SectionTitle, chartSx, TABLE_SX } from '../ui';
 import { KeyFacts, gymFacts } from '../highlights';
 
 /** Un color por grupo muscular (claro, oscuro). */
@@ -54,16 +54,16 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
     <Box>
       <PageHeader title="Gimnasio" subtitle="Lo que registra tu reloj en cada serie: récords, volumen por músculo y progresión" />
       <KeyFacts facts={gymFacts(data)} />
-      <Box sx={{ display: 'grid', gap: { xs: 1.25, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, mb: 2 }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, mb: 2 }}>
         {[
           { l: 'Sesiones', v: int(g.totals.sessions), s: `${g.totals.withSets} con series` },
           { l: 'Series registradas', v: int(g.totals.sets), s: noKg ? `${noKg} sin peso` : 'todas con peso' },
           { l: 'Esta semana', v: `${int(g.weeks[g.weeks.length - 1]?.sets ?? 0)} series`, s: `${int(g.weeks[g.weeks.length - 1]?.kg ?? 0)} kg levantados` },
           { l: 'Mejor 1RM estimado', v: g.records[0]?.best ? `${kg(g.records[0].best.e1rm)} kg` : '–', s: g.records[0]?.best ? g.records[0].ex : 'sin series con peso' },
         ].map((x) => (
-          <Card key={x.l} sx={{ ...CARD_SX, p: { xs: 1.75, sm: 2.5 } }}>
+          <Card key={x.l} sx={{ ...CARD_SX, p: { xs: 2, sm: 2.5 } }}>
             <Typography variant="caption" color="text.secondary">{x.l}</Typography>
-            <Typography sx={{ fontSize: { xs: 22, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }} noWrap>{x.v}</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }} noWrap>{x.v}</Typography>
             <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{x.s}</Typography>
           </Card>
         ))}
@@ -79,7 +79,7 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
           <Typography variant="subtitle1">Series por músculo</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Media semanal de las últimas 4 semanas. Los ejercicios que ayudan cuentan media serie.</Typography>
           {g.muscleAvg4w.length ? (
-            <Stack spacing={1.25}>
+            <Stack spacing={1.5}>
               {g.muscleAvg4w.map((m) => {
                 const c = (MUSCLE_COLOR[m.muscle] ?? MUSCLE_COLOR.fullbody)[mode === 'dark' ? 1 : 0];
                 return (
@@ -103,7 +103,7 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
           <Typography variant="body2" color="text.secondary">Últimas 12 semanas, por músculo (los que ayudan cuentan media serie)</Typography>
           <BarChart height={260} sx={chartSx} grid={{ horizontal: true }} borderRadius={4}
             xAxis={[bandAxis(g.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean, width: 32 }]}
-            slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'center' } } }}
+            slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'start' } } }}
             series={muscles.map((m) => ({
               data: g.weeks.map((w) => w.muscles[m.key] ?? 0), label: m.label, stack: 'm',
               color: (MUSCLE_COLOR[m.key] ?? MUSCLE_COLOR.fullbody)[mode === 'dark' ? 1 : 0], valueFormatter: (v: number | null) => (v ? dec1(v) : '–'),
@@ -112,13 +112,13 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
       </Box>
 
       <SectionTitle>Récords por ejercicio</SectionTitle>
-      <Card sx={{ ...CARD_SX, p: { xs: 0.5, sm: 1.5 } }}>
+      <Card>
         <TableContainer>
-          <Table size="small" sx={{ '& td, & th': { borderColor: 'divider' } }}>
+          <Table size="small" sx={TABLE_SX}>
             <TableHead>
               <TableRow>
                 <TableCell>Ejercicio</TableCell>
-                <TableCell align="right">1RM estimado</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>1RM estimado</TableCell>
                 {!small && <TableCell align="right">Mejor serie</TableCell>}
                 {!small && <TableCell align="right">Series</TableCell>}
                 <TableCell align="right" sx={{ width: { xs: 64, sm: 110 } }}>Progreso</TableCell>
@@ -147,19 +147,19 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
             </TableBody>
           </Table>
         </TableContainer>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 2, py: 1.25 }}>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: { xs: 2, sm: 3 }, py: 1.5, borderTop: 1, borderColor: 'divider' }}>
           1RM estimado: el peso que podrías levantar una vez, calculado con la fórmula de Epley a partir de series de hasta 12 repeticiones.
         </Typography>
       </Card>
 
       <SectionTitle>Últimas sesiones</SectionTitle>
-      <Stack spacing={1}>
-        {recent.map((a) => {
+      <Card sx={{ py: 0.5 }}>
+        {recent.map((a, i) => {
           const sets = (a.sets ?? []).filter((s) => s.ex !== 'Calentamiento');
           const exs = [...new Set(sets.map((s) => s.ex))];
           const tonnage = sets.reduce((t, s) => t + (s.kg ?? 0) * s.reps, 0);
           return (
-            <Card key={a.id} onClick={() => go(`act-${a.id}`)} sx={{ ...CARD_SX, py: 1.75, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center' }}>
+            <Box key={a.id} onClick={() => go(`act-${a.id}`)} sx={{ mx: { xs: 2, sm: 3 }, py: 1.5, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center', borderTop: i ? 1 : 0, borderColor: 'divider' }}>
               <IconBubble color={color}><FitnessCenterRounded /></IconBubble>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 500 }} noWrap>{a.name ?? 'Fuerza'} · {dateShort(new Date(a.start))}</Typography>
@@ -167,10 +167,10 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
                   {sets.length ? `${exs.length} ejercicios · ${sets.length} series${tonnage ? ` · ${int(tonnage)} kg` : ''} · ${exs.slice(0, 3).join(', ')}${exs.length > 3 ? '…' : ''}` : `${int(a.min)} min · sin series registradas`}
                 </Typography>
               </Box>
-            </Card>
+            </Box>
           );
         })}
-      </Stack>
+      </Card>
     </Box>
   );
 }

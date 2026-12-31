@@ -49,8 +49,8 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
             Algo ha fallado al enseñar esta parte. Tus datos están bien: prueba otra vez o vuelve al inicio.
           </Typography>
           <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Button variant="contained" disableElevation onClick={this.reset} sx={{ borderRadius: 999 }}>Volver a intentar</Button>
-            <Button variant="outlined" onClick={this.home} sx={{ borderRadius: 999 }}>Ir al inicio</Button>
+            <Button variant="contained" disableElevation onClick={this.reset}>Volver a intentar</Button>
+            <Button variant="outlined" onClick={this.home}>Ir al inicio</Button>
           </Stack>
         </Stack>
       </Box>

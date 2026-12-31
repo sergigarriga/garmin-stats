@@ -23,9 +23,10 @@ import ContentPasteRounded from '@mui/icons-material/ContentPasteRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { relative } from './format';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
+import { R } from './theme';
 
 export const GARMIN_KEY_URL = 'https://connect.garmin.com/app/settings/personalApiToken';
-const DIALOG_SX = { paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)', maxWidth: 520 } } };
+const DIALOG_SX = { paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 520 } } };
 
 export interface SyncState {
   status?: 'running' | 'done' | 'error' | 'key_invalid' | 'google_reauth' | 'google_not_linked' | 'cancelled'; at?: number; finished?: number;
@@ -94,7 +95,7 @@ export function GarminKeySteps() {
     <>Copia la clave: Garmin solo la enseña <b>una vez</b>. Pégala aquí abajo.</>,
   ];
   return (
-    <Stack component="ol" spacing={1.25} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+    <Stack component="ol" spacing={1.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
       {steps.map((s, i) => (
         <Stack key={i} component="li" direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
           <Box sx={{ width: 24, height: 24, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
@@ -124,12 +125,12 @@ export function GarminKeyForm({ consent = true, onDone, submitLabel = 'Conectar 
         autoComplete="off" spellCheck={false} slotProps={{ htmlInput: { style: { fontFamily: 'monospace', fontSize: 16 } } }} />
       {canPaste && !key && (
         <Button variant="outlined" startIcon={<ContentPasteRounded />} onClick={paste}
-          sx={{ borderRadius: 999, alignSelf: 'flex-start', color: BRAND_INK, borderColor: brandTint(50) }}>Pegar</Button>
+          sx={{ alignSelf: 'flex-start', color: BRAND_INK, borderColor: brandTint(50) }}>Pegar</Button>
       )}
-      {err && <Alert severity="error" sx={{ borderRadius: '14px' }}>{err}</Alert>}
+      {err && <Alert severity="error">{err}</Alert>}
       <Button variant="contained" disableElevation size="large" onClick={submit} disabled={busy || key.trim().length < 20}
         startIcon={busy ? <CircularProgress size={18} color="inherit" /> : undefined}
-        sx={{ borderRadius: 999, alignSelf: { xs: 'stretch', sm: 'flex-start' }, py: 1.4, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
+        sx={{ alignSelf: { xs: 'stretch', sm: 'flex-start' }, py: 1.5, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
         {busy ? 'Comprobando con Garmin…' : submitLabel}
       </Button>
       <Typography variant="caption" color="text.secondary">
@@ -171,10 +172,10 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
           Se borran tus datos de Garmin, tu plan, tus conversaciones con el coach y tu clave de Garmin. No se puede deshacer.
           Si quieres volver, tendrán que invitarte otra vez.
         </Typography>
-        {err && <Alert severity="error" sx={{ mt: 2, borderRadius: '14px' }}>{err}</Alert>}
+        {err && <Alert severity="error" sx={{ mt: 2 }}>{err}</Alert>}
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>
-          <Button onClick={onClose} disabled={busy} sx={{ borderRadius: 999 }}>Cancelar</Button>
-          <Button color="error" variant="contained" disableElevation onClick={del} disabled={busy} sx={{ borderRadius: 999 }}>
+          <Button onClick={onClose} disabled={busy}>Cancelar</Button>
+          <Button color="error" variant="contained" disableElevation onClick={del} disabled={busy}>
             {busy ? 'Borrando…' : 'Borrar todo'}
           </Button>
         </Stack>
@@ -216,7 +217,7 @@ function UsagePanel({ open }: { open: boolean }) {
     setList(null); setErr(null);
     call<{ users: UsageUser[] }>('./api/admin/usage').then((r) => setList(r.users)).catch((e) => setErr((e as Error).message));
   }, [open]);
-  if (err) return <Alert severity="error" sx={{ borderRadius: '14px' }}>{err}</Alert>;
+  if (err) return <Alert severity="error">{err}</Alert>;
   if (!list) return <CircularProgress size={24} />;
   const bars = (vals: number[], labels: string[], color: string, h = 34) => {
     const max = Math.max(1, ...vals);
@@ -232,12 +233,12 @@ function UsagePanel({ open }: { open: boolean }) {
   };
   const mobilePct = (u: UsageUser) => { const t = (u.dev.m ?? 0) + (u.dev.d ?? 0); return t ? Math.round(((u.dev.m ?? 0) / t) * 100) : null; };
   return (
-    <Stack spacing={1.25}>
+    <Stack spacing={1.5}>
       <Typography variant="caption" color="text.secondary">
         Últimos 30 días. Solo recuentos (aperturas, páginas, acciones y minutos con la app a la vista); nunca lo que escriben ni sus datos.
       </Typography>
       {list.map((u) => (
-        <Box key={u.email} sx={{ p: 1.5, borderRadius: '16px', bgcolor: 'action.hover' }}>
+        <Box key={u.email} sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Typography sx={{ fontWeight: 500 }} noWrap>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
             <Typography variant="caption" color={u.lastSeen ? 'text.secondary' : 'text.disabled'} sx={{ whiteSpace: 'nowrap' }}>
@@ -257,10 +258,10 @@ function UsagePanel({ open }: { open: boolean }) {
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, mb: 0.25 }}>A qué horas (hora de Madrid)</Typography>
               {bars(u.hours, u.hours.map((m, h) => `${h}:00 · ${m} min`), BRAND_DARK, 28)}
               <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-                {['0', '6', '12', '18', '24'].map((h) => <Typography key={h} variant="caption" color="text.disabled" sx={{ fontSize: 10 }}>{h}</Typography>)}
+                {['0', '6', '12', '18', '24'].map((h) => <Typography key={h} variant="caption" color="text.disabled" sx={{ fontSize: 11 }}>{h}</Typography>)}
               </Stack>
               {u.views.length > 0 && (
-                <Stack direction="row" sx={{ mt: 0.75, flexWrap: 'wrap', gap: 0.5 }}>
+                <Stack direction="row" sx={{ mt: 1, flexWrap: 'wrap', gap: 0.5 }}>
                   {u.views.map(([n, c]) => <Chip key={n} size="small" label={`${n} ${c}`} />)}
                 </Stack>
               )}
@@ -308,7 +309,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
   const copy = async () => { try { await navigator.clipboard.writeText(message); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* sin portapapeles */ } };
 
   return (
-    <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)', maxWidth: 600 } } }}>
+    <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 600 } } }}>
       <DialogTitle sx={{ pr: 6 }}>Administración
         <IconButton onClick={onClose} aria-label="Cerrar" sx={{ position: 'absolute', right: 12, top: 12 }}><CloseRounded /></IconButton>
       </DialogTitle>
@@ -320,9 +321,9 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
         {tab === 1 ? <UsagePanel open={open} /> : (
         <Stack spacing={2.5}>
           {!list ? <CircularProgress size={24} /> : (
-            <Stack spacing={1.25}>
+            <Stack spacing={1.5}>
               {list.map((u) => (
-                <Box key={u.email} sx={{ p: 1.5, borderRadius: '16px', bgcolor: 'action.hover' }}>
+                <Box key={u.email} sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography sx={{ fontWeight: 500 }} noWrap>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
@@ -333,7 +334,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                       <IconButton size="small" aria-label={`Quitar a ${u.email}`} onClick={() => setRemoving(u)}><DeleteOutlineRounded fontSize="small" /></IconButton>
                     )}
                   </Stack>
-                  <Stack direction="row" spacing={2} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 0.75, alignItems: 'center' }}>
+                  <Stack direction="row" spacing={2} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
                     <Typography variant="caption" color="text.secondary">IA este mes: <b>{money(u.monthSpendUsd)}</b> de</Typography>
                     <TextField select size="small" value={u.budgetUsd} disabled={busy} variant="standard"
                       onChange={(e) => act({ action: 'budget', email: u.email, budgetUsd: Number(e.target.value) })}
@@ -362,14 +363,14 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
               <Typography variant="subtitle2" sx={{ mb: 1 }}>Lista de espera ({waitlist.length})</Typography>
               <Stack spacing={1}>
                 {waitlist.map((w) => (
-                  <Stack key={w.email} direction="row" spacing={1} sx={{ alignItems: 'center', p: 1.25, borderRadius: '14px', border: 1, borderColor: 'divider' }}>
+                  <Stack key={w.email} direction="row" spacing={1} sx={{ alignItems: 'center', p: 1.5, borderRadius: R.box, border: 1, borderColor: 'divider' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{w.name || w.email.split('@')[0]}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
                         {w.email}{w.requestedAt ? ` · ${relative(new Date(w.requestedAt * 1000), new Date())}` : ''}
                       </Typography>
                     </Box>
-                    <Button size="small" variant="contained" disableElevation disabled={busy} onClick={() => act({ action: 'approve', email: w.email })} sx={{ borderRadius: 999 }}>Aceptar</Button>
+                    <Button size="small" variant="contained" disableElevation disabled={busy} onClick={() => act({ action: 'approve', email: w.email })}>Aceptar</Button>
                     <IconButton size="small" disabled={busy} aria-label={`Rechazar a ${w.email}`} onClick={() => act({ action: 'reject', email: w.email })}><DeleteOutlineRounded fontSize="small" /></IconButton>
                   </Stack>
                 ))}
@@ -385,7 +386,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <TextField size="small" label="Nombre" value={name} onChange={(e) => setName(e.target.value)} sx={{ flex: 1 }} />
               <TextField size="small" label="Email de Google" type="email" value={email} onChange={(e) => setEmail(e.target.value)} sx={{ flex: 2 }} />
-              <Button variant="contained" disableElevation onClick={add} disabled={busy || !email.includes('@')} sx={{ borderRadius: 999, whiteSpace: 'nowrap' }}>Invitar</Button>
+              <Button variant="contained" disableElevation onClick={add} disabled={busy || !email.includes('@')} sx={{ whiteSpace: 'nowrap' }}>Invitar</Button>
             </Stack>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
               Tope de IA por defecto: 5 $ al mes. Al llegar al 80 % pasa al modelo barato y al 100 % la IA se pausa hasta el mes siguiente.
@@ -393,16 +394,16 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
           </Box>
 
           {invite && (
-            <Alert severity="success" sx={{ borderRadius: '16px' }}>
+            <Alert severity="success">
               <Typography variant="body2" sx={{ mb: 1 }}>Invitación creada. Mándale este mensaje:</Typography>
-              <Typography variant="body2" sx={{ p: 1.25, borderRadius: '12px', bgcolor: 'background.paper', mb: 1 }}>{message}</Typography>
-              <Button size="small" startIcon={<ContentCopyRounded />} onClick={copy} sx={{ borderRadius: 999 }}>{copied ? 'Copiado' : 'Copiar mensaje'}</Button>
+              <Typography variant="body2" sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'background.paper', mb: 1 }}>{message}</Typography>
+              <Button size="small" startIcon={<ContentCopyRounded />} onClick={copy}>{copied ? 'Copiado' : 'Copiar mensaje'}</Button>
               <Typography variant="caption" sx={{ display: 'block', mt: 1 }}>
                 Mientras la app de Google esté en modo de prueba, añade también su email en Google Cloud → Google Auth Platform → Público → Usuarios de prueba.
               </Typography>
             </Alert>
           )}
-          {err && <Alert severity="error" sx={{ borderRadius: '14px' }}>{err}</Alert>}
+          {err && <Alert severity="error">{err}</Alert>}
         </Stack>
         )}
       </DialogContent>
@@ -412,8 +413,8 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
         <DialogContent>
           <Typography color="text.secondary">Pierde el acceso y se borran todos sus datos, su plan y su clave de Garmin. No se puede deshacer.</Typography>
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>
-            <Button onClick={() => setRemoving(null)} sx={{ borderRadius: 999 }}>Cancelar</Button>
-            <Button color="error" variant="contained" disableElevation sx={{ borderRadius: 999 }}
+            <Button onClick={() => setRemoving(null)}>Cancelar</Button>
+            <Button color="error" variant="contained" disableElevation
               onClick={async () => { const u = removing; setRemoving(null); if (u) await act({ action: 'remove', email: u.email }); }}>Quitar y borrar</Button>
           </Stack>
         </DialogContent>

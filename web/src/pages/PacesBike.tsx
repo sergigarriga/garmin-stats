@@ -17,7 +17,7 @@ import DirectionsBikeRounded from '@mui/icons-material/DirectionsBikeRounded';
 import { call } from '../account';
 import { isoLocal, refreshData, toDate, type Bike, type GarminData } from '../data';
 import { dateShort, dec1, int, monthShort } from '../format';
-import { POWER_ZONES, SPORTS, useResolvedMode } from '../theme';
+import { SEG_SX, POWER_ZONES, SPORTS, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
 import { CARD_SX, IconBubble, InfoTip, chartSx } from '../ui';
 import { DIALOG, ZoneRow, online } from './pacesParts';
@@ -44,8 +44,7 @@ function FtpDialog({ open, onClose, hasTest }: { open: boolean; onClose: () => v
       <DialogTitle sx={{ pb: 1 }}>Tu FTP en bici</DialogTitle>
       <DialogContent>
         <ToggleButtonGroup exclusive fullWidth size="small" value={kind} onChange={(_, v) => v && setKind(v)}
-          sx={{ mb: 2, p: 0.5, borderRadius: 999, bgcolor: 'action.hover', '& .MuiToggleButton-root': { border: 0, borderRadius: '999px !important', py: 0.75 },
-            '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'var(--mui-palette-background-paper) !important', color: 'primary.main', fontWeight: 600, boxShadow: '0 1px 3px rgba(0,0,0,.18)' } }}>
+          sx={{ ...SEG_SX, mb: 2 }}>
           <ToggleButton value="p20_w">Test de 20 min</ToggleButton>
           <ToggleButton value="ftp_w">Ya sé mi FTP</ToggleButton>
         </ToggleButtonGroup>
@@ -67,11 +66,11 @@ function FtpDialog({ open, onClose, hasTest }: { open: boolean; onClose: () => v
               slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: isoLocal(new Date()) } }} />
           </Stack>
           {kind === 'p20_w' && w >= 53 && w <= 526 && <Typography variant="body2" color="text.secondary">Tu FTP sería de <b>{Math.round(w * 0.95)} W</b> (el 95 %).</Typography>}
-          {err && <Alert severity="error" sx={{ borderRadius: '14px' }}>{err}</Alert>}
+          {err && <Alert severity="error">{err}</Alert>}
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-            {hasTest && <Button color="error" disabled={busy} onClick={() => send({ clear: true })} sx={{ borderRadius: 999, mr: 'auto' }}>Quitar</Button>}
-            <Button onClick={onClose} sx={{ borderRadius: 999 }}>Cancelar</Button>
-            <Button variant="contained" disableElevation disabled={busy || !online} onClick={save} sx={{ borderRadius: 999 }}>{busy ? 'Guardando…' : 'Guardar'}</Button>
+            {hasTest && <Button color="error" disabled={busy} onClick={() => send({ clear: true })} sx={{ mr: 'auto' }}>Quitar</Button>}
+            <Button onClick={onClose}>Cancelar</Button>
+            <Button variant="contained" disableElevation disabled={busy || !online} onClick={save}>{busy ? 'Guardando…' : 'Guardar'}</Button>
           </Stack>
         </Stack>
       </DialogContent>
@@ -98,19 +97,19 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
             <IconBubble color={color} size={48}><DirectionsBikeRounded /></IconBubble>
             <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}><Typography variant="caption" color="text.secondary">Tu potencia umbral (FTP)</Typography><InfoTip k="ftp" /></Stack>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="caption" color="text.secondary">Tu potencia umbral (FTP)</Typography><InfoTip k="ftp" /></Stack>
               {f ? (
                 <>
-                  <Typography sx={{ fontSize: 34, fontWeight: 500, lineHeight: 1.1 }}>{int(f.w)}<Box component="span" sx={{ fontSize: 16, color: 'text.secondary', fontWeight: 400 }}> W{b?.wkg ? ` · ${b.wkg.toFixed(1).replace('.', ',')} W/kg` : ''}</Box></Typography>
+                  <Typography sx={{ fontSize: 32, fontWeight: 500, lineHeight: 1.1 }}>{int(f.w)}<Box component="span" sx={{ fontSize: 16, color: 'text.secondary', fontWeight: 400 }}> W{b?.wkg ? ` · ${b.wkg.toFixed(1).replace('.', ',')} W/kg` : ''}</Box></Typography>
                   <Typography variant="body2" color="text.secondary">{sourceText(f)}</Typography>
                 </>
               ) : <Typography variant="body2" color="text.secondary">{b ? 'Tus salidas no llevan vatios. Con un rodillo o un potenciómetro, haz el test y tendrás tus zonas; mientras tanto, guíate por el pulso.' : 'Con el test de 20 minutos salen tus zonas de potencia y el coach puede programarte bici por vatios.'}</Typography>}
             </Box>
           </Stack>
           <Button variant={f?.source === 'test' && !f.stale ? 'outlined' : 'contained'} disableElevation onClick={() => setOpen(true)} disabled={!online}
-            sx={{ borderRadius: 999, alignSelf: { xs: 'flex-start', sm: 'center' }, flexShrink: 0 }}>{f?.source === 'test' ? 'Repetir el test' : 'Poner mi test'}</Button>
+            sx={{ alignSelf: { xs: 'flex-start', sm: 'center' }, flexShrink: 0 }}>{f?.source === 'test' ? 'Repetir el test' : 'Poner mi test'}</Button>
         </Stack>
-        {f?.stale && <Alert severity="info" sx={{ borderRadius: '14px', mt: 2 }}>{f.source === 'watch'
+        {f?.stale && <Alert severity="info" sx={{ mt: 2 }}>{f.source === 'watch'
           ? 'Garmin lleva más de un año sin cambiar este número: puede que ya no sea el tuyo. Un test de 20 minutos lo aclara.'
           : 'Tu test tiene más de 4 meses: repítelo para que las zonas sean las de ahora.'}</Alert>}
         {!!f?.others.length && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>Otras pistas: {f.others.map((o) => `${o.label.replace(/^(Tu|FTP)/, (t) => (t === 'Tu' ? 'tu' : t))} → ${o.w} W`).join(' · ')}.</Typography>}
@@ -132,7 +131,7 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
               <Card sx={CARD_SX}>
                 <Typography variant="subtitle1">Tus mejores vatios</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Barra clara: tu mejor marca. Barra fuerte: últimos 90 días.</Typography>
-                <Stack spacing={1.25}>
+                <Stack spacing={1.5}>
                   {b.curve.map((c) => (
                     <Box key={c.s} onClick={() => go(`act-${c.id}`)} role="button" sx={{ cursor: 'pointer' }}>
                       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5, gap: 1 }}>
@@ -176,7 +175,7 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
             <Box sx={{ mt: 1 }}>
               {b.sessions.slice(-6).reverse().map((s, i) => (
                 <Stack key={s.id} direction="row" spacing={1.5} role="button" onClick={() => go(`act-${s.id}`)}
-                  sx={{ py: 0.9, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontSize: 14, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                  sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontSize: 14, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
                   <Box sx={{ width: 52, flexShrink: 0 }}>{dateShort(toDate(s.d))}</Box>
                   <Box sx={{ flex: 1, minWidth: 0, color: 'text.primary' }}>{s.km ? `${dec1(s.km)} km` : `${int(s.min)} min`}{s.indoor ? <Box component="span" sx={{ color: 'text.secondary' }}> · rodillo</Box> : null}</Box>
                   <Box sx={{ whiteSpace: 'nowrap' }}>{s.kmh ? `${dec1(s.kmh)} km/h` : ''}</Box>

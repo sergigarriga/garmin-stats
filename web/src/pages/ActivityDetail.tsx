@@ -18,8 +18,8 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { loadActivity, type Activity, type ActivityDetail as Detail, type GarminData, type LegKind } from '../data';
 import { dateLong, dec1, distOf, distText, duration, int, pace, speedOf, speedText, time } from '../format';
-import { POWER_ZONES, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
-import { CARD_SX, ChartCard, IconBubble, InfoTip, SectionTitle, chartSx } from '../ui';
+import { R, POWER_ZONES, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
+import { CARD_SX, ChartCard, IconBubble, InfoTip, SectionTitle, TABLE_SX, chartSx } from '../ui';
 import { yClean } from '../charts';
 import { SportIcon } from './sport';
 
@@ -55,8 +55,8 @@ function RouteMap({ track, color }: { track: [number, number][]; color: string }
     map.fitBounds(line.getBounds(), { padding: [24, 24] });
     return () => { map.remove(); };
   }, [track, color, mode]);
-  return <Box ref={ref} sx={{ height: { xs: 280, md: 380 }, borderRadius: '20px', overflow: 'hidden', zIndex: 0,
-    '& .leaflet-control-attribution': { fontSize: 10 } }} />;
+  return <Box ref={ref} sx={{ height: { xs: 280, md: 380 }, borderRadius: R.card, overflow: 'hidden', zIndex: 0,
+    '& .leaflet-control-attribution': { fontSize: 11 } }} />;
 }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
@@ -115,10 +115,10 @@ function Legs({ legs }: { legs: NonNullable<Activity['legs']> }) {
     <>
       <SectionTitle help="transition">Tramo a tramo</SectionTitle>
       <Card sx={{ ...CARD_SX, p: 0, overflowX: 'auto' }}>
-        <Box sx={{ display: 'flex', gap: '3px', p: 2, pb: 1 }} aria-hidden>
+        <Box sx={{ display: 'flex', gap: '3px', px: { xs: 2, sm: 3 }, pt: 2, pb: 1 }} aria-hidden>
           {legs.map((l, i) => <Box key={i} sx={{ flexGrow: l.s / total, flexBasis: 0, minWidth: 4, height: 14, borderRadius: 999, bgcolor: SPORTS[LEG[l.leg].group][mode] }} />)}
         </Box>
-        <Table size="small" sx={{ '& td, & th': { px: { xs: 1, sm: 2 } }, '& tr:last-of-type td': { borderBottom: 0 } }}>
+        <Table size="small" sx={TABLE_SX}>
           <TableHead><TableRow>
             {['Tramo', 'Distancia', 'Tiempo', 'Ritmo', 'Pulso'].map((h, i) => <TableCell key={h} align={i ? 'right' : 'left'} sx={HEAD}>{h}</TableCell>)}
           </TableRow></TableHead>
@@ -159,7 +159,7 @@ function Laps({ laps, group }: { laps: Detail['laps']; group: string }) {
     <>
       <SectionTitle>{swim ? 'Series' : 'Vueltas'}</SectionTitle>
       <Card sx={{ ...CARD_SX, p: 0, overflowX: 'auto' }}>
-        <Table size="small" sx={{ '& td, & th': { px: { xs: 1, sm: 2 } } }}>
+        <Table size="small" sx={TABLE_SX}>
           <TableHead><TableRow>
             {['N.º', ...(stroke ? ['Estilo'] : []), 'Distancia', 'Tiempo', unit, ...(watts ? ['Vatios'] : []), ...(hr ? ['Pulso'] : [])]
               .map((h, i) => <TableCell key={h} align={i && h !== 'Estilo' ? 'right' : 'left'} sx={HEAD}>{h}</TableCell>)}
@@ -169,7 +169,7 @@ function Laps({ laps, group }: { laps: Detail['laps']; group: string }) {
               const rest = !l.dist;
               return (
                 <TableRow key={i} sx={{ '& td': rest ? { color: 'text.secondary' } : {} }}>
-                  <TableCell>{rest ? '' : (n += 1)}</TableCell>
+                  <TableCell>{rest ? (stroke ? '' : 'Descanso') : (n += 1)}</TableCell>
                   {stroke && <TableCell>{rest ? 'Descanso' : STROKE[l.stroke ?? ''] ?? '–'}</TableCell>}
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{rest ? '–' : l.dist < 1000 || swim ? `${int(l.dist)} m` : `${dec1(l.dist / 1000)} km`}</TableCell>
                   <TableCell align="right">{duration(l.time)}</TableCell>
@@ -207,7 +207,12 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
   const hasKm = series.some((r) => (r[col('km')] ?? 0) > 0.2);
   const x = series.map((r) => (hasKm ? (r[col('km')] as number | null) : ((r[col('t')] as number) / 60)));
   const xAxis = [{ data: x, scaleType: 'linear' as const, disableLine: true, disableTicks: true,
-    valueFormatter: (v: number | null) => (v == null ? '' : hasKm ? `${dec1(v)} km` : `${int(v)} min`) }];
+    // La unidad, solo en la primera marca: las demás son números y así caben enteras
+    valueFormatter: (v: number | null, ctx: { location: string }) => {
+      if (v == null) return '';
+      const n = hasKm ? dec1(v).replace(/,0$/, '') : int(v);
+      return ctx.location === 'tick' && v > 0 ? n : `${n} ${hasKm ? 'km' : 'min'}`;
+    } }];
   const pick = (name: string) => series.map((r) => (r[col(name)] as number | null) ?? null);
   // La serie viene siempre en min/km: en bici se pinta en km/h y nadando en min/100 m
   const paceS = pick('pace').map((v) => (v == null ? null : isBike ? (v > 0.6 && v < 20 ? 60 / v : null) : isSwim ? (v > 9 && v < 45 ? v / 10 : null) : v > 2 && v < 15 ? v : null));
@@ -240,10 +245,10 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
   return (
     <Box>
       <Stack direction="row" sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center' }}>
-        <Button startIcon={<ArrowBackRounded />} onClick={back} sx={{ ml: -1, borderRadius: 999 }}>Volver</Button>
+        <Button startIcon={<ArrowBackRounded />} onClick={back} sx={{ ml: -1 }}>Volver</Button>
         {/* Mientras actualiza solo se ve el indicador de siempre (cabecera / bolita de arriba): el botón se quita para no duplicarlo. */}
         {onRefresh && !refreshing && (
-          <Button variant="outlined" onClick={onRefresh} startIcon={<SyncRounded />} sx={{ borderRadius: 999 }}>
+          <Button variant="outlined" onClick={onRefresh} startIcon={<SyncRounded />}>
             Actualizar con Garmin
           </Button>
         )}
@@ -251,7 +256,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 3 }}>
         <IconBubble color={color} size={52}><SportIcon group={a.group} /></IconBubble>
         <Box>
-          <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 26, sm: 32 } }}>{a.name ?? a.group}</Typography>
+          <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 24, sm: 32 } }}>{a.name ?? a.group}</Typography>
           <Typography color="text.secondary">
             {dateLong(start).replace(/^\w/, (c) => c.toUpperCase())} · {time(start)}{d?.location ? ` · ${d.location}` : ''}
           </Typography>
@@ -276,7 +281,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
       {isSwim && a.sb && Object.keys(a.sb).length > 0 && (
         <Card sx={{ ...CARD_SX, mb: 2 }}>
           <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Lo más rápido de este nado</Typography>
-          <Best items={Object.entries(a.sb).sort((x, y) => Number(x[0]) - Number(y[0])).map(([m, s]) => ({ label: `${int(Number(m))} m`, value: duration(s), sub: `${speedOf('Natación', (s / 60) / (Number(m) / 1000))!.v} /100 m` }))} />
+          <Best items={Object.entries(a.sb).sort((x, y) => Number(x[0]) - Number(y[0])).map(([m, s]) => ({ label: `${int(Number(m))} m`, value: duration(s), sub: Number(m) === 100 ? '' : `${speedOf('Natación', (s / 60) / (Number(m) / 1000))!.v} /100 m` }))} />
         </Card>
       )}
 
@@ -288,7 +293,8 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
           {d.track.length > 1 && (
             <Card sx={{ ...CARD_SX, p: 1, mb: 2 }}><RouteMap track={d.track} color={color} /></Card>
           )}
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' } }}>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' },
+            '& > :last-child:nth-child(odd)': { gridColumn: '1 / -1' } }}>
             {pick('hr').some((v) => v != null) && (
               <ChartCard title="Pulso" help="zones" subtitle={a.hr ? `Media ${a.hr} lpm${d.minHr ? ` · mínimo ${d.minHr}` : ''}` : undefined}>
                 <LineChart height={220} sx={chartSx} grid={{ horizontal: true }} hideLegend xAxis={xAxis} yAxis={[{ ...yClean }]}
@@ -343,7 +349,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
             <>
               <SectionTitle>{splitKm > 1 ? `Parciales cada ${splitKm} km` : 'Parciales por kilómetro'}</SectionTitle>
               <Card sx={{ ...CARD_SX, p: 0, overflowX: 'auto' }}>
-                <Table size="small" sx={{ '& td, & th': { px: { xs: 1, sm: 2 } } }}>
+                <Table size="small" sx={TABLE_SX}>
                   <TableHead>
                     <TableRow>
                       {['Km', 'Tiempo', isBike ? 'Velocidad' : 'Ritmo', '', ...(splitW ? ['Vatios'] : []), ...(splitHr ? ['Pulso'] : []), ...(splitEl ? ['Desnivel'] : [])].map((h, i) => (
@@ -400,7 +406,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
                       </Stack>
                       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
                         {ss!.map((s, i) => (
-                          <Box key={i} sx={{ px: 1.25, py: 0.5, borderRadius: '10px', fontSize: 14, fontWeight: 500,
+                          <Box key={i} sx={{ px: 1.5, py: 0.5, borderRadius: R.control, fontSize: 14, fontWeight: 500,
                             bgcolor: alpha(color, mode === 'dark' ? 0.18 : 0.1) }}>
                             {s.reps ? `${s.reps}${s.kg ? ` × ${top ? '≈' : ''}${dec1(s.kg)} kg` : ' reps'}` : clock(s.dur ?? 0)}
                           </Box>

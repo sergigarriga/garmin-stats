@@ -45,7 +45,7 @@ import { call } from '../account';
 import { isoLocal, toDate, type GarminData, type Range } from '../data';
 import { dateLong, dateShort, dec1, int } from '../format';
 import { bandAxis, timeAxis, yClean } from '../charts';
-import { useResolvedMode } from '../theme';
+import { R, useResolvedMode } from '../theme';
 import { CARD_SX, ChartCard, IconBubble, PageHeader, RangeToggle, SectionTitle, chartSx } from '../ui';
 import { ShoppingEntryCard } from './Shopping';
 
@@ -88,11 +88,10 @@ const COL = {
   protein: { light: '#5B5BD6', dark: '#AFADFF' }, carbs: { light: '#E8710A', dark: '#FCAD70' },
   fat: { light: '#1A73E8', dark: '#8AB4F8' }, fiber: { light: '#188038', dark: '#81C995' },
 };
-const PILL = { borderRadius: 999 } as const;
 /** Hasta 2 líneas y después "…" (sin cortar una sola línea a lo ancho). */
 const CLAMP2 = { display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' } as const;
 // En móvil ocupa toda la pantalla: deja sitio a la hora/batería arriba y a la barra de inicio abajo.
-const DIALOG_PAPER = { borderRadius: { xs: 0, sm: '28px' }, pt: { xs: 'env(safe-area-inset-top)', sm: 0 }, pb: { xs: 'env(safe-area-inset-bottom)', sm: 0 } } as const;
+const DIALOG_PAPER = { borderRadius: { xs: 0, sm: R.dialog }, pt: { xs: 'env(safe-area-inset-top)', sm: 0 }, pb: { xs: 'env(safe-area-inset-bottom)', sm: 0 } } as const;
 
 /** Tipo de comida por la hora (horarios de España); igual que en el servidor. */
 export function defaultMeal(d = new Date()): Meal {
@@ -146,7 +145,7 @@ function PhotoPicker({ photo, onPhoto, onError }: { photo: string | null; onPhot
   );
   if (photo) {
     return (
-      <Box sx={{ position: 'relative', borderRadius: '20px', overflow: 'hidden', bgcolor: 'action.hover' }}>
+      <Box sx={{ position: 'relative', borderRadius: R.card, overflow: 'hidden', bgcolor: 'action.hover' }}>
         <Box component="img" src={photo} alt="Tu comida" sx={{ display: 'block', width: '100%', maxHeight: 280, objectFit: 'cover' }} />
         <IconButton aria-label="Quitar la foto" onClick={() => onPhoto(null)}
           sx={{ position: 'absolute', top: 8, right: 8, bgcolor: 'rgba(0,0,0,.55)', color: '#fff', '&:hover': { bgcolor: 'rgba(0,0,0,.7)' } }}>
@@ -159,9 +158,9 @@ function PhotoPicker({ photo, onPhoto, onError }: { photo: string | null; onPhot
     <Stack direction="row" spacing={1}>
       {input(cam, true)}{input(gal, false)}
       <Button fullWidth variant="contained" disableElevation startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <AddAPhotoRounded />}
-        disabled={busy} onClick={() => cam.current?.click()} sx={{ ...PILL, py: 1.4 }}>Hacer foto</Button>
+        disabled={busy} onClick={() => cam.current?.click()} sx={{ py: 1.5 }}>Hacer foto</Button>
       <Button fullWidth variant="outlined" startIcon={<PhotoLibraryRounded />} disabled={busy} onClick={() => gal.current?.click()}
-        sx={{ ...PILL, py: 1.4 }}>Galería</Button>
+        sx={{ py: 1.5 }}>Galería</Button>
     </Stack>
   );
 }
@@ -216,7 +215,7 @@ export function useFood() {
 // ------------------------------------------------------------------ piezas
 function MealChips({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
   return (
-    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+    <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
       {MEALS.map((m) => (
         <Chip key={m.v} label={m.label} onClick={() => onChange(m.v)} color={m.v === value ? 'primary' : 'default'}
           variant={m.v === value ? 'filled' : 'outlined'} sx={{ fontWeight: m.v === value ? 600 : 400 }} />
@@ -262,16 +261,16 @@ function TodayCard({ v, mode, day }: { v: FoodView; mode: Mode; day: DayRow }) {
           <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 3, rowGap: 1 }}>
             <Box>
               <Typography variant="caption" color="text.secondary">Comido</Typography>
-              <Typography sx={{ fontSize: 30, fontWeight: 500, lineHeight: 1.1, color: COL.intake[mode] }}>{int(intake)}<Box component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
+              <Typography sx={{ fontSize: 28, fontWeight: 500, lineHeight: 1.1, color: COL.intake[mode] }}>{int(intake)}<Box component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
             </Box>
             <Box>
               <Typography variant="caption" color="text.secondary">{isToday ? 'Gastado (día completo, previsto)' : 'Gastado'}</Typography>
-              <Typography sx={{ fontSize: 30, fontWeight: 500, lineHeight: 1.1, color: COL.burned[mode] }}>{burned != null ? int(burned) : '–'}<Box component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
+              <Typography sx={{ fontSize: 28, fontWeight: 500, lineHeight: 1.1, color: COL.burned[mode] }}>{burned != null ? int(burned) : '–'}<Box component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
             </Box>
             {burned != null && day.entries > 0 && (
               <Box>
                 <Typography variant="caption" color="text.secondary">Diferencia</Typography>
-                <Typography sx={{ fontSize: 30, fontWeight: 500, lineHeight: 1.1 }}>{intake - burned > 0 ? '+' : ''}{int(intake - burned)}<Box component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
+                <Typography sx={{ fontSize: 28, fontWeight: 500, lineHeight: 1.1 }}>{intake - burned > 0 ? '+' : ''}{int(intake - burned)}<Box component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
               </Box>
             )}
           </Stack>
@@ -279,7 +278,7 @@ function TodayCard({ v, mode, day }: { v: FoodView; mode: Mode; day: DayRow }) {
             <LinearProgress variant="determinate" value={pct} sx={{ mt: 1.5, height: 10, borderRadius: 999, bgcolor: alpha(COL.burned[mode], 0.18),
               '& .MuiLinearProgress-bar': { borderRadius: 999, bgcolor: COL.intake[mode] } }} />
           )}
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.75 }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
             {burned == null ? 'Tu reloj no da las calorías gastadas de este día: aquí ves solo lo que comes.'
               : isToday ? `Gastado = lo que gastas en reposo en un día entero (${int(v.month.bmrKcal)} kcal, tu media) + la actividad de hoy hasta ahora (${int(v.today.burnedActiveKcal)} kcal).`
                 : 'Gastado = reposo + actividad, según tu reloj.'}
@@ -350,7 +349,7 @@ function ItemsEditor({ rows, setRows, hide }: { rows: Row[]; setRows: (r: Row[])
   return (
     <Stack spacing={1.5}>
       {rows.map((r, i) => (
-        <Box key={r.id ?? `n${i}`} sx={{ p: 1.5, borderRadius: '16px', bgcolor: 'action.hover' }}>
+        <Box key={r.id ?? `n${i}`} sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <TextField size="small" fullWidth label="Alimento" value={r.name} onChange={(e) => set(i, { ...r, name: e.target.value })} />
             <IconButton aria-label={`Quitar ${r.name}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}><DeleteOutlineRounded /></IconButton>
@@ -366,7 +365,7 @@ function ItemsEditor({ rows, setRows, hide }: { rows: Row[]; setRows: (r: Row[])
           </Stack>
         </Box>
       ))}
-      <Button startIcon={<AddRounded />} onClick={() => setRows([...rows, { name: '', grams: undefined }])} sx={{ ...PILL, alignSelf: 'flex-start' }}>
+      <Button startIcon={<AddRounded />} onClick={() => setRows([...rows, { name: '', grams: undefined }])} sx={{ alignSelf: 'flex-start' }}>
         Añadir alimento
       </Button>
     </Stack>
@@ -423,7 +422,7 @@ function AddDialog({ open, onClose, v, act, onSaved }: {
         <IconButton aria-label="Cerrar" onClick={onClose} disabled={busy}><CloseRounded /></IconButton>
       </DialogTitle>
       <DialogContent>
-        <Stack spacing={2.25} sx={{ pt: 0.5 }}>
+        <Stack spacing={2} sx={{ pt: 0.5 }}>
           {!manual && (
             <>
               <PhotoPicker photo={photo} onPhoto={setPhoto} onError={setErr} />
@@ -446,7 +445,7 @@ function AddDialog({ open, onClose, v, act, onSaved }: {
             <TextField type="time" label="Hora" value={time} onChange={(e) => setTime(e.target.value)} size="small"
               slotProps={{ inputLabel: { shrink: true } }} sx={{ width: 120 }} />
           </Stack>
-          {err && <Alert severity={v.budget.over ? 'info' : 'warning'} sx={{ borderRadius: '16px' }}>{err}</Alert>}
+          {err && <Alert severity={v.budget.over ? 'info' : 'warning'}>{err}</Alert>}
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <LockOutlined sx={{ fontSize: 18, color: 'text.secondary' }} />
             <Typography variant="caption" color="text.secondary">
@@ -454,10 +453,10 @@ function AddDialog({ open, onClose, v, act, onSaved }: {
             </Typography>
           </Stack>
           <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1} sx={{ justifyContent: 'flex-end' }}>
-            <Button onClick={() => { setManual(!manual); setErr(null); }} disabled={busy || (manual && v.budget.over)} sx={PILL}>
+            <Button onClick={() => { setManual(!manual); setErr(null); }} disabled={busy || (manual && v.budget.over)}>
               {manual ? 'Estimar con IA' : 'Apuntar a mano'}
             </Button>
-            <Button variant="contained" disableElevation onClick={save} disabled={busy || !canSave} sx={{ ...PILL, px: 3 }}
+            <Button variant="contained" disableElevation onClick={save} disabled={busy || !canSave} sx={{ px: 3 }}
               startIcon={busy ? <CircularProgress size={18} color="inherit" /> : manual ? undefined : <AutoAwesomeRounded />}>
               {busy ? (manual ? 'Guardando…' : 'Analizando…') : err && !manual ? 'Reintentar' : manual ? 'Guardar' : 'Analizar'}
             </Button>
@@ -517,7 +516,7 @@ function EditDialog({ entry, onClose, v, act }: { entry: FoodEntry | null; onClo
             {!hide && `${int(t.kcal)} kcal · `}P {dec1(Math.round(t.protein * 10) / 10)} g · H {dec1(Math.round(t.carbs * 10) / 10)} g · G {dec1(Math.round(t.fat * 10) / 10)} g
           </Typography>
           {(entry.assumptions?.length || entry.unclear) && (
-            <Box sx={{ p: 1.5, borderRadius: '16px', bgcolor: (th) => alpha(th.palette.primary.main, 0.07) }}>
+            <Box sx={{ p: 1.5, borderRadius: R.box, bgcolor: (th) => alpha(th.palette.primary.main, 0.07) }}>
               <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                 Estimado con IA{entry.confidence ? ` · confianza ${entry.confidence}` : ''}{entry.edited ? ' · editado por ti' : ''}
               </Typography>
@@ -525,7 +524,7 @@ function EditDialog({ entry, onClose, v, act }: { entry: FoodEntry | null; onClo
               {entry.unclear && <Typography variant="body2" color="text.secondary">· {entry.unclear}</Typography>}
             </Box>
           )}
-          <Stack direction="row" sx={{ gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
+          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
             <Typography variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>Toda la ración:</Typography>
             {[0.5, 0.75, 1.5, 2].map((k) => <Chip key={k} label={k === 0.5 ? '½' : k === 0.75 ? '¾' : `×${String(k).replace('.', ',')}`} onClick={() => scaleAll(k)} variant="outlined" />)}
           </Stack>
@@ -540,31 +539,31 @@ function EditDialog({ entry, onClose, v, act }: { entry: FoodEntry | null; onClo
           </Stack>
           <TextField label="Nota" placeholder="Sin aceite, media ración…" value={note} onChange={(e) => setNote(e.target.value)} fullWidth size="small" />
           {!v.budget.over && (
-            <Box sx={{ p: 1.5, borderRadius: '16px', border: 1, borderColor: 'divider' }}>
+            <Box sx={{ p: 1.5, borderRadius: R.box, border: 1, borderColor: 'divider' }}>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                 Volver a estimar con la IA: usa estos alimentos y tu nota. La foto no se guardó; si quieres que mire otra, añádela.
               </Typography>
               <Stack spacing={1}>
                 <PhotoPicker photo={photo} onPhoto={setPhoto} onError={setErr} />
-                <Button onClick={reanalyze} disabled={!!busy} variant="outlined" sx={PILL}
+                <Button onClick={reanalyze} disabled={!!busy} variant="outlined"
                   startIcon={busy === 'ai' ? <CircularProgress size={18} /> : <ReplayRounded />}>
                   {busy === 'ai' ? 'Estimando…' : 'Volver a estimar'}
                 </Button>
               </Stack>
             </Box>
           )}
-          {err && <Alert severity="warning" sx={{ borderRadius: '16px' }}>{err}</Alert>}
+          {err && <Alert severity="warning">{err}</Alert>}
           <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={1} sx={{ justifyContent: 'space-between' }}>
             {confirmDel ? (
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <Typography variant="body2">¿Borrar esta comida?</Typography>
-                <Button color="error" onClick={() => run('del', () => act('delete', { id: entry.id }))} disabled={!!busy} sx={PILL}>Borrar</Button>
-                <Button onClick={() => setConfirmDel(false)} sx={PILL}>No</Button>
+                <Button color="error" onClick={() => run('del', () => act('delete', { id: entry.id }))} disabled={!!busy}>Borrar</Button>
+                <Button onClick={() => setConfirmDel(false)}>No</Button>
               </Stack>
             ) : (
-              <Button color="error" startIcon={<DeleteOutlineRounded />} onClick={() => setConfirmDel(true)} disabled={!!busy} sx={PILL}>Borrar</Button>
+              <Button color="error" startIcon={<DeleteOutlineRounded />} onClick={() => setConfirmDel(true)} disabled={!!busy}>Borrar</Button>
             )}
-            <Button variant="contained" disableElevation onClick={save} disabled={!!busy} sx={{ ...PILL, px: 3 }}
+            <Button variant="contained" disableElevation onClick={save} disabled={!!busy} sx={{ px: 3 }}
               startIcon={busy === 'save' ? <CircularProgress size={18} color="inherit" /> : undefined}>Guardar</Button>
           </Stack>
         </Stack>
@@ -582,7 +581,7 @@ function RepeatDialog({ open, onClose, v, act }: { open: boolean; onClose: () =>
     try { await act('repeat', { id, meal: defaultMeal(), time: hhmm(), date: isoLocal(new Date()) }); onClose(); } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
   };
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)' } } }}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <DialogTitle>Repetir una comida</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Se apunta ahora, igual que la otra vez y sin gastar IA. Luego puedes cambiarla.</Typography>
@@ -590,7 +589,7 @@ function RepeatDialog({ open, onClose, v, act }: { open: boolean; onClose: () =>
         <Stack spacing={1}>
           {v.favorites.map((f) => (
             <Box key={f.id} component="button" onClick={() => go(f.id)} disabled={!!busy}
-              sx={{ textAlign: 'left', font: 'inherit', color: 'inherit', border: 1, borderColor: 'divider', borderRadius: '16px', p: 1.5, bgcolor: 'transparent', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+              sx={{ textAlign: 'left', font: 'inherit', color: 'inherit', border: 1, borderColor: 'divider', borderRadius: R.box, p: 1.5, bgcolor: 'transparent', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 {f.fav ? <StarRounded sx={{ color: '#F6AE2D', fontSize: 20 }} /> : <RestaurantRounded sx={{ color: 'text.secondary', fontSize: 20 }} />}
                 <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -604,7 +603,7 @@ function RepeatDialog({ open, onClose, v, act }: { open: boolean; onClose: () =>
             </Box>
           ))}
         </Stack>
-        {err && <Alert severity="warning" sx={{ mt: 2, borderRadius: '16px' }}>{err}</Alert>}
+        {err && <Alert severity="warning" sx={{ mt: 2 }}>{err}</Alert>}
       </DialogContent>
     </Dialog>
   );
@@ -616,7 +615,7 @@ function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClose: () 
   const set = async (body: unknown) => { setErr(null); try { await act('prefs', body); } catch (e) { setErr((e as Error).message); } };
   const g = v.prefs.goal;
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)' } } }}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <DialogTitle>Ajustes de Comida</DialogTitle>
       <DialogContent>
         <Stack spacing={2.5}>
@@ -624,7 +623,7 @@ function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClose: () 
             label={<Box><Typography>Ocultar calorías</Typography><Typography variant="caption" color="text.secondary">Ves solo alimentos, raciones y macros.</Typography></Box>} />
           <Box>
             <Typography sx={{ mb: 1 }}>Tu objetivo (opcional)</Typography>
-            <ToggleButtonGroup exclusive size="small" value={g?.mode ?? 'none'} sx={{ flexWrap: 'wrap', '& .MuiToggleButton-root': { borderRadius: '999px !important', px: 1.5 } }}
+            <ToggleButtonGroup exclusive size="small" value={g?.mode ?? 'none'}
               onChange={(_, m) => m && set({ goal: m === 'none' ? null : { mode: m, pace: g?.pace ?? 'suave' } })}>
               <ToggleButton value="none">Ninguno</ToggleButton>
               <ToggleButton value="maintain">Mantener</ToggleButton>
@@ -632,7 +631,7 @@ function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClose: () 
               <ToggleButton value="gain">Subir peso</ToggleButton>
             </ToggleButtonGroup>
             {g && g.mode !== 'maintain' && (
-              <ToggleButtonGroup exclusive size="small" value={g.pace} sx={{ mt: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', px: 1.5 } }}
+              <ToggleButtonGroup exclusive size="small" value={g.pace} sx={{ mt: 2 }}
                 onChange={(_, p) => p && set({ goal: { mode: g.mode, pace: p } })}>
                 <ToggleButton value="suave">Poco a poco</ToggleButton>
                 <ToggleButton value="moderado">Moderado</ToggleButton>
@@ -644,11 +643,11 @@ function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClose: () 
             </Typography>
           </Box>
           <Divider />
-          <Button color="inherit" onClick={async () => { await set({ enabled: false }); onClose(); }} sx={{ ...PILL, alignSelf: 'flex-start' }}>
+          <Button color="inherit" onClick={async () => { await set({ enabled: false }); onClose(); }} sx={{ alignSelf: 'flex-start', ml: -1, my: -1 }}>
             Desactivar Comida
           </Button>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: -1.5 }}>Se oculta y el coach deja de verlo. Lo apuntado no se borra.</Typography>
-          {err && <Alert severity="warning" sx={{ borderRadius: '16px' }}>{err}</Alert>}
+          <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>Se oculta y el coach deja de verlo. Lo apuntado no se borra.</Typography>
+          {err && <Alert severity="warning">{err}</Alert>}
         </Stack>
       </DialogContent>
     </Dialog>
@@ -667,7 +666,7 @@ function Intro({ onEnable }: { onEnable: () => Promise<void> }) {
     'La foto no se guarda: solo los datos, y solo los ves tú.',
   ];
   return (
-    <Card sx={{ ...CARD_SX, maxWidth: 640, bgcolor: alpha(COL.intake[mode], mode === 'dark' ? 0.12 : 0.07) }}>
+    <Card sx={{ ...CARD_SX, maxWidth: 640 }}>
       <IconBubble color={COL.intake[mode]} size={48}><RestaurantRounded /></IconBubble>
       <Typography variant="h5" sx={{ mt: 2 }}>Tu comida, con una foto</Typography>
       <Stack component="ul" spacing={1} sx={{ pl: 2.5, my: 2, color: 'text.secondary' }}>
@@ -677,7 +676,7 @@ function Intro({ onEnable }: { onEnable: () => Promise<void> }) {
         Es una estimación aproximada (±20-30 %), no un consejo médico. Cada foto gasta un poco de tu IA del mes (unos 2 céntimos).
       </Typography>
       <Button data-new="food" variant="contained" disableElevation size="large" onClick={async () => { setBusy(true); setErr(null); try { await onEnable(); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } }}
-        disabled={busy} sx={{ ...PILL, px: 3 }}>Activar Comida</Button>
+        disabled={busy} sx={{ px: 3 }}>Activar Comida</Button>
       {err && <Typography color="error" variant="body2" sx={{ mt: 1.5 }}>No se ha podido activar: {err}</Typography>}
     </Card>
   );
@@ -708,7 +707,7 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
   }, []);
   const dayEntries = useMemo(() => (v?.entries ?? []).filter((e) => e.date === day)
     .sort((a, b) => a.time.localeCompare(b.time) || MEAL_ORDER[a.meal] - MEAL_ORDER[b.meal]), [v, day]);
-  if (error && !v) return <Alert severity="warning" sx={{ borderRadius: '16px' }}>{error}</Alert>;
+  if (error && !v) return <Alert severity="warning">{error}</Alert>;
   if (!v) return <Box sx={{ py: 6, display: 'grid', placeItems: 'center' }}><CircularProgress /></Box>;
   if (!v.prefs.enabled) {
     return (
@@ -732,19 +731,19 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
       : 'Aún no hay días completos apuntados.';
   return (
     <Box>
-      <PageHeader title="Comida" subtitle="Lo que comes frente a lo que gastas" />
+      <PageHeader title="Comida" subtitle="Lo que comes frente a lo que gastas"
+        corner={<IconButton aria-label="Ajustes de Comida" onClick={() => setSettings(true)}><TuneRounded /></IconButton>} />
       <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center' }}>
         <Button data-new="food" variant="contained" disableElevation size="large" startIcon={<AddAPhotoRounded />} onClick={() => setAdd(true)}
-          sx={{ ...PILL, flex: { xs: 1, sm: 'none' }, px: 3, py: 1.5 }}>Añadir comida</Button>
-        <Button variant="outlined" size="large" startIcon={<ReplayRounded />} onClick={() => setRepeat(true)} sx={{ ...PILL, py: 1.5 }}>Repetir</Button>
-        <IconButton aria-label="Ajustes de Comida" onClick={() => setSettings(true)}><TuneRounded /></IconButton>
+          sx={{ flex: { xs: 1, sm: 'none' }, px: 3, py: 1.5 }}>Añadir comida</Button>
+        <Button variant="outlined" size="large" startIcon={<ReplayRounded />} onClick={() => setRepeat(true)} sx={{ py: 1.5 }}>Repetir</Button>
       </Stack>
       {v.fuel && (
-        <Alert icon={<BoltRounded />} severity="info" sx={{ borderRadius: '16px', mb: 2 }}>{v.fuel.text}</Alert>
+        <Alert icon={<BoltRounded />} severity="info" sx={{ borderRadius: R.box, mb: 2 }}>{v.fuel.text}</Alert>
       )}
       <Box sx={{ mb: 2 }}><ShoppingEntryCard go={go} /></Box>
       {!v.hasBurned && !hide && (
-        <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}>Tu reloj aún no nos da las calorías gastadas: de momento ves solo lo que comes.</Alert>
+        <Alert severity="info" sx={{ mb: 2 }}>Tu reloj aún no nos da las calorías gastadas: de momento ves solo lo que comes.</Alert>
       )}
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
         <TodayCard v={v} mode={mode} day={dayRow} />
@@ -756,7 +755,7 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
             </Typography>
             <IconButton aria-label="Día siguiente" onClick={() => shift(1)} disabled={day >= isoLocal(new Date())}><ChevronRightRounded /></IconButton>
           </Stack>
-          <Stack spacing={1.25}>
+          <Stack spacing={1.5}>
             {dayEntries.map((e) => <EntryCard key={e.id} e={e} hide={hide} onOpen={() => setEdit(e)} />)}
             {!dayEntries.length && (
               <Typography color="text.secondary" sx={{ textAlign: 'center', py: 3 }}>Nada apuntado este día.</Typography>
@@ -818,15 +817,15 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
   if (!on || !v?.prefs.enabled) {
     // Sin el módulo activado: invitación amable en vez de un hueco vacío
     return (
-      <Card onClick={() => go('comida')} sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: 'center', cursor: 'pointer' }}>
+      <Card onClick={() => go('comida')} sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap', cursor: 'pointer' }}>
         <IconBubble color={COL.intake[mode]}><RestaurantRounded /></IconBubble>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0 }}>
           <Typography variant="subtitle1">Apunta lo que comes con una foto</Typography>
           <Typography variant="body2" color="text.secondary">
             La IA calcula calorías y proteína y lo compara con lo que gastas. Está apagado hasta que tú lo actives.
           </Typography>
         </Box>
-        <Button variant="outlined" sx={{ ...PILL, flexShrink: 0 }} onClick={(e) => { e.stopPropagation(); go('comida'); }}>Probar</Button>
+        <Button variant="outlined" sx={{ flexShrink: 0, ml: { xs: 7, sm: 0 } }} onClick={(e) => { e.stopPropagation(); go('comida'); }}>Probar</Button>
       </Card>
     );
   }
@@ -834,9 +833,9 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
   const hide = v.prefs.hideCalories;
   const addNow = () => { try { sessionStorage.setItem('food-add', '1'); } catch { /* sin almacenamiento */ } go('comida'); };
   return (
-    <Card sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+    <Card sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap' }}>
       <IconBubble color={COL.intake[mode]}><RestaurantRounded /></IconBubble>
-      <Box sx={{ flex: 1, minWidth: 160, cursor: 'pointer' }} onClick={() => go('comida')}>
+      <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0, cursor: 'pointer' }} onClick={() => go('comida')}>
         <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Comida de hoy</Typography>
         <Typography>
           {!t.entries ? 'Aún no has apuntado nada hoy. Haz una foto de tu próxima comida y listo.'
@@ -844,7 +843,7 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
               : `Comido ${kc(t.intakeKcal)}${t.burnedKcal != null ? ` · gastado ${kc(t.burnedKcal)} (previsto)` : ''} · proteína ${g1(t.protein)}`}
         </Typography>
       </Box>
-      <Button variant="contained" disableElevation startIcon={<AddAPhotoRounded />} onClick={addNow} sx={PILL}>Añadir</Button>
+      <Button variant="contained" disableElevation startIcon={<AddAPhotoRounded />} onClick={addNow} sx={{ ml: { xs: 7, sm: 0 } }}>Añadir</Button>
     </Card>
   );
 }

@@ -439,6 +439,17 @@ Todo lo de esta sección está en `src/garmin_stats/triathlon.py` (Python puro, 
 - API nueva: `POST /api/settings/bike` (test de 20 min o FTP conocido).
 - Pruebas: `tests/test_triathlon.py`.
 
+## Sistema de diseño (31-12-2026)
+
+Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes ni tamaños sueltos en las pantallas.
+
+- **Esquinas** (`R`): tarjeta 16 · caja, aviso y campo 12 · botón, opción y cuadro de icono 10 · carril de selector 14 · etiqueta 6 · diálogo 20.
+- **Espacios**: rejilla de 4 px. Tarjeta con `CARD_SX` (16 px en el móvil, 24 en el ordenador), tablas a tarjeta entera con `TABLE_SX`.
+- **Letra**: 11, 12, 13, 14, 16, 18, 20, 24, 28 y 32; pesos 400, 500 y 600.
+- **Dos selectores**: opciones sueltas (`ToggleButtonGroup` tal cual) o carril con ficha (`SEG_SX`).
+- **Cabecera** (`PageHeader`): `action` para el botón o el selector, `corner` para los iconos de arriba a la derecha.
+- **Gráficas**: `chartSx`, `yClean` y los ejes de `charts.ts`; con más de 4 meses, una etiqueta por mes a distancias iguales.
+
 ## Novedades de cada versión (pantalla "Novedades")
 
 La primera vez que cada persona entra después de publicar una versión con novedades, la web le enseña una pantalla

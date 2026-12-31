@@ -14,7 +14,7 @@ import UndoRounded from '@mui/icons-material/UndoRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { mmss, stepPace, stepWatts, toDate, type Refs, type PlanSession, type SessionType, type WorkoutStep } from './data';
 import { dec1, distText, speedText } from './format';
-import { useResolvedMode } from './theme';
+import { R, useResolvedMode } from './theme';
 import { Rich } from './rich';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
 
@@ -102,7 +102,7 @@ const fmtWhat = (st: WorkoutStep) =>
 function Profile({ flat, color }: { flat: Flat[]; color: string }) {
   const total = flat.reduce((a, f) => a + f.sec, 0) || 1;
   return (
-    <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: 72, px: 0.5, py: 0.75, borderRadius: '14px', bgcolor: alpha(color, 0.06) }}
+    <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: 72, px: 0.5, py: 1, borderRadius: R.box, bgcolor: alpha(color, 0.06) }}
       aria-label="Perfil de intensidad del entreno">
       {flat.map((f, i) => {
         const hard = f.st.kind === 'active';
@@ -134,7 +134,7 @@ function StepRow({ st, refs, color, n }: { st: WorkoutStep; refs: Refs; color: s
         </Typography>
       </Box>
       <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-        <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: 15, color: hard ? color : 'text.primary' }}>{fmtWhat(st)}</Typography>
+        <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: 14, color: hard ? color : 'text.primary' }}>{fmtWhat(st)}</Typography>
         {rng && <Typography variant="caption" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }}>{mmss(rng[0])}-{mmss(rng[1])} /km</Typography>}
         {watts && <Typography variant="caption" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums', color: 'text.secondary' }}>{watts[0]}-{watts[1]} W</Typography>}
         {!rng && st.target === 'hr' && st.hr_low && st.hr_high && <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>{st.hr_low}-{st.hr_high} lpm</Typography>}
@@ -155,15 +155,15 @@ export function WorkoutView({ s, refs }: { s: PlanSession; refs: Refs }) {
     return (
       <Box sx={{ mt: 2 }}>
         <Profile flat={flat} color={color} />
-        <Stack direction="row" spacing={2.5} sx={{ mt: 1.25, mb: 0.5, px: 0.5 }}>
+        <Stack direction="row" spacing={2.5} sx={{ mt: 1.5, mb: 0.5, px: 0.5 }}>
           {[['Duración', `≈ ${fmtMin(total)}`], ...(s.type === 'bike' && !km ? [] : [['Distancia', km ? `≈ ${dec1(km)} km` : '–']]), [s.type === 'bike' ? 'Trabajo' : 'A tope', hard ? fmtMin(hard) : '–']].map(([l, v]) => (
             <Box key={l}><Typography variant="caption" color="text.secondary">{l}</Typography>
               <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{v}</Typography></Box>
           ))}
         </Stack>
         {s.workout.map((b, i) => b.repeat > 1 ? (
-          <Box key={i} sx={{ my: 1, px: 1.5, pt: 1, pb: 0.25, borderRadius: '16px', bgcolor: alpha(color, mode === 'dark' ? 0.12 : 0.07) }}>
-            <Typography variant="caption" sx={{ fontWeight: 700, color, letterSpacing: 0.3 }}>REPITE {b.repeat} VECES</Typography>
+          <Box key={i} sx={{ my: 1, px: 1.5, pt: 1, pb: 0.25, borderRadius: R.box, bgcolor: alpha(color, mode === 'dark' ? 0.12 : 0.07) }}>
+            <Typography variant="caption" sx={{ fontWeight: 600, color, letterSpacing: 0.3 }}>REPITE {b.repeat} VECES</Typography>
             {b.steps.map((st, j) => <Box key={j} sx={{ borderTop: j ? 1 : 0, borderColor: 'divider' }}><StepRow st={st} refs={refs} color={color} n={b.repeat} /></Box>)}
           </Box>
         ) : b.steps.map((st, j) => (
@@ -179,7 +179,7 @@ export function WorkoutView({ s, refs }: { s: PlanSession; refs: Refs }) {
         <Typography variant="caption" color="text.secondary">{s.strength.length} ejercicios · {sets} series</Typography>
         {s.strength.map((it, i) => (
           <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
-            <Typography sx={{ width: 22, fontWeight: 700, color, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</Typography>
+            <Typography sx={{ width: 22, fontWeight: 600, color, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</Typography>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{it.label}</Typography>
               <Typography variant="caption" color="text.secondary">descanso {it.rest_s} s</Typography>
@@ -220,8 +220,8 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
   const statusColor = s.status === 'done' ? 'success.main' : s.status === 'partial' ? 'warning.main' : s.status === 'today' ? BRAND_INK : 'text.secondary';
   return (
     <Dialog open={!!s} onClose={onClose} fullWidth maxWidth="sm" scroll="paper"
-      slotProps={{ paper: { sx: { borderRadius: '28px', m: { xs: 1, sm: 2 }, width: { xs: 'calc(100% - 16px)', sm: undefined }, maxHeight: 'calc(100% - 24px)' } } }}>
-      <Box sx={{ p: { xs: 2.25, sm: 3 }, overflowY: 'auto' }}>
+      slotProps={{ paper: { sx: { borderRadius: R.dialog, m: { xs: 1, sm: 2 }, width: { xs: 'calc(100% - 16px)', sm: undefined }, maxHeight: 'calc(100% - 24px)' } } }}>
+      <Box sx={{ p: { xs: 2, sm: 3 }, overflowY: 'auto' }}>
         <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="caption" color="text.secondary">
@@ -230,9 +230,9 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
                 {s.status === 'moved' && s.moved_to ? `Pasado al ${toDate(s.moved_to).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}` : STATUS_TEXT[s.status]}
               </Box>
             </Typography>
-            <Typography sx={{ fontSize: 22, fontWeight: 600, lineHeight: 1.25, mt: 0.25 }}>{s.title}</Typography>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 0.75, flexWrap: 'wrap', rowGap: 0.5 }}>
-              <Box sx={{ px: 1, py: 0.25, borderRadius: 999, fontSize: 12, fontWeight: 600, color, bgcolor: alpha(color, 0.14) }}>{SESSION_TYPE[s.type].label}</Box>
+            <Typography sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, mt: 0.25 }}>{s.title}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
+              <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 12, fontWeight: 600, color, bgcolor: alpha(color, 0.14) }}>{SESSION_TYPE[s.type].label}</Box>
               <Typography variant="body2" color="text.secondary">
                 {[s.distance_km ? `${dec1(s.distance_km)} km` : null, s.duration_min ? `${s.duration_min} min` : null, s.target].filter(Boolean).join(' · ')}
               </Typography>
@@ -248,35 +248,35 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
         {extra}
 
         {s.actual && (
-          <Box sx={{ mt: 2, p: 1.75, borderRadius: '16px', bgcolor: alpha(mode === 'dark' ? '#6DD58C' : '#146C2E', 0.08) }}>
-            <Typography variant="caption" sx={{ fontWeight: 600, color: 'success.main' }}>LO QUE HICISTE</Typography>
+          <Box sx={{ mt: 2, p: 2, borderRadius: R.box, bgcolor: alpha(mode === 'dark' ? '#6DD58C' : '#146C2E', 0.08) }}>
+            <Typography variant="overline" sx={{ color: 'success.main' }}>Lo que hiciste</Typography>
             <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
               {[distText(s.actual.group ?? '', s.actual.km), `${s.actual.min} min`, s.actual.pace ? speedText({ group: s.actual.group ?? 'Correr', pace: s.actual.pace, km: s.actual.km }) : null, s.actual.hr ? `${s.actual.hr} lpm` : null].filter(Boolean).join(' · ')}
             </Typography>
-            <Button size="small" endIcon={<OpenInNewRounded />} onClick={() => { onClose(); go(`act-${s.actual!.id}`); }} sx={{ mt: 0.5, ml: -1, borderRadius: 999 }}>Ver la actividad</Button>
+            <Button size="small" endIcon={<OpenInNewRounded />} onClick={() => { onClose(); go(`act-${s.actual!.id}`); }} sx={{ mt: 0.5, ml: -1 }}>Ver la actividad</Button>
           </Box>
         )}
 
         {err && <Typography color="error" variant="body2" sx={{ mt: 2 }}>{err}</Typography>}
         {(canRedo || canRepeat) && (
           confirm ? (
-            <Box sx={{ mt: 2.5, p: 1.75, borderRadius: '16px', bgcolor: brandTint(8, BRAND_INK) }}>
+            <Box sx={{ mt: 2.5, p: 2, borderRadius: R.box, bgcolor: brandTint(8, BRAND_INK) }}>
               <Typography variant="body2">Este entreno pasa a <b>hoy</b> y sustituye lo que tenías previsto hoy del mismo tipo. Si no lo haces, puedes deshacerlo.</Typography>
               <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-                <Button onClick={() => setConfirm(false)} sx={{ borderRadius: 999, flex: 1 }}>Cancelar</Button>
+                <Button onClick={() => setConfirm(false)} sx={{ flex: 1 }}>Cancelar</Button>
                 <Button variant="contained" disableElevation disabled={busy} onClick={() => act(() => onRedo(s))}
-                  sx={{ borderRadius: 999, flex: 2, bgcolor: BRAND, '&:hover': { bgcolor: BRAND_DARK } }}>{busy ? 'Guardando…' : 'Sí, lo hago hoy'}</Button>
+                  sx={{ flex: 2, bgcolor: BRAND, '&:hover': { bgcolor: BRAND_DARK } }}>{busy ? 'Guardando…' : 'Sí, lo hago hoy'}</Button>
               </Stack>
             </Box>
           ) : (
             <Button fullWidth variant="contained" disableElevation startIcon={<ReplayRounded />} onClick={() => setConfirm(true)}
-              sx={{ mt: 2.5, py: 1.25, borderRadius: 999, bgcolor: BRAND, '&:hover': { bgcolor: BRAND_DARK } }}>
+              sx={{ mt: 2.5, py: 1.5, bgcolor: BRAND, '&:hover': { bgcolor: BRAND_DARK } }}>
               {canRepeat ? 'Repetirlo hoy' : 'Hacerlo hoy'}
             </Button>
           )
         )}
         {isRedo && (
-          <Button fullWidth variant="outlined" startIcon={<UndoRounded />} disabled={busy} onClick={() => act(onUndo)} sx={{ mt: 2, py: 1, borderRadius: 999 }}>
+          <Button fullWidth variant="outlined" startIcon={<UndoRounded />} disabled={busy} onClick={() => act(onUndo)} sx={{ mt: 2, py: 1 }}>
             Deshacer: volver a lo previsto hoy
           </Button>
         )}

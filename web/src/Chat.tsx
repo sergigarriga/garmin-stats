@@ -19,6 +19,7 @@ import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import { haptic } from './haptics';
 import { ChatGrow } from './chatGrow';
 import { BRAND, BRAND_DARK } from './brand/colors';
+import { R } from './theme';
 
 type Msg = { role: 'user' | 'assistant'; content: string; error?: boolean; retry?: boolean };
 
@@ -36,7 +37,7 @@ function Formatted({ text }: { text: string }) {
   let list: { ordered: boolean; items: string[] } | null = null;
   let para: string[] = [];
   const flushPara = () => {
-    if (para.length) blocks.push(<Typography key={blocks.length} sx={{ fontSize: 15, lineHeight: 1.6 }}>{inline(para.join(' '))}</Typography>);
+    if (para.length) blocks.push(<Typography key={blocks.length} sx={{ fontSize: 14, lineHeight: 1.6 }}>{inline(para.join(' '))}</Typography>);
     para = [];
   };
   const flushList = () => {
@@ -45,11 +46,11 @@ function Formatted({ text }: { text: string }) {
     blocks.push(
       <Box key={blocks.length} component={ordered ? 'ol' : 'ul'} sx={{ m: 0, pl: 0, listStyle: 'none', display: 'grid', gap: 1 }}>
         {items.map((it, i) => (
-          <Typography key={i} component="li" sx={{ display: 'flex', gap: 1.25, fontSize: 15, lineHeight: 1.55 }}>
+          <Typography key={i} component="li" sx={{ display: 'flex', gap: 1.5, fontSize: 14, lineHeight: 1.55 }}>
             <Box sx={{ height: '1lh', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
               {ordered ? (
                 <Box sx={{ width: 22, height: 22, borderRadius: '50%', bgcolor: `color-mix(in srgb, ${BRAND} 16%, transparent)`,
-                  color: BRAND, fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' }}>{i + 1}</Box>
+                  color: BRAND, fontSize: 12, fontWeight: 600, display: 'grid', placeItems: 'center' }}>{i + 1}</Box>
               ) : (
                 <Box sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: BRAND }} />
               )}
@@ -78,7 +79,7 @@ function Formatted({ text }: { text: string }) {
     }
   }
   flushPara(); flushList();
-  return <Stack spacing={1.25}>{blocks}</Stack>;
+  return <Stack spacing={1.5}>{blocks}</Stack>;
 }
 
 const SUGGESTIONS = [
@@ -126,13 +127,13 @@ function Bubble({ m, i, onRetry }: { m: Msg; i: number; onRetry?: () => void }) 
   return (
     <Box data-msg={i} sx={{ alignSelf: user ? 'flex-end' : 'flex-start', maxWidth: user ? '85%' : '100%' }}>
       <Box sx={(t) => ({
-        px: 2, py: 1.25, borderRadius: user ? '20px 20px 6px 20px' : '20px 20px 20px 6px', whiteSpace: user ? 'pre-wrap' : 'normal', lineHeight: 1.55,
+        px: 2, py: 1.5, borderRadius: user ? '20px 20px 6px 20px' : '20px 20px 20px 6px', whiteSpace: user ? 'pre-wrap' : 'normal', lineHeight: 1.55,
         bgcolor: user ? BRAND : m.error ? alpha(t.palette.error.main, 0.12) : 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)',
-        color: user ? '#FFFFFF' : 'text.primary', fontSize: 15,
-        ...(user ? {} : { px: 2.25, py: 1.75 }),
+        color: user ? '#FFFFFF' : 'text.primary', fontSize: 14,
+        ...(user ? {} : { px: 2, py: 2 }),
       })}>{user || m.error ? m.content : <Formatted text={m.content} />}</Box>
       {m.error && onRetry && (
-        <Button size="small" onClick={onRetry} sx={{ mt: 0.5, borderRadius: 999, textTransform: 'none', color: BRAND }}>Reintentar</Button>
+        <Button size="small" onClick={onRetry} sx={{ mt: 0.5, textTransform: 'none', color: BRAND }}>Reintentar</Button>
       )}
     </Box>
   );
@@ -247,7 +248,7 @@ export default function Chat({ showFab = true }: { showFab?: boolean }) {
     <>
       {showFab && <Fab data-chat-btn variant="extended" onClick={() => setOpen(true)} aria-label="Pregúntale a la IA"
         sx={{ position: 'fixed', right: { xs: 16, md: 28 }, bottom: { xs: 88, md: 28 }, zIndex: 20, textTransform: 'none',
-          bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK }, borderRadius: '18px', px: 2.5, height: 56, boxShadow: '0 2px 6px rgba(0,0,0,.2), 0 6px 18px rgba(0,0,0,.12)' }}>
+          bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK }, borderRadius: R.card, px: 2.5, height: 56, boxShadow: '0 2px 6px rgba(0,0,0,.2), 0 6px 18px rgba(0,0,0,.12)' }}>
         <AutoAwesomeRounded sx={{ mr: 1 }} /> Pregunta
       </Fab>}
       <Drawer anchor={mobile ? 'bottom' : 'right'} open={open} onClose={() => setOpen(false)}
@@ -259,9 +260,9 @@ export default function Chat({ showFab = true }: { showFab?: boolean }) {
           width: '100%', height: 'var(--chat-h)', bottom: 'auto',
           top: 'calc(var(--vv-top, 0px) + var(--vv-h, 100dvh) - var(--chat-h))',
           pb: 'calc(env(safe-area-inset-bottom) * var(--no-kb, 1))',
-          borderRadius: '28px 28px 0 0',
+          borderRadius: `${R.dialog} ${R.dialog} 0 0`,
           bgcolor: 'background.paper', backgroundImage: 'none', overscrollBehavior: 'contain',
-        } : { width: 440, height: '100%', borderRadius: '28px 0 0 28px', bgcolor: 'background.paper', backgroundImage: 'none' } } }}>
+        } : { width: 440, height: '100%', borderRadius: `${R.dialog} 0 0 ${R.dialog}`, bgcolor: 'background.paper', backgroundImage: 'none' } } }}>
         <Stack sx={{ height: '100%', '@keyframes chat-in': { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } },
           '@media (prefers-reduced-motion: no-preference)': { animation: mobile ? 'chat-in .32s cubic-bezier(.22,1,.36,1) .12s both' : 'none' } }}>
           <Stack direction="row" sx={{ alignItems: 'center', px: 2.5, pt: 2.5, pb: 1.5 }} spacing={1.5}>
@@ -276,7 +277,7 @@ export default function Chat({ showFab = true }: { showFab?: boolean }) {
 
           <Stack ref={listRef} spacing={1.5} sx={{ flex: 1, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', position: 'relative', px: 2.5, py: 1 }}>
             {!online && (
-              <Box sx={{ p: 2, borderRadius: '16px', bgcolor: 'color-mix(in srgb, var(--mui-palette-warning-main) 14%, transparent)' }}>
+              <Box sx={{ p: 2, borderRadius: R.box, bgcolor: 'color-mix(in srgb, var(--mui-palette-warning-main) 14%, transparent)' }}>
                 <Typography sx={{ fontWeight: 500 }}>El chat necesita el servidor local</Typography>
                 <Typography variant="body2">Abre la web desde <b>http://localhost:8765</b> en lugar del archivo.</Typography>
               </Box>
@@ -289,14 +290,14 @@ export default function Chat({ showFab = true }: { showFab?: boolean }) {
                 <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
                   {SUGGESTIONS.map((s) => (
                     <Chip key={s} label={s} onClick={() => send(s)} disabled={!online} variant="outlined"
-                      sx={{ borderRadius: '12px', height: 'auto', py: 0.75, '& .MuiChip-label': { whiteSpace: 'normal' } }} />
+                      sx={{ borderRadius: R.box, height: 'auto', py: 1, '& .MuiChip-label': { whiteSpace: 'normal' } }} />
                   ))}
                 </Stack>
               </>
             )}
             {msgs.map((m, i) => <Bubble key={i} i={i} m={m} onRetry={m.retry && !busy && i === msgs.length - 1 ? retry : undefined} />)}
             {busy && (
-              <Box sx={{ alignSelf: 'flex-start', display: 'flex', gap: 0.75, px: 2, py: 1.5, borderRadius: '20px',
+              <Box sx={{ alignSelf: 'flex-start', display: 'flex', gap: 1, px: 2, py: 1.5, borderRadius: R.card,
                 bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)',
                 '& span': { width: 7, height: 7, borderRadius: '50%', bgcolor: 'text.secondary', animation: 'dot 1.2s infinite ease-in-out' },
                 '& span:nth-of-type(2)': { animationDelay: '.15s' }, '& span:nth-of-type(3)': { animationDelay: '.3s' },
@@ -307,7 +308,7 @@ export default function Chat({ showFab = true }: { showFab?: boolean }) {
           </Stack>
 
           <Box component="form" onSubmit={(e) => { e.preventDefault(); send(text); }}
-            sx={{ m: 2, mt: 1, display: 'flex', alignItems: 'flex-end', gap: 1, p: 0.75, pl: 2, borderRadius: '24px',
+            sx={{ m: 2, mt: 1, display: 'flex', alignItems: 'flex-end', gap: 1, p: 1, pl: 2, borderRadius: R.card,
               bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)' }}>
             <InputBase value={text} onChange={(e) => setText(e.target.value)} placeholder="Escribe tu pregunta…" disabled={!online}
               multiline maxRows={4} sx={{ flex: 1, py: 1, fontSize: 16 }}  /* 16px: iOS no hace zoom al escribir */

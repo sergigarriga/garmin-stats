@@ -66,7 +66,7 @@ export default function Sleep({ data }: { data: GarminData }) {
               <IconBubble color={cat('sleep')} size={48}><Bedtime /></IconBubble>
               <Box>
                 <Typography variant="body2" color="text.secondary">Última noche · {dateLong(toDate(night.d))}</Typography>
-                <Typography sx={{ fontSize: 34, fontWeight: 500, lineHeight: 1.1 }}>{hm(night.sleepH)}</Typography>
+                <Typography sx={{ fontSize: 32, fontWeight: 500, lineHeight: 1.1 }}>{hm(night.sleepH)}</Typography>
                 <Typography variant="body2" color="text.secondary">
                   {clockFromNoon(night.bed)} → {clockFromNoon(night.wake != null ? night.wake - 12 : undefined)}
                   {night.sleepScore != null && ` · puntuación ${night.sleepScore}`}
@@ -80,7 +80,7 @@ export default function Sleep({ data }: { data: GarminData }) {
                   return v > 0 ? <Box key={s.key} sx={{ flex: v, bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} /> : null;
                 })}
               </Box>
-              <Stack direction="row" spacing={3} sx={{ mt: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
+              <Box sx={{ mt: 1.5, display: 'grid', gap: 1, gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, auto)' }, justifyContent: { sm: 'start' }, columnGap: { sm: 3 } }}>
                 {STAGES.map((s) => (
                   <Stack key={s.key} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                     <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} />
@@ -91,7 +91,7 @@ export default function Sleep({ data }: { data: GarminData }) {
                     </Typography>
                   </Stack>
                 ))}
-              </Stack>
+              </Box>
             </Box>
           </Stack>
         </Card>
@@ -124,7 +124,7 @@ export default function Sleep({ data }: { data: GarminData }) {
           <LineChart
             height={280} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[timeAxis(dates)]}
-            yAxis={[{ ...yClean, valueFormatter: (v: number) => clockFromNoon(v) }]}
+            yAxis={[{ ...yClean, width: 48, valueFormatter: (v: number) => clockFromNoon(v) }]}
             series={[
               { data: rolling(rows.map((r) => r.bed), 7), label: 'Te acuestas', color: cat('sleep'), showMark: false, curve: 'monotoneX', connectNulls: false, valueFormatter: (v) => clockFromNoon(v) },
               { data: rolling(rows.map((r) => (r.wake != null ? r.wake + 12 : undefined)), 7), label: 'Te levantas', color: cat('stress'), showMark: false, curve: 'monotoneX', connectNulls: false, valueFormatter: (v) => clockFromNoon(v) },

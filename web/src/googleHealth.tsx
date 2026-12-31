@@ -22,9 +22,10 @@ import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { call, type Me } from './account';
 import { relative } from './format';
 import { BRAND, BRAND_DARK } from './brand/colors';
+import { R } from './theme';
 
-const BTN = { borderRadius: 999, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } } as const;
-const DIALOG_SX = { paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)', maxWidth: 520 } } };
+const BTN = { borderRadius: R.control, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } } as const;
+const DIALOG_SX = { paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 520 } } };
 
 /** Dirección que empieza la conexión. `back` = página a la que volver; `consent` = acepta la privacidad a la vez. */
 export function googleConnectUrl(back: string, consent = false): string {
@@ -95,10 +96,10 @@ export function GoogleHealthDisclosure() {
 /** Tarjeta para conectar Google Health (onboarding). */
 export function GoogleHealthConnect({ back, consent }: { back: string; consent: boolean }) {
   return (
-    <Card sx={{ borderRadius: '24px', p: 2.5, bgcolor: 'background.paper' }}>
+    <Card sx={{ borderRadius: R.card, p: 2.5, bgcolor: 'background.paper' }}>
       <Stack spacing={2}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: '12px', display: 'grid', placeItems: 'center', flexShrink: 0,
+          <Box sx={{ width: 40, height: 40, borderRadius: R.box, display: 'grid', placeItems: 'center', flexShrink: 0,
             bgcolor: 'color-mix(in srgb, #1A73E8 14%, transparent)', color: '#1A73E8' }}>
             <FavoriteRounded />
           </Box>
@@ -129,7 +130,7 @@ export function GoogleHealthAlert({ me, onSynced }: { me: Me; onSynced: (msg: st
   const [busy, setBusy] = useState(false);
   if (me.status === 'google_reauth') {
     return (
-      <Alert severity="warning" sx={{ borderRadius: '16px', mb: 2 }}
+      <Alert severity="warning" sx={{ mb: 2 }}
         action={<Button color="inherit" size="small" href={googleConnectUrl('hoy')}>Reconectar</Button>}>
         Google Health ya no da acceso a tus datos: tus datos no se actualizan.
       </Alert>
@@ -141,7 +142,7 @@ export function GoogleHealthAlert({ me, onSynced }: { me: Me; onSynced: (msg: st
       try { await call('./api/sync', {}); onSynced('Comprobando Google Health…'); } catch (e) { onSynced((e as Error).message); } finally { setBusy(false); }
     };
     return (
-      <Alert severity="info" sx={{ borderRadius: '16px', mb: 2 }}
+      <Alert severity="info" sx={{ mb: 2 }}
         action={<Button color="inherit" size="small" disabled={busy} onClick={retry}>Ya está</Button>}>
         Falta un paso: abre la app Google Health en tu móvil e inicia sesión con esta cuenta de Google.
         {me.google?.linkUrl && <> <a href={me.google.linkUrl} target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>Abrir Google Health</a></>}
@@ -189,7 +190,7 @@ export function GoogleHealthDialog({ open, onClose, me, onChanged }: { open: boo
             )}
           </Box>
           {g?.status === 'not_linked' && g.linkUrl && (
-            <Button variant="outlined" href={g.linkUrl} target="_blank" rel="noreferrer" endIcon={<OpenInNewRounded />} sx={{ borderRadius: 999, alignSelf: 'flex-start' }}>
+            <Button variant="outlined" href={g.linkUrl} target="_blank" rel="noreferrer" endIcon={<OpenInNewRounded />} sx={{ alignSelf: 'flex-start' }}>
               Abrir Google Health
             </Button>
           )}
@@ -198,18 +199,18 @@ export function GoogleHealthDialog({ open, onClose, me, onChanged }: { open: boo
           )}
           <GoogleHealthDisclosure />
           {!confirm ? (
-            <Button color="error" onClick={() => setConfirm(true)} sx={{ borderRadius: 999, alignSelf: 'flex-start' }}>Desconectar Google Health</Button>
+            <Button color="error" onClick={() => setConfirm(true)} sx={{ alignSelf: 'flex-start' }}>Desconectar Google Health</Button>
           ) : (
-            <Card variant="outlined" sx={{ borderRadius: '16px', p: 2 }}>
+            <Card variant="outlined" sx={{ borderRadius: R.box, p: 2 }}>
               <Stack spacing={1.5}>
                 <Typography sx={{ fontWeight: 500 }}>¿Desconectar Google Health?</Typography>
                 <Typography variant="body2" color="text.secondary">Runch deja de leer tus datos al momento y Google retira el permiso.</Typography>
                 <FormControlLabel control={<Checkbox checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />}
                   label={<Typography variant="body2">Borrar también los datos ya descargados (tu plan, comidas y chat se quedan)</Typography>} />
-                {err && <Alert severity="error" sx={{ borderRadius: '12px' }}>{err}</Alert>}
+                {err && <Alert severity="error">{err}</Alert>}
                 <Stack direction="row" spacing={1}>
-                  <Button variant="contained" color="error" disableElevation disabled={busy} onClick={disconnect} sx={{ borderRadius: 999 }}>Desconectar</Button>
-                  <Button disabled={busy} onClick={() => setConfirm(false)} sx={{ borderRadius: 999 }}>Cancelar</Button>
+                  <Button variant="contained" color="error" disableElevation disabled={busy} onClick={disconnect}>Desconectar</Button>
+                  <Button disabled={busy} onClick={() => setConfirm(false)}>Cancelar</Button>
                 </Stack>
               </Stack>
             </Card>

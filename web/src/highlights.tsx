@@ -19,18 +19,18 @@ export function KeyFacts({ facts }: { facts: (Fact | null)[] }) {
   const list = facts.filter((f): f is Fact => !!f).sort((a, b) => ORDER[a.tone] - ORDER[b.tone]).slice(0, 3);
   if (!list.length) return null;
   return (
-    <Card sx={{ ...CARD_SX, mb: { xs: 2.5, sm: 3 }, px: { xs: 2, sm: 2.5 }, py: { xs: 1.5, sm: 2 } }}>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 600 }}>LO IMPORTANTE</Typography>
+    <Card sx={{ ...CARD_SX, mb: 2, pb: { xs: 0.5, sm: 1.5 } }}>
+      <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>Lo importante</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: `repeat(${list.length}, 1fr)` }, columnGap: 3 }}>
         {list.map((f, k) => (
-          <Box key={f.label} sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1.25,
+          <Box key={f.label} sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1.5,
             borderTopStyle: 'solid', borderTopColor: 'divider', borderTopWidth: { xs: k ? '1px' : 0, md: 0 } }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" color="text.secondary">{f.label}</Typography>
               <Typography variant="body2" sx={{ mt: 0.25, lineHeight: 1.35, fontWeight: f.tone === 'neutral' ? 400 : 500,
                 color: f.tone === 'neutral' ? 'text.primary' : TONE[f.tone][mode] }}>{f.note}</Typography>
             </Box>
-            <Typography sx={{ flexShrink: 0, fontSize: 26, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.01em',
+            <Typography sx={{ flexShrink: 0, fontSize: 24, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.01em',
               color: CATEGORY[f.cat][mode], fontVariantNumeric: 'tabular-nums' }}>
               {f.value}
               {f.unit && <Typography component="span" variant="caption" sx={{ ml: 0.5, letterSpacing: 0, color: "text.secondary", fontWeight: 400 }}>{f.unit}</Typography>}

@@ -143,10 +143,13 @@ export function computeRelations(days: Day[], minN = 20): RelationResult[] {
       const q1 = quantile(s, 1 / 3);
       const q2 = quantile(s, 2 / 3);
       const pick = (f: (x: number) => boolean) => ys.filter((_, i) => f(xs[i]));
+      // Etiquetas cortas (van debajo de cada barra): la unidad una sola vez, y «pasos» sobra
+      const bare = (v: number) => X.fmt(v).replace(/ (ms|lpm|puntos|pasos)$/, '');
+      const short = (v: number) => X.fmt(v).replace(/ pasos$/, '');
       groups = [
-        { label: `${X.low} ${X.fmt(q1)}`, ys: pick((x) => x < q1) },
-        { label: `${X.fmt(q1)} – ${X.fmt(q2)}`, ys: pick((x) => x >= q1 && x <= q2) },
-        { label: `${X.high} ${X.fmt(q2)}`, ys: pick((x) => x > q2) },
+        { label: `${X.low} ${short(q1)}`, ys: pick((x) => x < q1) },
+        { label: `${bare(q1)} – ${short(q2)}`, ys: pick((x) => x >= q1 && x <= q2) },
+        { label: `${X.high} ${short(q2)}`, ys: pick((x) => x > q2) },
       ].filter((g) => g.ys.length >= 5).map((g) => ({ label: g.label, mean: meanOf(g.ys), n: g.ys.length }));
     }
 

@@ -18,7 +18,7 @@ import TipsAndUpdates from '@mui/icons-material/TipsAndUpdates';
 import { isoLocal, lastWith, mean, toDate, useNow, type Activity, type GarminData, type Day } from '../data';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import { dateLong, dateShort, distOf, distText, hm, hmShort, int, dec1, speedOf, speedText } from '../format';
-import { SPORTS, useCat, useResolvedMode } from '../theme';
+import { R, SPORTS, useCat, useResolvedMode } from '../theme';
 import { AiBadge, AiCards, CARD_SX, IconBubble, InsightList, MetricCard, PageHeader, RingCard, SectionTitle, chartSx } from '../ui';
 import Stack from '@mui/material/Stack';
 import { SportIcon } from './sport';
@@ -132,7 +132,7 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <IconBubble color={color}><SportIcon group={a.group} /></IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>TU ÚLTIMO ENTRENO · {dayLabel(a.start).toUpperCase()}</Typography>
+          <Typography variant="overline" color="text.secondary">Tu último entreno · {dayLabel(a.start)}</Typography>
           <Typography variant="subtitle1" noWrap>{a.name ?? a.group}</Typography>
         </Box>
       </Stack>
@@ -140,14 +140,14 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
         <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${stats.length}, 1fr)`, gap: 1, mt: 2 }}>
           {stats.map((x, i) => (
             <Box key={i}>
-              <Typography component="span" sx={{ fontSize: 22, fontWeight: 600 }}>{x.v}</Typography>
+              <Typography component="span" sx={{ fontSize: 20, fontWeight: 600 }}>{x.v}</Typography>
               {x.u && <Typography component="span" variant="body2" color="text.secondary"> {x.u}</Typography>}
             </Box>
           ))}
         </Box>
       )}
       {text && (
-        <Box sx={{ mt: 2, p: 1.5, borderRadius: '16px', display: 'flex', gap: 1, alignItems: 'flex-start',
+        <Box sx={{ mt: 2, p: 1.5, borderRadius: R.box, display: 'flex', gap: 1, alignItems: 'flex-start',
           bgcolor: brandTint(8) }}>
           {ai && <AutoAwesomeRounded sx={{ fontSize: 18, color: BRAND_INK, mt: '2px', flexShrink: 0 }} />}
           <Typography variant="body2"><Rich>{text}</Rich></Typography>
@@ -203,7 +203,7 @@ export default function Today({ data, go }: { data: GarminData; go: (tab: string
         }}>
           <IconBubble color={cat('training')}><DirectionsRunRounded /></IconBubble>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>HOY EN TU PLAN</Typography>
+            <Typography variant="overline" color="text.secondary">Hoy en tu plan</Typography>
             <Typography variant="subtitle1">{data.coach.today.session.title}{data.coach.today.session.distance_km ? ` · ${dec1(data.coach.today.session.distance_km)} km` : ''}</Typography>
             {data.coach.today.tip && <Typography variant="body2" color="text.secondary"><Rich>{data.coach.today.tip}</Rich></Typography>}
             {(() => {
@@ -212,7 +212,7 @@ export default function Today({ data, go }: { data: GarminData; go: (tab: string
               if (!t.weatherTip && !w) return null;
               return (
                 <Typography data-new="today-weather" variant="body2" color="text.secondary" component="div"
-                  sx={{ display: 'flex', gap: 0.75, alignItems: 'flex-start', mt: 0.5, '& b': { color: 'text.primary' } }}>
+                  sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', mt: 0.5, '& b': { color: 'text.primary' } }}>
                   <Box sx={{ mt: '1px', flexShrink: 0, display: 'flex' }}><WeatherIcon code={t.weather?.code} size={17} /></Box>
                   <span>{t.weatherTip ? <Rich>{t.weatherTip}</Rich>
                     : <>Mejor franja para correr: <b>{w!.from}-{w!.to}</b>{w!.temp != null ? ` (${w!.temp} °C)` : ''}{t.weather?.text ? ` · ${t.weather.text.toLowerCase()}` : ''}.</>}</span>
@@ -282,7 +282,7 @@ export function TodayDetail({ data, go }: { data: GarminData; go: (tab: string) 
       <TodayCurve bb={live?.bbSeries} hr={live?.hrSeries} asOf={live?.asOf} />
 
       <SectionTitle>Tus métricas</SectionTitle>
-      <Box sx={{ display: 'grid', gap: { xs: 1.25, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
         <MetricCard icon={<Favorite />} color={cat('heart')} label="FC en reposo" help="rhr" value={latest?.rhr != null ? int(latest.rhr) : '—'} unit={latest?.rhr != null ? 'lpm' : undefined}
           delta={(() => { const v = vs30(days, latest, (d) => d.rhr); return v != null ? { value: v, unit: 'lpm', goodWhen: 'down' as const } : undefined; })()}
           spark={series(days, (d) => d.rhr)} onClick={() => go('corazon')} />
@@ -344,7 +344,7 @@ export function TodayWeek({ data, go }: { data: GarminData; go: (tab: string) =>
               a.hr ? `${a.hr} lpm` : null,
             ].filter(Boolean).join(' · ');
             return (
-              <ListItemButton key={a.id} sx={{ borderRadius: '16px' }} onClick={() => go(`act-${a.id}`)}>
+              <ListItemButton key={a.id} sx={{ borderRadius: R.box }} onClick={() => go(`act-${a.id}`)}>
                 <ListItemAvatar><IconBubble color={color}><SportIcon group={a.group} /></IconBubble></ListItemAvatar>
                 <ListItemText primary={a.name ?? a.group} secondary={bits} />
                 <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', ml: 2 }}>

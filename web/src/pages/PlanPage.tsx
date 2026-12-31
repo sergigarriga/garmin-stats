@@ -75,11 +75,11 @@ import { call } from '../account';
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import EventRepeatRounded from '@mui/icons-material/EventRepeatRounded';
 import { dateLong, dateShort, dec1, distText, duration, speedText } from '../format';
-import { useResolvedMode } from '../theme';
+import { SEG_SX, R, useCat, useResolvedMode } from '../theme';
 import { CARD_SX, IconBubble, PageHeader, SectionTitle, chartSx } from '../ui';
 import { bandAxis, yClean } from '../charts';
 import { SESSION_TYPE, SessionDialog, WorkoutView } from '../sessionDetail';
-import { BRAND, BRAND_INK, brandTint } from '../brand/colors';
+import { BRAND_INK } from '../brand/colors';
 
 const online = window.location.protocol.startsWith('http');
 const TYPE = SESSION_TYPE;
@@ -191,16 +191,16 @@ function CalendarDialog({ open, onClose }: { open: boolean; onClose: () => void 
   const url = path ? `${window.location.origin}${path}` : null;
   const webcal = url?.replace(/^https?:/, 'webcal:');
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, width: 'calc(100% - 32px)' } } }}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <DialogTitle sx={{ pb: 1 }}>Tu plan en el calendario</DialogTitle>
       <DialogContent>
         <Typography color="text.secondary" sx={{ mb: 2 }}>
           Suscríbete una vez y cada sesión aparecerá en tu calendario con sus ritmos. Se actualiza sola cuando el coach reajusta el plan (los calendarios lo revisan cada pocas horas).
         </Typography>
-        {err && <Alert severity="error" sx={{ borderRadius: '14px', mb: 2 }}>{err}</Alert>}
+        {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
         {path === undefined && !err && <CircularProgress size={22} />}
         {path === null && (
-          <Button variant="contained" disableElevation disabled={busy} onClick={() => act('enable')} startIcon={<CalendarMonthOutlined />} sx={{ borderRadius: 999 }}>
+          <Button variant="contained" disableElevation disabled={busy} onClick={() => act('enable')} startIcon={<CalendarMonthOutlined />}>
             {busy ? 'Creando…' : 'Crear mi enlace'}
           </Button>
         )}
@@ -213,20 +213,20 @@ function CalendarDialog({ open, onClose }: { open: boolean; onClose: () => void 
               </Tooltip>
             </Stack>
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
-              <Button variant="contained" disableElevation href={webcal!} sx={{ borderRadius: 999 }}>Añadir en el iPhone o Mac</Button>
-              <Button variant="outlined" target="_blank" rel="noopener" sx={{ borderRadius: 999 }}
+              <Button variant="contained" disableElevation href={webcal!}>Añadir en el iPhone o Mac</Button>
+              <Button variant="outlined" target="_blank" rel="noopener"
                 href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal!)}`}>Añadir a Google Calendar</Button>
             </Stack>
             <Typography variant="body2" color="text.secondary">
               Outlook: Agregar calendario → Suscribirse desde la web → pega el enlace. El enlace es privado: quien lo tenga ve tu plan con las notas del coach. Si lo compartes sin querer, cámbialo.
             </Typography>
             <Stack direction="row" spacing={1}>
-              <Button size="small" disabled={busy} onClick={() => act('rotate')} startIcon={<EventRepeatRounded />} sx={{ borderRadius: 999 }}>Cambiar el enlace</Button>
-              <Button size="small" color="error" disabled={busy} onClick={() => act('disable')} sx={{ borderRadius: 999 }}>Desactivar</Button>
+              <Button size="small" disabled={busy} onClick={() => act('rotate')} startIcon={<EventRepeatRounded />}>Cambiar el enlace</Button>
+              <Button size="small" color="error" disabled={busy} onClick={() => act('disable')}>Desactivar</Button>
             </Stack>
           </Stack>
         )}
-        <Box sx={{ textAlign: 'right', mt: 1 }}><Button onClick={onClose} sx={{ borderRadius: 999 }}>Cerrar</Button></Box>
+        <Box sx={{ textAlign: 'right', mt: 1 }}><Button onClick={onClose}>Cerrar</Button></Box>
       </DialogContent>
     </Dialog>
   );
@@ -259,6 +259,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
     setGoalTime('');
     if (k === 'tri') setInclude((v) => v.filter((x) => x !== 'Natación' && x !== 'Bici'));
   };
+  const cat = useCat();
   const submit = async () => {
     setBusy(true); setErr(null);
     const rules = [include.length ? `Incluir en la semana: ${include.join(', ')}.` : '', avoid.length ? `Evitar: ${avoid.join(', ')}.` : '']
@@ -270,7 +271,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
   return (
     <Card sx={{ ...CARD_SX, maxWidth: 720 }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2.5 }}>
-        <IconBubble color="#1A73E8" size={44}><AutoAwesomeRounded /></IconBubble>
+        <IconBubble color={cat('energy')} size={44}><AutoAwesomeRounded /></IconBubble>
         <Box>
           <Typography variant="h6">Crea tu plan con IA</Typography>
           <Typography variant="body2" color="text.secondary">Se adapta a tu forma real y se reajusta cada lunes según lo que hagas.</Typography>
@@ -280,14 +281,11 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Objetivo</Typography>
           <ToggleButtonGroup exclusive fullWidth value={tri ? 'tri' : 'run'} onChange={(_, v) => pickKind(v)} size="small" data-new="tri-plan"
-            sx={{ mb: 1.5, p: 0.5, borderRadius: 999, bgcolor: 'action.hover', '& .MuiToggleButton-root': { border: 0, borderRadius: '999px !important', py: 0.75 },
-              '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'var(--mui-palette-background-paper) !important', color: 'primary.main', fontWeight: 600, boxShadow: '0 1px 3px rgba(0,0,0,.18)' } }}>
+            sx={{ ...SEG_SX, mb: 1.5 }}>
             <ToggleButton value="run">Carrera a pie</ToggleButton>
             <ToggleButton value="tri">Triatlón</ToggleButton>
           </ToggleButtonGroup>
-          <ToggleButtonGroup exclusive value={goal} onChange={(_, v) => v && setGoal(v)} size="small"
-            sx={{ flexWrap: 'wrap', gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', px: 2 },
-              '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'primary.main' } }}>
+          <ToggleButtonGroup exclusive value={goal} onChange={(_, v) => v && setGoal(v)} size="small">
             {tri ? TRI_GOALS.map((g) => <ToggleButton key={g.name} value={g.name}>{g.label}</ToggleButton>)
               : GOALS.map((g) => <ToggleButton key={g} value={g}>{g}</ToggleButton>)}
           </ToggleButtonGroup>
@@ -302,8 +300,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
           <Box sx={{ flex: 1 }}>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>Días por semana</Typography>
             <ToggleButtonGroup exclusive value={days} onChange={(_, v) => v && setDays(v)} size="small"
-              sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', minWidth: 44 },
-                '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'primary.main' } }}>
+              sx={{ '& .MuiToggleButton-root': { minWidth: 44 } }}>
               {(tri ? [4, 5, 6, 7] : [3, 4, 5, 6]).map((d) => <ToggleButton key={d} value={d}>{d}</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
@@ -315,8 +312,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
           <Box sx={{ flex: 1 }}>
             <Typography variant="subtitle2" sx={{ mb: 1 }}>Días de gimnasio</Typography>
             <ToggleButtonGroup exclusive value={gymDays} onChange={(_, v) => v !== null && setGymDays(v)} size="small"
-              sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', minWidth: 44 },
-                '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'primary.main' } }}>
+              sx={{ '& .MuiToggleButton-root': { minWidth: 44 } }}>
               {[0, 1, 2, 3, 4].map((d) => <ToggleButton key={d} value={d}>{d}</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
@@ -325,9 +321,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
         </Stack>
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Nivel</Typography>
-          <ToggleButtonGroup exclusive value={ambition} onChange={(_, v) => v && setAmbition(v)} size="small"
-            sx={{ gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', px: 2 },
-              '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main', borderColor: 'primary.main' } }}>
+          <ToggleButtonGroup exclusive value={ambition} onChange={(_, v) => v && setAmbition(v)} size="small">
             <ToggleButton value="realista">Realista</ToggleButton>
             <ToggleButton value="exigente">🔥 Exigente: quiero un reto</ToggleButton>
           </ToggleButtonGroup>
@@ -335,30 +329,27 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Reglas a tu medida</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Marca lo que quieres ver en tu semana. Puedes combinar varias cosas.</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>Quiero incluir</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>Quiero incluir</Typography>
           <ToggleButtonGroup value={include} onChange={(_, v) => setInclude(v)} size="small"
-            sx={{ flexWrap: 'wrap', gap: 1, mb: 2, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', px: 1.75 },
-              '& .Mui-selected': { bgcolor: `${brandTint(16)} !important`, color: BRAND_INK, borderColor: BRAND } }}>
+            sx={{ mb: 2 }}>
             {['Natación', 'Bici', 'Cinta', 'Gimnasio (fuerza)', 'Yoga o movilidad', 'Caminar'].filter((o) => !tri || (o !== 'Natación' && o !== 'Bici')).map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
           </ToggleButtonGroup>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75 }}>Quiero evitar</Typography>
-          <ToggleButtonGroup value={avoid} onChange={(_, v) => setAvoid(v)} size="small"
-            sx={{ flexWrap: 'wrap', gap: 1, '& .MuiToggleButton-root': { borderRadius: '999px !important', border: '1px solid', borderColor: 'divider', px: 1.75 },
-              '& .Mui-selected': { bgcolor: `${brandTint(16)} !important`, color: BRAND_INK, borderColor: BRAND } }}>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>Quiero evitar</Typography>
+          <ToggleButtonGroup value={avoid} onChange={(_, v) => setAvoid(v)} size="small">
             {['Cuestas', 'Series', 'Correr días seguidos', 'Madrugar'].map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
           </ToggleButtonGroup>
         </Box>
         <TextField label="Otras reglas o molestias (opcional)" placeholder={tri ? 'Ej.: piscina solo lunes y jueves, rodillo entre semana, bici larga el sábado…' : 'Ej.: nado 2 días, sin cuestas hasta junio, no puedo los martes…'} value={notes}
           onChange={(e) => setNotes(e.target.value)} multiline minRows={2} />
-        {err && <Alert severity="error" sx={{ borderRadius: '14px' }}>{err}</Alert>}
-        {!online && <Alert severity="info" sx={{ borderRadius: '14px' }}>Para crear el plan abre la web desde http://localhost:8765.</Alert>}
+        {err && <Alert severity="error">{err}</Alert>}
+        {!online && <Alert severity="info">Para crear el plan abre la web desde http://localhost:8765.</Alert>}
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
           <Button variant="contained" size="large" disabled={busy || !online} onClick={submit}
-            sx={{ borderRadius: 999, px: 3, boxShadow: 'none' }}
+            sx={{ px: 3, boxShadow: 'none' }}
             startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <AutoAwesomeRounded />}>
             {busy ? (onSubmit ? 'Guardando…' : 'Diseñando tu plan… (1-3 min)') : (submitLabel ?? 'Crear plan')}
           </Button>
-          {onSkip && <Button onClick={onSkip} disabled={busy} sx={{ borderRadius: 999 }}>Ahora no</Button>}
+          {onSkip && <Button onClick={onSkip} disabled={busy}>Ahora no</Button>}
         </Stack>
       </Stack>
     </Card>
@@ -370,7 +361,7 @@ function SessionChip({ s, compact }: { s: PlanSession; compact?: boolean }) {
   const mode = useResolvedMode();
   const c = TYPE[s.type][mode];
   return (
-    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75, px: 1, py: 0.25, borderRadius: 999, bgcolor: alpha(c, 0.14), color: c,
+    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1, py: 0.25, borderRadius: R.control, bgcolor: alpha(c, 0.14), color: c,
       fontSize: compact ? 11 : 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
       <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: c }} />{TYPE[s.type].label}
     </Box>
@@ -397,13 +388,13 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
   const c = TYPE[s.type][mode];
   const today = s.status === 'today';
   return (
-    <Card onClick={s.type === 'rest' ? undefined : onOpen} sx={{ ...CARD_SX, p: 1.75, display: 'flex', flexDirection: 'column', gap: 0.75, minHeight: 150, position: 'relative',
+    <Card onClick={s.type === 'rest' ? undefined : onOpen} sx={{ ...CARD_SX, p: 2, display: 'flex', flexDirection: 'column', gap: 1, minHeight: 150, position: 'relative',
       cursor: s.type === 'rest' ? 'default' : 'pointer', outline: today ? `2px solid ${c}` : 'none', opacity: s.status === 'missed' || s.status === 'moved' ? 0.7 : 1 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="caption" sx={{ fontWeight: 600, color: today ? c : 'text.secondary', textTransform: 'capitalize' }}>
           {toDate(s.date).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric' }).replace('.', '')}
         </Typography>
-        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           {s.status !== 'done' && s.status !== 'partial' && s.status !== 'missed' && <WeatherBadge d={wx} compact />}
           <StatusIcon s={s.status} />
         </Stack>
@@ -434,7 +425,7 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
   const c = TYPE[s.type][mode];
   const today = s.status === 'today';
   return (
-    <Box onClick={s.type === 'rest' ? undefined : onOpen} role={s.type === 'rest' ? undefined : 'button'} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.25,
+    <Box onClick={s.type === 'rest' ? undefined : onOpen} role={s.type === 'rest' ? undefined : 'button'} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.5,
       borderTop: first ? 0 : 1, borderColor: 'divider', borderRadius: today ? '16px' : 0, cursor: s.type === 'rest' ? 'default' : 'pointer',
       bgcolor: today ? alpha(c, mode === 'dark' ? 0.16 : 0.09) : 'transparent' }}>
       <Box sx={{ width: 40, textAlign: 'center', flexShrink: 0 }}>
@@ -486,7 +477,7 @@ function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, tri }: 
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: '28px', m: 2 } } }}>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2 } } }}>
       <DialogTitle sx={{ pb: 1 }}>Pasar los entrenos al reloj</DialogTitle>
       <DialogContent>
         <Typography color="text.secondary" sx={{ mb: 2 }}>
@@ -496,12 +487,12 @@ function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, tri }: 
           {other > 0 && ' La natación y las transiciones van explicadas en cada sesión del plan, sin archivo.'}
         </Typography>
         <Button variant="contained" disableElevation onClick={go} disabled={busy || !online || runs.length + bikes.length + gym.length === 0}
-          startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <WatchRounded />} sx={{ borderRadius: 999, mb: 2 }}>
+          startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <WatchRounded />} sx={{ mb: 2 }}>
           {busy ? 'Preparando entrenos…' : 'Descargar entrenos de la semana'}
         </Button>
-        {msg && <Alert severity="info" sx={{ borderRadius: '14px', mb: 2 }}>{msg}</Alert>}
+        {msg && <Alert severity="info" sx={{ mb: 2 }}>{msg}</Alert>}
         <Typography variant="subtitle2" sx={{ mb: 1 }}>Cómo pasarlos (desde el ordenador)</Typography>
-        <Typography component="ol" sx={{ pl: 2.5, m: 0, '& li': { mb: 0.75 } }}>
+        <Typography component="ol" sx={{ pl: 2.5, m: 0, '& li': { mb: 1 } }}>
           <li>Conecta el reloj al ordenador con su cable USB.</li>
           <li>Ábrelo como una unidad (aparece en el Explorador de archivos) y entra en <b>GARMIN → NewFiles</b>.</li>
           <li>Descomprime el .zip descargado y copia los archivos <b>.fit</b> en esa carpeta.</li>
@@ -510,7 +501,7 @@ function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, tri }: 
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
           En el gimnasio, al acabar cada serie el reloj te pide confirmar repeticiones y peso: así el coach sabe cuánto subir. Puedes descargar desde el móvil, pero para copiarlos hace falta el ordenador.
         </Typography>
-        <Box sx={{ textAlign: 'right', mt: 1 }}><Button onClick={onClose} sx={{ borderRadius: 999 }}>Cerrar</Button></Box>
+        <Box sx={{ textAlign: 'right', mt: 1 }}><Button onClick={onClose}>Cerrar</Button></Box>
       </DialogContent>
     </Dialog>
   );
@@ -569,7 +560,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           </Card>
         ) : (
           <>
-            {err && <Alert severity="error" sx={{ borderRadius: '14px', mb: 2, maxWidth: 720 }}>{err}</Alert>}
+            {err && <Alert severity="error" sx={{ mb: 2, maxWidth: 720 }}>{err}</Alert>}
             <CreateForm onDone={setView} />
           </>
         )}
@@ -605,16 +596,17 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
   return (
     <Box>
       <PageHeader title="Plan" subtitle={`${plan.goal} · ${dateLong(toDate(plan.raceDate))}`}
-        action={online ? (
-          <Stack direction="row" spacing={1}>
+        corner={online ? (
+          <>
             <Tooltip title="Ver el plan en tu calendario"><IconButton data-new="calendar" onClick={() => setCalOpen(true)} aria-label="Calendario"><CalendarMonthOutlined /></IconButton></Tooltip>
+            <Tooltip title="Borrar plan"><IconButton aria-label="Borrar plan" onClick={() => run('./api/plan/delete', '¿Borrar el plan? Se guarda una copia en el historial.')}><DeleteOutlineRounded /></IconButton></Tooltip>
+          </>
+        ) : undefined}
+        action={online ? (
             <Button variant="outlined" startIcon={busy ? <CircularProgress size={16} /> : <TuneRounded />} disabled={busy}
-              onClick={() => ask('¿Reajustar el plan ahora?', 'El coach revisa tus últimos datos y rehace las semanas que quedan. Tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : '') + ' Ya se reajusta solo cada lunes.', () => run('./api/plan/adapt'))}
-              sx={{ borderRadius: 999 }}>{busy ? 'Reajustando…' : 'Reajustar ahora'}</Button>
-            <Tooltip title="Borrar plan"><IconButton onClick={() => run('./api/plan/delete', '¿Borrar el plan? Se guarda una copia en el historial.')}><DeleteOutlineRounded /></IconButton></Tooltip>
-          </Stack>
+              onClick={() => ask('¿Reajustar el plan ahora?', 'El coach revisa tus últimos datos y rehace las semanas que quedan. Tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : '') + ' Ya se reajusta solo cada lunes.', () => run('./api/plan/adapt'))}>{busy ? 'Reajustando…' : 'Reajustar ahora'}</Button>
         ) : undefined} />
-      {err && <Alert severity="error" sx={{ mb: 2, borderRadius: '14px' }}>{err}</Alert>}
+      {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
       <CalendarDialog open={calOpen} onClose={() => setCalOpen(false)} />
       {online && (
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
@@ -623,8 +615,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
             onChange={(_, v) => v && v !== (plan.ambition ?? 'realista') && ask(v === 'exigente' ? '¿Pasar al modo exigente? 🔥' : '¿Pasar al modo realista?',
               (v === 'exigente' ? 'Mantiene tu objetivo, sube el volumen y pone 2 sesiones de calidad por semana.' : 'Prioriza llegar sano y ajusta el objetivo si no es realista.')
               + ' Se reajusta todo el plan: tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : ''), () => run('./api/plan/ambition', undefined, { ambition: v }))}
-            sx={{ bgcolor: 'background.paper', '& .MuiToggleButton-root': { borderRadius: '999px !important', px: 2, color: 'text.secondary' },
-              '& .Mui-selected': { bgcolor: 'color-mix(in srgb, var(--mui-palette-primary-main) 16%, transparent) !important', color: 'primary.main' } }}>
+            sx={{ ...SEG_SX }}>
             <ToggleButton value="realista">Realista</ToggleButton>
             <ToggleButton value="exigente">🔥 Exigente</ToggleButton>
           </ToggleButtonGroup>
@@ -632,19 +623,19 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <CircularProgress size={14} />
               <Typography variant="caption" color="text.secondary">{cancelling ? 'Cancelando…' : 'Reajustando el plan (1-3 min)…'}</Typography>
-              <Button size="small" color="error" onClick={cancel} disabled={cancelling} sx={{ borderRadius: 999, minWidth: 0 }}>Cancelar</Button>
+              <Button size="small" color="error" onClick={cancel} disabled={cancelling} sx={{ minWidth: 0 }}>Cancelar</Button>
             </Stack>
           )}
         </Stack>
       )}
 
-      <Dialog open={!!confirm} onClose={() => setConfirm(null)} slotProps={{ paper: { sx: { borderRadius: '28px', m: 2, maxWidth: 420 } } }}>
+      <Dialog open={!!confirm} onClose={() => setConfirm(null)} slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, maxWidth: 420 } } }}>
         <DialogTitle sx={{ pb: 1 }}>{confirm?.title}</DialogTitle>
         <DialogContent>
           <Typography color="text.secondary">{confirm?.text}</Typography>
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>
-            <Button onClick={() => setConfirm(null)} sx={{ borderRadius: 999 }}>No</Button>
-            <Button variant="contained" disableElevation onClick={() => { const a = confirm?.action; setConfirm(null); a?.(); }} sx={{ borderRadius: 999 }}>Sí, reajustar</Button>
+            <Button onClick={() => setConfirm(null)}>No</Button>
+            <Button variant="contained" disableElevation onClick={() => { const a = confirm?.action; setConfirm(null); a?.(); }}>Sí, reajustar</Button>
           </Stack>
         </DialogContent>
       </Dialog>
@@ -653,17 +644,17 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
       <Card sx={{ ...CARD_SX, mb: 2 }}>
         <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' } }}>
           <Box><Typography variant="caption" color="text.secondary">Faltan</Typography>
-            <Typography sx={{ fontSize: { xs: 21, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{weeksLeft} semanas</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{weeksLeft} semanas</Typography>
             <Typography variant="caption" color="text.secondary">semana {wi + 1} de {plan.weeks.length}</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">Objetivo</Typography>
-            <Typography sx={{ fontSize: { xs: 21, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{plan.goalTime || 'Terminar bien'}</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{plan.goalTime || 'Terminar bien'}</Typography>
             {(real || pred) && <Typography variant="caption" color="text.secondary">{real ? `Hoy harías unas ${duration(real)}` : `Tu VO2max apunta a ${duration(pred!.predicted)}`}</Typography>}
             {triPred && <Typography variant="caption" color="text.secondary">Hoy harías unas {duration(triPred.total)}</Typography>}</Box>
           <Box><Typography variant="caption" color="text.secondary">Cumplimiento</Typography>
-            <Typography sx={{ fontSize: { xs: 21, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{compliance == null ? '–' : `${compliance} %`}</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{compliance == null ? '–' : `${compliance} %`}</Typography>
             <Typography variant="caption" color="text.secondary">{done.length} sesiones pasadas</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">Esta semana</Typography>
-            <Typography sx={{ fontSize: { xs: 21, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{dec1(load.done)} / {dec1(load.plan)} {load.u}</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{dec1(load.done)} / {dec1(load.plan)} {load.u}</Typography>
             <LinearProgress variant="determinate" value={Math.min(100, (load.done / (load.plan || 1)) * 100)}
               sx={{ mt: 1, height: 6, borderRadius: 999, bgcolor: alpha('#808080', 0.15), '& .MuiLinearProgress-bar': { borderRadius: 999 } }} /></Box>
         </Box>
@@ -671,7 +662,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           <Typography color="text.secondary" sx={{ fontSize: { xs: 14, sm: 16 }, ...(moreSummary ? {} : { display: '-webkit-box', WebkitLineClamp: { xs: 4, md: 'unset' }, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
             <Rich>{plan.summary}</Rich>
           </Typography>
-          <Button size="small" onClick={() => setMoreSummary((m) => !m)} sx={{ display: { md: 'none' }, mt: 0.5, ml: -1, borderRadius: 999 }}>
+          <Button size="small" onClick={() => setMoreSummary((m) => !m)} sx={{ display: { md: 'none' }, mt: 0.5, ml: -1 }}>
             {moreSummary ? 'Leer menos' : 'Leer más'}
           </Button>
         </Box>
@@ -679,7 +670,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
 
       {/* hoy */}
       {t && (
-        <Card sx={{ ...CARD_SX, mb: 2, bgcolor: alpha(TYPE[t.session.type][mode], mode === 'dark' ? 0.12 : 0.07) }}>
+        <Card sx={{ ...CARD_SX, mb: 2 }}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
             <Box sx={{ flex: 1 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
@@ -696,14 +687,14 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
             {(t.tip || t.weatherTip || t.bestWindow) && (
               <Stack spacing={1.5} sx={{ maxWidth: { md: 360 } }}>
                 {t.tip && (
-                  <Box sx={{ p: 2, borderRadius: '16px', bgcolor: 'background.paper' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Según tu preparación</Typography>
+                  <Box sx={{ p: 2, borderRadius: R.box, bgcolor: 'action.hover' }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontWeight: 600 }}>Según tu preparación</Typography>
                     <Typography><Rich>{t.tip}</Rich></Typography>
                   </Box>
                 )}
                 {(t.weatherTip || t.bestWindow) && (
-                  <Box data-new="weather-tip" sx={{ p: 2, borderRadius: '16px', bgcolor: 'background.paper' }}>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box data-new="weather-tip" sx={{ p: 2, borderRadius: R.box, bgcolor: 'action.hover' }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
                       <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Según el tiempo</Typography>
                       <WeatherBadge d={wxBy[t.session.date]} compact />
                     </Stack>
@@ -718,10 +709,13 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
       )}
 
       {/* semana */}
-      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, mt: { xs: 4, sm: 5 }, mb: 2 }}>
-        <Typography variant="h6" sx={{ minWidth: 0 }}>Semana {wi + 1} · {week.focus}</Typography>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 2, mt: 4, mb: 1.5 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h6" component="h2">Semana {wi + 1}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ textWrap: 'pretty' }}>{focusText(week.focus)}</Typography>
+        </Box>
         <Button variant="outlined" size="small" startIcon={<WatchRounded />} onClick={() => setWatchOpen(true)}
-          sx={{ borderRadius: 999, flexShrink: 0, whiteSpace: 'nowrap' }}>Pasar al reloj</Button>
+          sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>Pasar al reloj</Button>
       </Stack>
       <SessionDialog s={sel} refs={refs} todayIso={todayIso} go={go} onClose={() => setSel(null)}
         onRedo={async (x) => setView(await api('./api/plan/redo', { date: x.date, type: x.type, today: todayIso }))}
@@ -733,7 +727,12 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
         </Card>
       ) : (
         <Box data-new="compliance" sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { sm: 'repeat(4, 1fr)', lg: 'repeat(7, 1fr)' } }}>
-          {week.sessions.map((s) => <DayCard key={`${s.date}-${s.type}`} s={s} onOpen={() => setSel(s)} go={go} onSaved={setView} wx={wxBy[s.date]} sets={(id) => data.activities.find((x) => x.id === id)?.sets} />)}
+          {/* en pantalla grande, una columna por día: la segunda sesión del día va debajo de la primera */}
+          {[...new Set(week.sessions.map((s) => s.date))].flatMap((d, col) => week.sessions.filter((s) => s.date === d).map((s, row) => (
+            <Box key={`${s.date}-${s.type}`} sx={{ display: 'grid', minWidth: 0, gridColumn: { lg: col + 1 }, gridRow: { lg: row + 1 } }}>
+              <DayCard s={s} onOpen={() => setSel(s)} go={go} onSaved={setView} wx={wxBy[s.date]} sets={(id) => data.activities.find((x) => x.id === id)?.sets} />
+            </Box>
+          )))}
         </Box>
       )}
 
@@ -778,10 +777,10 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
             </Stack>
             {last.changes?.length ? (
               <>
-                <Typography sx={{ fontWeight: 500, mb: 1.25 }}><Rich>{last.message}</Rich></Typography>
+                <Typography sx={{ fontWeight: 500, mb: 1.5 }}><Rich>{last.message}</Rich></Typography>
                 <Stack spacing={1}>
                   {last.changes.map((c, i) => (
-                    <Typography key={i} variant="body2" component="div" sx={{ display: 'flex', gap: 1.25, color: 'text.secondary', '& b': { color: 'text.primary' } }}>
+                    <Typography key={i} variant="body2" component="div" sx={{ display: 'flex', gap: 1.5, color: 'text.secondary', '& b': { color: 'text.primary' } }}>
                       <Box sx={{ height: '1lh', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
                         <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: TYPE.long[mode] }} />
                       </Box>
@@ -799,9 +798,10 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
 
       {/* plan completo */}
       <SectionTitle>Plan completo</SectionTitle>
+      <Card>
       {plan.weeks.map((w, i) => (
-        <Accordion key={w.start} disableGutters defaultExpanded={false} elevation={0}
-          sx={{ mb: 1, borderRadius: '16px !important', bgcolor: 'background.paper', '&::before': { display: 'none' } }}>
+        <Accordion key={w.start} disableGutters square defaultExpanded={false} elevation={0}
+          sx={{ bgcolor: 'transparent', borderTop: i ? 1 : 0, borderColor: 'divider', '&::before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ExpandMoreRounded />} sx={{ '& .MuiAccordionSummary-content': { minWidth: 0 } }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.25, sm: 2 }} sx={{ alignItems: { sm: 'center' }, width: '100%', minWidth: 0, pr: 1 }}>
               <Stack direction="row" sx={{ justifyContent: 'space-between', minWidth: { sm: 92 }, gap: 1 }}>
@@ -810,17 +810,17 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
                   {weekText(w)}
                 </Typography>
               </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 0, textWrap: 'pretty', lineHeight: 1.4 }}>{dateShort(toDate(w.start))} · {w.focus}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 0, textWrap: 'pretty', lineHeight: 1.4 }}>{dateShort(toDate(w.start))} · {focusText(w.focus)}</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', display: { xs: 'none', sm: 'block' } }}>
                 {weekText(w)}{w.compliance != null ? ` · ${w.compliance} %` : ''}
               </Typography>
             </Stack>
           </AccordionSummary>
           <AccordionDetails sx={{ pt: 0 }}>
-            <Stack spacing={1.25}>
+            <Stack spacing={1.5}>
               {w.sessions.map((s) => (
                 <Stack key={`${s.date}-${s.type}`} direction="row" spacing={1.5} onClick={s.type === 'rest' ? undefined : () => setSel(s)}
-                  sx={{ alignItems: 'flex-start', minWidth: 0, cursor: s.type === 'rest' ? 'default' : 'pointer', borderRadius: '12px', p: 0.75, mx: -0.75,
+                  sx={{ alignItems: 'flex-start', minWidth: 0, cursor: s.type === 'rest' ? 'default' : 'pointer', borderRadius: R.box, p: 1, mx: -1,
                     '&:hover': s.type === 'rest' ? {} : { bgcolor: 'action.hover' } }}>
                   <StatusIcon s={s.status} />
                   <Typography variant="body2" sx={{ minWidth: { xs: 52, sm: 70 }, color: 'text.secondary', textTransform: 'capitalize' }}>
@@ -843,9 +843,13 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           </AccordionDetails>
         </Accordion>
       ))}
+      </Card>
     </Box>
   );
 }
+
+/** El foco de la semana sin los kilómetros del final: ya salen a la derecha. */
+const focusText = (s: string) => s.replace(/\s*[·,(–-]?\s*\d+(?:[.,]\d+)?\s*km\)?\.?$/i, '') || s;
 
 /** Lo que el coach sabe de ti: una fila por dato (icono + título); el detalle se abre al tocar. */
 function CoachMemory({ items, mode }: { items: Plan['memory']; mode: 'light' | 'dark' }) {
@@ -858,7 +862,7 @@ function CoachMemory({ items, mode }: { items: Plan['memory']; mode: 'light' | '
         const on = open === i;
         if (!it.title) {
           return (
-            <Typography key={i} variant="body2" color="text.secondary" sx={{ py: 1.25, borderTop: i ? '1px solid' : 'none', borderColor: 'divider', '& b': { color: 'text.primary' } }}>
+            <Typography key={i} variant="body2" color="text.secondary" sx={{ py: 1.5, borderTop: i ? '1px solid' : 'none', borderColor: 'divider', '& b': { color: 'text.primary' } }}>
               <Rich>{it.detail}</Rich>
             </Typography>
           );
@@ -866,7 +870,7 @@ function CoachMemory({ items, mode }: { items: Plan['memory']; mode: 'light' | '
         return (
           <Box key={i} sx={{ borderTop: i ? '1px solid' : 'none', borderColor: 'divider' }}>
             <ButtonBase onClick={() => setOpen(on ? null : i)} aria-expanded={on}
-              sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', gap: 1.5, py: 1.25, borderRadius: '12px' }}>
+              sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', gap: 1.5, py: 1.5, borderRadius: R.box }}>
               <IconBubble color={tc.color[mode]} size={30}>{tc.icon}</IconBubble>
               <Typography variant="body2" sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{it.title}</Typography>
               <ExpandMoreRounded sx={{ color: 'text.secondary', transition: 'transform .2s', transform: on ? 'rotate(180deg)' : 'none' }} />
