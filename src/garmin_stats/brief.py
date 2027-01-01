@@ -21,17 +21,18 @@ anthropic = lazy_import("anthropic")  # solo se carga al hablar con la IA
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 4
 MAX_PER_DAY = 6
 SLOT_NAMES = {"morning": "mañana", "afternoon": "tarde", "evening": "noche"}
 
 
 class Brief(BaseModel):
     tone: Literal["positive", "neutral", "attention"] = Field(description="Cómo va el día en conjunto")
-    title: str = Field(description="Titular breve de cómo vas, máx. 60 caracteres, sin saludo")
-    body: str = Field(description="2-3 frases, máx. 280 caracteres: cómo llegas o cómo va el día, qué has hecho hoy o ayer "
+    title: str = Field(description="Titular de cómo vas, máx. 38 caracteres, sin saludo")
+    body: str = Field(description="3 frases muy cortas, de máx. 65 caracteres cada una, con una sola idea y uno o dos datos por frase (en la app va "
+                                  "cada una en su línea): cómo llegas o cómo va el día, qué has hecho hoy o ayer "
                                   "y una valoración con algún dato. Ve al grano: sin introducciones, sin repetir el titular ni adelantar next_step")
-    next_step: str = Field(description="Una acción concreta y realista para lo que queda de día, máx. 120 caracteres")
+    next_step: str = Field(description="Una sola acción concreta y realista para lo que queda de día, máx. 80 caracteres")
 
 
 SYSTEM = """Eres el redactor de una app personal de salud con el tono de Google Health / Fitbit.
