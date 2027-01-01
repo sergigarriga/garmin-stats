@@ -258,7 +258,7 @@ export interface GarminData {
 }
 
 export function emptyGarminData(): GarminData {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoLocal(new Date());
   return {
     generatedAt: new Date().toISOString(),
     period: { start: today, end: today },
@@ -269,6 +269,14 @@ export function emptyGarminData(): GarminData {
     relations: [],
     predictions: [],
   };
+}
+
+/** La sesión de hoy. El servidor la calcula al sincronizar: pasada la medianoche aún trae la de ayer, así que se busca en el plan. */
+export function sessionToday(coach?: CoachView | null): CoachView['today'] {
+  const t = coach?.today, iso = isoLocal(new Date());
+  if (t?.session.date === iso) return t;
+  const session = coach?.plan?.weeks?.flatMap((w) => w.sessions).find((s) => s.date === iso);
+  return session ? { session } : null;
 }
 
 /** Pide a la app que vuelva a leer data.js (la API ya lo ha actualizado tras un cambio). */

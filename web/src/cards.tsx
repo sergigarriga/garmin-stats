@@ -98,17 +98,17 @@ export function MetricCard({ icon, color, label, value, unit, caption, delta, sp
       {onClick && <Cover label={`${label}: ${value}${unit ? ` ${unit}` : ''}`} onClick={onClick} />}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <IconBubble color={color} size={32}>{icon}</IconBubble>
-        <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, flex: 1, minWidth: 0 }}>{label}</Typography>
+        <Typography variant="subtitle2" color="textSecondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, flex: 1, minWidth: 0 }}>{label}</Typography>
         {help && <Box sx={{ ...ABOVE_COVER, display: { xs: 'none', sm: 'block' } }}><InfoTip k={help} /></Box>}
       </Stack>
       <Box>
-        <Typography component="div" sx={{ fontSize: { xs: 24, sm: 32 }, fontWeight: 500, lineHeight: 1.1, letterSpacing: '-0.02em',
+        <Typography component="div" sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em',
           fontVariantNumeric: 'tabular-nums', color: value === '—' || value === '–' ? 'text.disabled' : 'text.primary' }}>
           {value}<wbr />
           {unit && <Box component="span" sx={{ fontSize: { xs: 13, sm: 16 }, fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>{unit}</Box>}
         </Typography>
         {delta && <DeltaText delta={delta} />}
-        {caption && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>{caption}</Typography>}
+        {caption && <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25 }}>{caption}</Typography>}
       </Box>
       {spark && spark.length > 2 && (
         <Box sx={{ mt: 'auto', mx: -0.5 }}>
@@ -131,19 +131,19 @@ export function RingCard({ icon, color, label, value, max, center, sub, caption,
     <Card sx={{ ...CARD_SX, p: { xs: 1.5, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', alignSelf: { xs: 'center', sm: 'flex-start' } }}>
         {!small && <IconBubble color={color} size={32}>{icon}</IconBubble>}
-        <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 13, sm: 14 } }}>{label}</Typography>
+        <Typography variant="subtitle2" color="textSecondary" sx={{ fontSize: { xs: 13, sm: 14 } }}>{label}</Typography>
         {help && !small && <InfoTip k={help} />}
       </Stack>
       <Box sx={{ position: 'relative', width: size, height: size, my: 1 }}>
         <Ring size={size} value={value} max={max} color={color} track={alpha(color, mode === 'dark' ? 0.2 : 0.12)} />
         <Box sx={{ position: 'absolute', inset: 0, px: small ? 1.5 : 3, display: 'grid', placeContent: 'center' }}>
-          <Typography sx={{ fontSize: small ? `min(${fs(17)}, 20px)` : 32, fontWeight: 500, lineHeight: 1.05, letterSpacing: '-0.02em',
+          <Typography sx={{ fontSize: small ? `min(${fs(18)}, 20px)` : 28, fontWeight: 600, lineHeight: 1.05, letterSpacing: '-0.02em',
             fontVariantNumeric: 'tabular-nums', color: empty ? 'text.disabled' : 'text.primary' }}>{center}</Typography>
-          {sub && !small && <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.2, mt: 0.25 }}>{sub}</Typography>}
+          {sub && !small && <Typography variant="body2" color="textSecondary" sx={{ lineHeight: 1.2, mt: 0.25 }}>{sub}</Typography>}
         </Box>
       </Box>
-      {caption && !small && <Typography variant="body2" color="text.secondary">{caption}</Typography>}
-      {small && sub && <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, fontSize: fsMax(13, 4.4) }}>{sub}</Typography>}
+      {caption && !small && <Typography variant="body2" color="textSecondary">{caption}</Typography>}
+      {small && sub && <Typography variant="caption" color="textSecondary" sx={{ lineHeight: 1.2, fontSize: fsMax(13, 4.4) }}>{sub}</Typography>}
     </Card>
   );
 }
@@ -154,8 +154,8 @@ export function EmptyState({ icon, color, title, body }: { icon: ReactNode; colo
     <Card sx={{ ...CARD_SX, maxWidth: 620, display: 'flex', gap: 2, alignItems: 'flex-start' }}>
       <IconBubble color={color} size={44}>{icon}</IconBubble>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="h6" sx={{ fontSize: 18, lineHeight: 1.3 }}>{title}</Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1, lineHeight: 1.55 }}>{body}</Typography>
+        <Typography variant="h6">{title}</Typography>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1, lineHeight: 1.55 }}>{body}</Typography>
       </Box>
     </Card>
   );
@@ -172,7 +172,7 @@ export function ChartCard({ title, subtitle, children, action, help }: {
             <Typography variant="subtitle1">{title}</Typography>
             {help && <InfoTip k={help} />}
           </Stack>
-          {subtitle && <Typography variant="body2" color="text.secondary">{subtitle}</Typography>}
+          {subtitle && <Typography variant="body2" color="textSecondary">{subtitle}</Typography>}
         </Box>
         {action}
       </Stack>
@@ -188,7 +188,7 @@ export function InsightList({ items, color, icon }: { items?: string[]; color: s
       {items.map((t, i) => (
         <Box key={i} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
           <IconBubble color={color} size={32}>{icon ?? <LightbulbOutlined />}</IconBubble>
-          <Typography sx={{ pt: 0.5, color: 'text.secondary', '& b': { color: 'text.primary' } }}><Rich>{t}</Rich></Typography>
+          <Typography sx={{ pt: 0.5 }}><Rich>{t}</Rich></Typography>
         </Box>
       ))}
     </Card>
@@ -216,7 +216,7 @@ export const CAT_ICON = {
 /** Etiqueta discreta que indica que el texto lo ha escrito la IA. */
 export function AiBadge({ at }: { at?: string }) {
   return (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary', whiteSpace: 'nowrap', flexShrink: 0 }}>
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', color: 'text.secondary', minWidth: 0 }}>
       <AutoAwesomeOutlined sx={{ fontSize: 16, color: 'primary.main' }} />
       <Typography variant="caption">Escrito con IA{at ? ` · ${dateFmt(new Date(at), { day: 'numeric', month: 'short' }).replace('.', '')}` : ''}</Typography>
     </Stack>
@@ -234,12 +234,12 @@ export function AiCards({ cards }: { cards: AiCard[] }) {
           <Card key={i} sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
               <IconBubble color={color} size={36}>{CAT_ICON[c.category] ?? <LightbulbOutlined />}</IconBubble>
-              <Typography variant="caption" sx={{ color, fontWeight: 600, letterSpacing: '0.02em' }}>
+              <Typography variant="overline" color="textSecondary">
                 {CATEGORY[c.category]?.label ?? ''}
               </Typography>
             </Stack>
-            <Typography variant="subtitle1" sx={{ fontSize: 18, lineHeight: 1.3 }}>{c.title}</Typography>
-            <Typography color="text.secondary"><Rich>{c.body}</Rich></Typography>
+            <Typography variant="subtitle1">{c.title}</Typography>
+            <Typography color="textSecondary"><Rich>{c.body}</Rich></Typography>
           </Card>
         );
       })}

@@ -455,12 +455,12 @@ export default function App() {
     return (
       <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3, textAlign: 'center' }}>
         {meError
-          ? <Stack spacing={2} sx={{ alignItems: 'center' }}><Typography color="text.secondary">{meError}</Typography>
+          ? <Stack spacing={2} sx={{ alignItems: 'center' }}><Typography color="textSecondary">{meError}</Typography>
               <Button href="./" variant="outlined">Reintentar</Button></Stack>
           : me?.hasData && !checking
-            ? <Stack spacing={2} sx={{ alignItems: 'center' }}><Typography color="text.secondary">No hemos podido cargar tus datos.</Typography>
+            ? <Stack spacing={2} sx={{ alignItems: 'center' }}><Typography color="textSecondary">No hemos podido cargar tus datos.</Typography>
                 <Button onClick={() => { check(); }} variant="outlined">Reintentar</Button></Stack>
-            : <Typography role="status" color="text.secondary">Cargando tus datos…</Typography>}
+            : <Typography role="status" color="textSecondary">Cargando tus datos…</Typography>}
       </Box>
     );
   }
@@ -491,7 +491,7 @@ export default function App() {
                     position: 'relative', '&::after': { content: '""', position: 'absolute', inset: '-9px -8px' } }}>
                   <Wordmark height={26} />
                 </Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.2, maxWidth: '100%', fontSize: `min(${fs(13)}, 14.5px)` }} noWrap aria-live={syncing ? 'polite' : 'off'}>
+                <Typography variant="caption" color="textSecondary" sx={{ display: 'block', lineHeight: 1.2, maxWidth: '100%', fontSize: `min(${fs(13)}, 14.5px)` }} noWrap aria-live={syncing ? 'polite' : 'off'}>
                   {statusLabel}
                 </Typography>
               </Box>
@@ -568,8 +568,8 @@ export default function App() {
         )}
         {/* Fuera de la clave de cada página: al cambiar de pestaña se sigue viendo la anterior hasta que la nueva está lista. */}
         <Suspense fallback={<Box sx={{ minHeight: '100vh' }} />}>{content}</Suspense>
-        <Typography variant="caption" color="text.disabled" sx={{ display: 'block', textAlign: 'center', textWrap: 'balance', mt: 6 }}>
-          {me?.source === 'google' ? 'Datos de Google Health' : 'Datos de Garmin Connect'} · No es consejo médico · {hasData ? `actualizado ${relative(generated, now)}` : 'sin datos todavía'}
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', textAlign: 'center', textWrap: 'balance', mt: 6 }}>
+          {me?.source === 'google' ? 'Datos de Google Health' : 'Datos de Garmin Connect'} · No es consejo médico
         </Typography>
       </Container>
 

@@ -24,7 +24,7 @@ import { kg } from './Gym';
 /** Un color por grupo muscular (claro, oscuro). */
 const MUSCLE_COLOR: Record<string, [string, string]> = {
   chest: ['#D93025', '#F28B82'], back: ['#1A73E8', '#8AB4F8'], shoulders: ['#E8710A', '#FCAD70'], biceps: ['#9334E6', '#D7AEFB'],
-  triceps: ['#C5221F', '#F6AEA9'], quads: ['#188038', '#81C995'], hamstrings: ['#137333', '#A8DAB5'], glutes: ['#00838F', '#78D9EC'],
+  triceps: ['#C2185B', '#F48FB1'], quads: ['#188038', '#81C995'], hamstrings: ['#6B8E00', '#DCE775'], glutes: ['#00838F', '#78D9EC'],
   calves: ['#5B5BD6', '#AFADFF'], core: ['#C26401', '#FDD663'], fullbody: ['#80868B', '#BDC1C6'],
 };
 /** "11 dic", con el año si no es este. */
@@ -37,13 +37,14 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
   const color = cat('training');
   const muscles = g.muscles.filter((m) => g.weeks.some((w) => w.muscles[m.key]));
   const maxAvg = Math.max(12, ...g.muscleAvg4w.map((m) => m.sets));
+  const progress = g.records.filter((r) => r.trend.length > 1).length * 3 >= g.records.length;  // la columna sale si la tienen bastantes
   const recent = data.activities.filter((a) => a.type === 'strength_training').slice(-6).reverse();
   return (
     <>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1.4fr' } }}>
         <Card data-new="gym" sx={{ ...CARD_SX }}>
           <Typography variant="subtitle1">Series por músculo</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Media semanal de las últimas 4 semanas. Los ejercicios que ayudan cuentan media serie.</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>Media semanal del último mes</Typography>
           {g.muscleAvg4w.length ? (
             <Stack spacing={1.5}>
               {g.muscleAvg4w.map((m) => {
@@ -60,13 +61,12 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
                   </Box>
                 );
               })}
-              <Typography variant="caption" color="text.secondary">Referencia: 6-12 series por músculo y semana para ganar fuerza sin quitarle piernas a la carrera.</Typography>
+              <Typography variant="caption" color="textSecondary">Para ganar fuerza: 6-12 series por músculo y semana.</Typography>
             </Stack>
-          ) : <Typography color="text.secondary">Sin series en las últimas 4 semanas.</Typography>}
+          ) : <Typography color="textSecondary">Sin series en las últimas 4 semanas.</Typography>}
         </Card>
         <Card sx={{ ...CARD_SX }}>
           <Typography variant="subtitle1">Series por semana</Typography>
-          <Typography variant="body2" color="text.secondary">Últimas 12 semanas, por músculo (los que ayudan cuentan media serie)</Typography>
           <BarChart height={260} sx={chartSx} grid={{ horizontal: true }} borderRadius={4}
             xAxis={[bandAxis(g.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean, width: 32 }]}
             slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'start' } } }}
@@ -87,7 +87,7 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>1RM estimado</TableCell>
                 {!small && <TableCell align="right">Mejor serie</TableCell>}
                 {!small && <TableCell align="right">Series</TableCell>}
-                <TableCell align="right" sx={{ width: { xs: 64, sm: 110 } }}>Progreso</TableCell>
+                {progress && <TableCell align="right" sx={{ width: { xs: 64, sm: 110 } }}>Progreso</TableCell>}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -95,26 +95,26 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
                 <TableRow key={r.ex} hover sx={{ cursor: r.best ? 'pointer' : 'default' }} onClick={() => r.best && go(`act-${r.best.id}`)}>
                   <TableCell>
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.ex}</Typography>
-                    <Typography variant="caption" color="text.secondary">{r.label}{small && r.best ? ` · ${r.best.reps} × ${kg(r.best.kg)} kg` : ''}</Typography>
+                    <Typography variant="caption" color="textSecondary">{r.label}{small && r.best ? ` · ${r.best.reps} × ${kg(r.best.kg)} kg` : ''}</Typography>
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    {r.best ? <><b>{kg(r.best.e1rm)} kg</b><Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{day(r.best.d)}</Typography></>
-                      : <Typography variant="body2" color="text.secondary">{r.maxReps ? `máx ${r.maxReps} rep.` : '–'}</Typography>}
+                    {r.best ? <><b>{kg(r.best.e1rm)} kg</b><Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>{day(r.best.d)}</Typography></>
+                      : <Typography variant="body2" color="textSecondary">{r.maxReps ? `máx ${r.maxReps} rep.` : '–'}</Typography>}
                   </TableCell>
                   {!small && <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{r.best ? `${r.best.reps} × ${kg(r.best.kg)} kg` : r.maxKg ? `${r.maxKg.reps} × ${kg(r.maxKg.kg)} kg` : '–'}</TableCell>}
                   {!small && <TableCell align="right">{r.sets}</TableCell>}
-                  <TableCell align="right">
+                  {progress && <TableCell align="right">
                     {r.trend.length > 1
                       ? <SparkLineChart data={r.trend.map((t) => t.e1rm)} height={28} width={small ? 56 : 100} color={color} curve="linear" />
-                      : <Typography variant="caption" color="text.disabled">–</Typography>}
-                  </TableCell>
+                      : <Typography variant="caption" color="textSecondary">–</Typography>}
+                  </TableCell>}
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: { xs: 2, sm: 3 }, py: 1.5, borderTop: 1, borderColor: 'divider' }}>
-          1RM estimado: el peso que podrías levantar una vez, calculado con la fórmula de Epley a partir de series de hasta 12 repeticiones.
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', px: { xs: 2, sm: 3 }, py: 1.5, borderTop: 1, borderColor: 'divider' }}>
+          1RM: el peso que podrías levantar una sola vez.
         </Typography>
       </Card>
 
@@ -125,11 +125,11 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
           const exs = [...new Set(sets.map((s) => s.ex))];
           const tonnage = sets.reduce((t, s) => t + (s.kg ?? 0) * s.reps, 0);
           return (
-            <Box key={a.id} {...press(() => go(`act-${a.id}`))} sx={{ mx: { xs: 2, sm: 3 }, py: 1.5, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center', borderTop: i ? 1 : 0, borderColor: 'divider' }}>
-              <IconBubble color={color}><FitnessCenterRounded /></IconBubble>
+            <Box key={a.id} {...press(() => go(`act-${a.id}`))} sx={{ mx: { xs: 2, sm: 3 }, py: 1.5, cursor: 'pointer', display: 'flex', gap: 1.5, alignItems: 'center', borderTop: i ? 1 : 0, borderColor: 'divider' }}>
+              <IconBubble color={color} size={36}><FitnessCenterRounded /></IconBubble>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 500 }}>{a.name ?? 'Fuerza'} · {dateShort(new Date(a.start))}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                <Typography sx={{ lineHeight: 1.35 }}>{a.name ?? 'Fuerza'} · {dateShort(new Date(a.start))}</Typography>
+                <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
                   {sets.length ? `${exs.length} ejercicios · ${sets.length} series${tonnage ? ` · ${int(tonnage)} kg` : ''} · ${exs.slice(0, 3).join(', ')}${exs.length > 3 ? '…' : ''}` : `${int(a.min)} min · sin series registradas`}
                 </Typography>
               </Box>

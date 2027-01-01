@@ -146,7 +146,7 @@ export function ItemsEditor({ rows, setRows, hide }: { rows: Row[]; setRows: (r:
             <TextField size="small" fullWidth label="Alimento" value={r.name} onChange={(e) => set(i, { ...r, name: e.target.value })} />
             <IconButton aria-label={`Quitar ${r.name}`} onClick={() => setRows(rows.filter((_, j) => j !== i))}><DeleteOutlineRounded /></IconButton>
           </Stack>
-          {r.portion && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{r.portion}</Typography>}
+          {r.portion && <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 0.5 }}>{r.portion}</Typography>}
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mt: 1 }}>
             <NumField label="Gramos" value={r.grams} unit="g" width={110} onChange={(g) => set(i, scaleRow(r, g))} />
             {!hide && <NumField label="kcal" value={r.kcal} width={90} onChange={(v) => set(i, { ...r, kcal: v })} />}
@@ -240,7 +240,7 @@ export function AddDialog({ open, onClose, v, act, onSaved }: {
           {err && <Alert severity={v.budget.over ? 'info' : 'warning'}>{err}</Alert>}
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
             <LockOutlined sx={{ fontSize: 18, color: 'text.secondary' }} />
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               {manual ? 'Sin IA: se guarda lo que pongas.' : 'La foto no se guarda: la IA la analiza y solo quedan los datos. Es una estimación (±20-30 %).'}
             </Typography>
           </Stack>
@@ -304,20 +304,20 @@ export function EditDialog({ entry, onClose, v, act }: { entry: FoodEntry | null
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 0.5 }}>
           <TextField label="Nombre" value={title} onChange={(e) => setTitle(e.target.value)} fullWidth size="small" />
-          <Typography variant="h6" sx={{ fontSize: 18 }}>
+          <Typography variant="h6">
             {!hide && `${int(t.kcal)} kcal · `}P {dec1(Math.round(t.protein * 10) / 10)} g · H {dec1(Math.round(t.carbs * 10) / 10)} g · G {dec1(Math.round(t.fat * 10) / 10)} g
           </Typography>
           {(entry.assumptions?.length || entry.unclear) && (
             <Box sx={{ p: 1.5, borderRadius: R.box, bgcolor: (th) => alpha(th.palette.primary.main, 0.07) }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+              <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>
                 Estimado con IA{entry.confidence ? ` · confianza ${entry.confidence}` : ''}{entry.edited ? ' · editado por ti' : ''}
               </Typography>
-              {entry.assumptions?.map((a) => <Typography key={a} variant="body2" color="text.secondary">· {a}</Typography>)}
-              {entry.unclear && <Typography variant="body2" color="text.secondary">· {entry.unclear}</Typography>}
+              {entry.assumptions?.map((a) => <Typography key={a} variant="body2" color="textSecondary">· {a}</Typography>)}
+              {entry.unclear && <Typography variant="body2" color="textSecondary">· {entry.unclear}</Typography>}
             </Box>
           )}
           <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>Toda la ración:</Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mr: 0.5 }}>Toda la ración:</Typography>
             {[0.5, 0.75, 1.5, 2].map((k) => <Chip key={k} label={k === 0.5 ? '½' : k === 0.75 ? '¾' : `×${String(k).replace('.', ',')}`} onClick={() => scaleAll(k)} variant="outlined" />)}
           </Stack>
           <ItemsEditor rows={rows} setRows={setRows} hide={hide} />
@@ -332,8 +332,8 @@ export function EditDialog({ entry, onClose, v, act }: { entry: FoodEntry | null
           <TextField label="Nota" placeholder="Sin aceite, media ración…" value={note} onChange={(e) => setNote(e.target.value)} fullWidth size="small" />
           {!v.budget.over && (
             <Box sx={{ p: 1.5, borderRadius: R.box, border: 1, borderColor: 'divider' }}>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                Volver a estimar con la IA: usa estos alimentos y tu nota. La foto no se guardó; si quieres que mire otra, añádela.
+              <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
+                Volver a estimar con estos alimentos y tu nota. La foto no se guardó: si quieres, añade otra.
               </Typography>
               <Stack spacing={1}>
                 <PhotoPicker photo={photo} onPhoto={setPhoto} onError={setErr} />
@@ -376,8 +376,8 @@ export function RepeatDialog({ open, onClose, v, act }: { open: boolean; onClose
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <DialogTitle>Repetir una comida</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Se apunta ahora, igual que la otra vez y sin gastar IA. Luego puedes cambiarla.</Typography>
-        {!v.favorites.length && <Typography color="text.secondary">Aún no hay comidas apuntadas.</Typography>}
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>Se apunta igual y sin gastar IA. Luego puedes cambiarla.</Typography>
+        {!v.favorites.length && <Typography color="textSecondary">Aún no hay comidas apuntadas.</Typography>}
         <Stack spacing={1}>
           {v.favorites.map((f) => (
             <Box key={f.id} component="button" onClick={() => go(f.id)} disabled={!!busy}
@@ -386,7 +386,7 @@ export function RepeatDialog({ open, onClose, v, act }: { open: boolean; onClose
                 {f.fav ? <StarRounded sx={{ color: '#F6AE2D', fontSize: 20 }} /> : <RestaurantRounded sx={{ color: 'text.secondary', fontSize: 20 }} />}
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 500, ...CLAMP2 }}>{f.title}</Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography variant="caption" color="textSecondary">
                     {MEAL_LABEL[f.meal]}{!v.prefs.hideCalories && f.totals.kcal != null ? ` · ${int(f.totals.kcal)} kcal` : ''} · P {dec1(f.totals.protein)} g
                   </Typography>
                 </Box>
@@ -412,7 +412,7 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
       <DialogContent>
         <Stack spacing={2.5}>
           <FormControlLabel control={<Switch checked={v.prefs.hideCalories} onChange={(e) => set({ hideCalories: e.target.checked })} />}
-            label={<Box><Typography>Ocultar calorías</Typography><Typography variant="caption" color="text.secondary">Ves solo alimentos, raciones y macros.</Typography></Box>} />
+            label={<Box><Typography>Ocultar calorías</Typography><Typography variant="caption" color="textSecondary">Ves solo alimentos, raciones y macros.</Typography></Box>} />
           <Box>
             <Typography sx={{ mb: 1 }}>Tu objetivo (opcional)</Typography>
             <ToggleButtonGroup exclusive size="small" value={g?.mode ?? 'none'}
@@ -429,7 +429,7 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
                 <ToggleButton value="moderado">Moderado</ToggleButton>
               </ToggleButtonGroup>
             )}
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+            <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
               Es una referencia orientativa a partir de lo que gastas según tu reloj. Por tu salud y tu entreno, nunca baja más de un 20 % de tu gasto
               ni por debajo de lo que gastas en reposo. Los días de entreno fuerte, come para rendir.
             </Typography>
@@ -438,7 +438,7 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
           <Button color="inherit" onClick={async () => { await set({ enabled: false }); onClose(); }} sx={{ alignSelf: 'flex-start', ml: -1, my: -1 }}>
             Desactivar Comida
           </Button>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: -1 }}>Se oculta y el coach deja de verlo. Lo apuntado no se borra.</Typography>
+          <Typography variant="caption" color="textSecondary" sx={{ mt: -1 }}>Se oculta y el coach deja de verlo. Lo apuntado no se borra.</Typography>
           {err && <Alert severity="warning">{err}</Alert>}
         </Stack>
       </DialogContent>

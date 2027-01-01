@@ -4,12 +4,12 @@ import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import TipsAndUpdates from '@mui/icons-material/TipsAndUpdates';
 import { type GarminData } from '../data';
+import { Rich } from '../rich';
 import { useCat } from '../theme';
-import { CARD_SX, IconBubble, PageHeader } from '../ui';
+import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
 import { AiBadge, AiCards, InsightList } from '../cards';
 import { Useful } from '../useful';
 import { after } from '../early';
-import Stack from '@mui/material/Stack';
 import { Goals } from './WeekParts';
 import { KeyFacts, activityFacts, heartFacts, sleepFacts, trainingFacts } from '../highlights';
 
@@ -21,13 +21,10 @@ export function TodayDetail({ data, go }: { data: GarminData; go: (tab: string) 
   const cat = useCat();
   return (
     <Box>
-      <PageHeader title="Tu día" subtitle="Consejos, tu día hora a hora y tus métricas" />
+      <PageHeader title="Tu día" />
       <KeyFacts facts={[...sleepFacts(data), ...heartFacts(data), ...activityFacts(data)]} />
 
-      <Stack direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', mb: 2 }}>
-        <Typography variant="h6">Para ti</Typography>
-        {data.ai && <AiBadge at={data.ai.generatedAt} />}
-      </Stack>
+      <SectionTitle aside={data.ai && <AiBadge at={data.ai.generatedAt} />}>Para ti</SectionTitle>
       {data.ai?.today?.length
         ? <><AiCards cards={data.ai.today} /><Useful id="consejos" sx={{ mt: 1 }} /></>
         : <InsightList items={data.insights.acciones} color={cat('energy')} icon={<TipsAndUpdates />} />}
@@ -40,16 +37,17 @@ export function TodayDetail({ data, go }: { data: GarminData; go: (tab: string) 
 /** Semana: objetivos, semana pasada y actividades recientes. */
 export function TodayWeek({ data, go }: { data: GarminData; go: (tab: string) => void }) {
   const cat = useCat();
+  const goal = data.weekly?.goal ?? data.ai?.weekly_focus;
   return (
     <Box>
-      <PageHeader title="Semana" subtitle="Tus objetivos, cómo fue la semana pasada y lo último que has hecho" />
+      <PageHeader title="Semana" />
       <KeyFacts facts={[...trainingFacts(data), activityFacts(data)[1]]} />
-      {data.ai?.weekly_focus && (
+      {goal && (
         <Card sx={{ ...CARD_SX, mb: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
           <IconBubble color={cat('energy')}><TipsAndUpdates /></IconBubble>
           <Box>
-            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Objetivo de la semana</Typography>
-            <Typography>{data.ai.weekly_focus}</Typography>
+            <Typography variant="overline" color="textSecondary">Objetivo de la semana</Typography>
+            <Typography><Rich>{goal}</Rich></Typography>
           </Box>
         </Card>
       )}

@@ -46,11 +46,11 @@ export function WelcomeTour({ me }: { me: Me | null }) {
       <Box sx={{ p: 3, pt: 4, textAlign: 'center' }}>
         <Box sx={{ width: 72, height: 72, mx: 'auto', borderRadius: '50%', display: 'grid', placeItems: 'center', color: '#FFFFFF',
           bgcolor: s.color, '& svg': { fontSize: 32 }, boxShadow: `0 10px 30px color-mix(in srgb, ${s.color} 35%, transparent)` }}>{s.icon}</Box>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2.5, fontWeight: 600 }}>
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 2.5, fontWeight: 600 }}>
           {i === 0 ? 'BIENVENIDA A RUNCH' : `${i + 1} DE ${SLIDES.length}`}
         </Typography>
         <Typography id="tour-title" component="h2" sx={{ fontSize: 24, fontWeight: 600, mt: 0.5 }}>{s.title}</Typography>
-        <Typography color="text.secondary" sx={{ mt: 1.5, minHeight: 96 }}>{s.body}</Typography>
+        <Typography color="textSecondary" sx={{ mt: 1.5, minHeight: 96 }}>{s.body}</Typography>
         <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, mt: 2 }}>
           {SLIDES.map((_, k) => <Box key={k} sx={{ width: k === i ? 22 : 8, height: 8, borderRadius: 999, transition: 'all .3s',
             bgcolor: k === i ? BRAND : 'action.selected' }} />)}

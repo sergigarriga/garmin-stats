@@ -18,8 +18,8 @@ export function ShoppingEntryCard({ go }: { go: (k: string) => void }) {
       <Card data-new="shopping" sx={{ ...CARD_SX, display: 'flex', gap: 2, alignItems: 'center' }}>
         <IconBubble color={COLOR[mode]}><ShoppingCartRounded /></IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 600 }}>Plan de comidas y compra semanal</Typography>
-          <Typography variant="body2" color="text.secondary">Un menú para tu semana de entreno y la lista del súper con precios.</Typography>
+          <Typography variant="subtitle1">Menú y compra de la semana</Typography>
+          <Typography variant="body2" color="textSecondary">Según tu plan, con precios.</Typography>
         </Box>
         <ChevronLeftRounded sx={{ transform: 'rotate(180deg)', color: 'text.secondary' }} />
       </Card>

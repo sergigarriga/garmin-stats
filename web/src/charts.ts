@@ -14,9 +14,17 @@ function monthTicks(a: Date, b: Date) {
   const out: Date[] = [];
   for (let m = monthNo(a) + (a.getDate() > 1 ? 1 : 0); m <= monthNo(b); m += step) {
     const d = new Date(Math.floor(m / 12), m % 12, 1);
-    if ((b.getTime() - d.getTime()) / (b.getTime() - a.getTime()) > 0.04) out.push(d);
+    if ((b.getTime() - d.getTime()) / (b.getTime() - a.getTime()) > 0.06) out.push(d);
   }
   return out;
+}
+
+/** Rangos cortos: cada N días justos, sin etiqueta pegada al borde (salía «1…»). */
+function dayTicks(a: Date, b: Date, span: number) {
+  const step = [1, 2, 3, 5, 7, 10, 14, 21, 28].find((s) => span / s <= (narrow() ? 4 : 7)) ?? 30;
+  const out: Date[] = [];
+  for (let i = 0; i <= span * 0.93; i += step) out.push(new Date(Math.max(a.getTime(), new Date(a.getFullYear(), a.getMonth(), a.getDate() + i).getTime())));
+  return b > a ? out : [a];
 }
 
 /** Eje de tiempo continuo (líneas). */
@@ -27,8 +35,7 @@ export function timeAxis(dates: Date[]) {
     scaleType: 'time' as const,
     disableLine: true,
     disableTicks: true,
-    tickNumber: narrow() ? 4 : 6,
-    ...(spanDays > 120 ? { tickInterval: monthTicks(dates[0], dates[dates.length - 1]) } : {}),
+    ...(dates.length > 1 ? { tickInterval: (spanDays > 120 ? monthTicks : dayTicks)(dates[0], dates[dates.length - 1], spanDays) } : {}),
     valueFormatter: (v: Date, ctx: Ctx) =>
       ctx.location === 'tick' ? (spanDays > 120 ? monthShort(v) : dateShort(v)) : dateLong(v),
   };

@@ -21,7 +21,7 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
   if (!g) {
     return (
       <Box data-new="gym">
-        <PageHeader title="Gimnasio" subtitle="Tus series, tus récords y el volumen de cada músculo" />
+        <PageHeader title="Gimnasio" />
         <EmptyState icon={<FitnessCenterRounded />} color={color} title="Aún no hay sesiones de fuerza"
           body="Graba el gimnasio en el reloj (actividad «Fuerza») y confirma repeticiones y peso al acabar cada serie para ver tus récords y tu progresión." />
       </Box>
@@ -31,25 +31,23 @@ export default function Gym({ data, go }: { data: GarminData; go: (k: string) =>
 
   return (
     <Box>
-      <PageHeader title="Gimnasio" subtitle="Lo que registra tu reloj en cada serie: récords, volumen por músculo y progresión" />
+      <PageHeader title="Gimnasio" />
       <KeyFacts facts={gymFacts(data)} />
-      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' }, mb: 2 }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: cols(2), mb: 2 }}>
         {[
           { l: 'Sesiones', v: int(g.totals.sessions), s: `${g.totals.withSets} con series` },
           { l: 'Series registradas', v: int(g.totals.sets), s: noKg ? `${noKg} sin peso` : 'todas con peso' },
-          { l: 'Esta semana', v: `${int(g.weeks[g.weeks.length - 1]?.sets ?? 0)} series`, s: `${int(g.weeks[g.weeks.length - 1]?.kg ?? 0)} kg levantados` },
-          { l: 'Mejor 1RM estimado', v: g.records[0]?.best ? `${kg(g.records[0].best.e1rm)} kg` : '–', s: g.records[0]?.best ? g.records[0].ex : 'sin series con peso' },
         ].map((x) => (
-          <Card key={x.l} sx={{ ...CARD_SX, p: { xs: 2, sm: 2.5 } }}>
-            <Typography variant="caption" color="text.secondary">{x.l}</Typography>
-            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }}>{x.v}</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{x.s}</Typography>
+          <Card key={x.l} sx={{ ...CARD_SX }}>
+            <Typography variant="caption" color="textSecondary">{x.l}</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 24 }, fontWeight: 600, lineHeight: 1.2 }}>{x.v}</Typography>
+            <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>{x.s}</Typography>
           </Card>
         ))}
       </Box>
       {noKg > 0 && (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          En {noKg} series el reloj no tiene el peso. Al acabar cada serie, confirma en el reloj las repeticiones y los kilos: así salen tus récords y el coach sabe cuánto subir.
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
+          Confirma los kilos en el reloj al acabar cada serie: sin ellos no hay récords ni progresión.
         </Typography>
       )}
 

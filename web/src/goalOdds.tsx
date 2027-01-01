@@ -23,7 +23,7 @@ function Gauge({ pct, color }: { pct: number; color: string }) {
         <path d={arc} fill="none" stroke={color} strokeWidth={9} strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />
       </svg>
       <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center' }}>
-        <Typography component="span" sx={{ fontSize: 28, fontWeight: 500, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{pct}</Typography>
+        <Typography component="span" sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{pct}</Typography>
         <Typography component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.25 }}>%</Typography>
       </Box>
     </Box>
@@ -57,17 +57,17 @@ export function GoalOddsCard({ data, go }: { data: GarminData; go: (k: string) =
   const raceDay = dateFmt(toDate(o.raceDate), { day: 'numeric', month: 'short' }).replace('.', '');
   return (
     <Card {...press(() => go('plan'))} sx={{ ...CARD_SX, mb: 2, cursor: 'pointer' }}>
-      <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>
+      <Typography variant="overline" color="textSecondary" sx={{ display: 'block' }}>
         Tus opciones · {o.goal} en {o.goalTime}
       </Typography>
       <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mt: 1 }}>
         <Gauge pct={o.pct} color={color} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: { xs: 20, sm: 24 }, fontWeight: 500, color, lineHeight: 1.2 }}>{verdict}</Typography>
+          <Typography sx={{ fontSize: { xs: 20, sm: 24 }, fontWeight: 600, color, lineHeight: 1.2 }}>{verdict}</Typography>
           <Typography sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums', '& b': { fontWeight: 500 } }}>
             Previsión el {raceDay}: <b>{duration(o.predictedS)}</b>
           </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}>
             Hoy: {duration(o.nowS)} · faltan {o.daysLeft} días
             {delta != null && delta !== 0 ? <Box component="span" sx={{ display: 'block', fontWeight: 500, color: delta > 0 ? COLORS.high[mode] : COLORS.low[mode] }}>
               {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} en 7 días</Box> : null}
@@ -75,11 +75,11 @@ export function GoalOddsCard({ data, go }: { data: GarminData; go: (k: string) =
         </Box>
       </Box>
       <Spark hist={hist} color={color} />
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, '& b': { color: 'text.primary', fontWeight: 500 } }}>
-        {o.needVdot == null || o.gain == null ? <>Suma tu nado, tu bici, tu carrera y las transiciones con tu nivel de ahora en cada una. {o.adherence != null ? `Cumples el ${o.adherence} % del plan.` : 'Cumplir el plan es lo que más lo mueve.'}</> : <>
-        Necesitas un nivel (VDOT) de <b>{dec1(o.needVdot)}</b> y tienes <b>{dec1(o.vdot)}</b>.
+      <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5, '& b': { color: 'text.primary', fontWeight: 500 } }}>
+        {o.needVdot == null || o.gain == null ? <>{o.adherence != null ? `Cumples el ${o.adherence} % del plan.` : 'Cumplir el plan es lo que más lo mueve.'}</> : <>
+        Necesitas nivel <b>{dec1(o.needVdot)}</b> y tienes <b>{dec1(o.vdot)}</b>.
         {o.gain > 0 ? <> Si sigues {o.adherence != null ? `cumpliendo el ${o.adherence} % del plan` : 'el plan'}, ganarías unos <b>{dec1(o.gain)}</b>.</>
-          : <> Cumpliendo el plan subiría: ahora mismo no da para mejorar.</>}</>}
+          : <> Cumplir el plan es lo que lo sube.</>}</>}
       </Typography>
     </Card>
   );

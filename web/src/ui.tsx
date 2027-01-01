@@ -35,7 +35,7 @@ export function PageHeader({ title, subtitle, action, corner }: { title: string;
       gridTemplateAreas: { xs: `"t ${corner ? 'c' : 't'}"${action ? ' "a a"' : ''}`, sm: `"t ${a} ${c}"` } }}>
       <Box sx={{ gridArea: 't', minWidth: 0 }}>
         <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 28, sm: 32 } }}>{title}</Typography>
-        {subtitle && <Typography color="text.secondary" sx={{ mt: 0.5, textWrap: 'pretty' }}>{subtitle}</Typography>}
+        {subtitle && <Typography color="textSecondary" sx={{ mt: 0.5, textWrap: 'pretty' }}>{subtitle}</Typography>}
       </Box>
       {action && <Box sx={{ gridArea: 'a', minWidth: 0 }}>{action}</Box>}
       {corner && <Stack direction="row" sx={{ gridArea: 'c', alignSelf: { xs: 'start', sm: 'end' }, mt: { xs: '-3px', sm: 0 }, mr: -1 }}>{corner}</Stack>}
@@ -43,11 +43,15 @@ export function PageHeader({ title, subtitle, action, corner }: { title: string;
   );
 }
 
-export function SectionTitle({ children, help }: { children: ReactNode; help?: HelpKey }) {
+/** Título de sección. `aside`: lo que va a su derecha (quién lo ha escrito…); si no cabe, baja debajo. */
+export function SectionTitle({ children, help, aside }: { children: ReactNode; help?: HelpKey; aside?: ReactNode }) {
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 4, mb: 1.5 }}>
-      <Typography variant="h6" component="h2">{children}</Typography>
-      {help && <InfoTip k={help} />}
+    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, mt: 4, mb: 1.5 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <Typography variant="h6" component="h2">{children}</Typography>
+        {help && <InfoTip k={help} />}
+      </Stack>
+      {aside}
     </Stack>
   );
 }

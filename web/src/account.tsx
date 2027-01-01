@@ -76,7 +76,7 @@ export function GarminKeyForm({ consent = true, onDone, submitLabel = 'Conectar 
         sx={{ alignSelf: { xs: 'stretch', sm: 'flex-start' }, py: 1.5, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
         {busy ? 'Comprobando con Garmin…' : submitLabel}
       </Button>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         La clave se guarda cifrada y solo sirve para leer tus datos de Garmin. Puedes borrarla en Garmin Connect cuando quieras.
       </Typography>
     </Stack>
@@ -111,7 +111,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
     <Dialog open={open} onClose={busy ? undefined : onClose} slotProps={DIALOG_SX}>
       <DialogTitle>¿Borrar tu cuenta?</DialogTitle>
       <DialogContent>
-        <Typography color="text.secondary">
+        <Typography color="textSecondary">
           Se borran tus datos de Garmin, tu plan, tus conversaciones con el coach y tu clave de Garmin. No se puede deshacer.
           Si quieres volver, tendrán que invitarte otra vez.
         </Typography>
@@ -178,31 +178,31 @@ function UsagePanel({ open, view }: { open: boolean; view: 'top' | 'people' }) {
   const mobilePct = (u: UsageUser) => { const t = (u.dev.m ?? 0) + (u.dev.d ?? 0); return t ? Math.round(((u.dev.m ?? 0) / t) * 100) : null; };
   return (
     <Stack spacing={1.5}>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         Últimos 30 días. Solo recuentos (aperturas, páginas, acciones y minutos con la app a la vista); nunca lo que escriben ni sus datos.
       </Typography>
       {list.map((u) => (
         <Box key={u.email} sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
-            <Typography variant="caption" color={u.lastSeen ? 'text.secondary' : 'text.disabled'} sx={{ whiteSpace: 'nowrap' }}>
+            <Typography variant="caption" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>
               {u.lastSeen ? `Visto ${relative(new Date(u.lastSeen * 1000), new Date())}` : 'Aún sin registro'}
             </Typography>
           </Stack>
           {u.lastSeen && (
             <>
               <Stack direction="row" spacing={2} sx={{ mt: 0.5, flexWrap: 'wrap', rowGap: 0.25 }}>
-                <Typography variant="caption" color="text.secondary"><b>{u.activeDays}</b> de 30 días</Typography>
-                <Typography variant="caption" color="text.secondary"><b>{u.sessions}</b> aperturas</Typography>
-                <Typography variant="caption" color="text.secondary"><b>{u.activeDays ? Math.round(u.mins / u.activeDays) : 0}</b> min/día activo</Typography>
-                {mobilePct(u) != null && <Typography variant="caption" color="text.secondary">{mobilePct(u)} % móvil{u.pwa ? ` · app instalada ${u.pwa}×` : ''}</Typography>}
+                <Typography variant="caption" color="textSecondary"><b>{u.activeDays}</b> de 30 días</Typography>
+                <Typography variant="caption" color="textSecondary"><b>{u.sessions}</b> aperturas</Typography>
+                <Typography variant="caption" color="textSecondary"><b>{u.activeDays ? Math.round(u.mins / u.activeDays) : 0}</b> min/día activo</Typography>
+                {mobilePct(u) != null && <Typography variant="caption" color="textSecondary">{mobilePct(u)} % móvil{u.pwa ? ` · app instalada ${u.pwa}×` : ''}</Typography>}
               </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, mb: 0.25 }}>Minutos al día (14 días)</Typography>
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1, mb: 0.25 }}>Minutos al día (14 días)</Typography>
               {bars(u.daily.map((x) => x.mins), u.daily.map((x) => `${x.d.slice(5)}: ${x.mins} min · ${x.sessions} aperturas`), BRAND)}
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, mb: 0.25 }}>A qué horas (hora de Madrid)</Typography>
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1, mb: 0.25 }}>A qué horas (hora de Madrid)</Typography>
               {bars(u.hours, u.hours.map((m, h) => `${h}:00 · ${m} min`), BRAND_DARK, 28)}
               <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
-                {['0', '6', '12', '18', '24'].map((h) => <Typography key={h} variant="caption" color="text.disabled" sx={{ fontSize: 12 }}>{h}</Typography>)}
+                {['0', '6', '12', '18', '24'].map((h) => <Typography key={h} variant="caption" color="textSecondary" sx={{ fontSize: 12 }}>{h}</Typography>)}
               </Stack>
               {u.views.length > 0 && (
                 <Stack direction="row" sx={{ mt: 1, flexWrap: 'wrap', gap: 0.5 }}>
@@ -272,7 +272,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{u.email}</Typography>
+                      <Typography variant="caption" color="textSecondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{u.email}</Typography>
                     </Box>
                     <Chip size="small" label={`${STATUS[u.status]?.label ?? u.status}${u.source === 'google' && u.status === 'active' ? ' · Google' : ''}`} color={STATUS[u.status]?.color ?? 'default'} />
                     {u.role !== 'owner' && (
@@ -280,13 +280,13 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                     )}
                   </Stack>
                   <Stack direction="row" spacing={2} sx={{ mt: 1, flexWrap: 'wrap', rowGap: 1, alignItems: 'center' }}>
-                    <Typography variant="caption" color="text.secondary">IA este mes: <b>{money(u.monthSpendUsd)}</b> de</Typography>
+                    <Typography variant="caption" color="textSecondary">IA este mes: <b>{money(u.monthSpendUsd)}</b> de</Typography>
                     <TextField select size="small" value={u.budgetUsd} disabled={busy} variant="standard" slotProps={{ select: { SelectDisplayProps: { 'aria-label': 'Tope de gasto en IA' } } }}
                       onChange={(e) => act({ action: 'budget', email: u.email, budgetUsd: Number(e.target.value) })}
                       sx={{ minWidth: 70, '& .MuiInputBase-input': { fontSize: 13, py: 0.25 } }}>
                       {[...new Set([2, 5, 10, 20, 50, u.budgetUsd])].sort((a, b) => a - b).map((v) => <MenuItem key={v} value={v}>{v} $</MenuItem>)}
                     </TextField>
-                    {u.lastSync && <Typography variant="caption" color="text.secondary">Garmin {relative(new Date(u.lastSync * 1000), new Date())}</Typography>}
+                    {u.lastSync && <Typography variant="caption" color="textSecondary">Garmin {relative(new Date(u.lastSync * 1000), new Date())}</Typography>}
                     {u.role !== 'owner' && (u.plan === 'plus' || u.plan === 'founder'
                       ? <Chip size="small" color="success" variant="outlined" label={`${PLAN_LABEL[u.plan]}${u.subStatus && u.subStatus !== 'active' ? ` · ${u.subStatus}` : ''}`} />
                       : (
@@ -311,7 +311,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                   <Stack key={w.email} direction="row" spacing={1} sx={{ alignItems: 'center', p: 1.5, borderRadius: R.box, border: 1, borderColor: 'divider' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{w.name || w.email.split('@')[0]}</Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+                      <Typography variant="caption" color="textSecondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
                         {w.email}{w.requestedAt ? ` · ${relative(new Date(w.requestedAt * 1000), new Date())}` : ''}
                       </Typography>
                     </Box>
@@ -320,7 +320,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
                   </Stack>
                 ))}
               </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
                 Al aceptar, entra con el plan gratis y 14 días de Runch Plus de prueba. Avísale tú: la app no envía emails.
               </Typography>
             </Box>
@@ -333,7 +333,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
               <TextField size="small" label="Email de Google" type="email" value={email} onChange={(e) => setEmail(e.target.value)} sx={{ flex: 2 }} />
               <Button variant="contained" disableElevation onClick={add} disabled={busy || !email.includes('@')} sx={{ whiteSpace: 'nowrap' }}>Invitar</Button>
             </Stack>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+            <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
               Tope de IA por defecto: 5 $ al mes. Al llegar al 80 % pasa al modelo barato y al 100 % la IA se pausa hasta el mes siguiente.
             </Typography>
           </Box>
@@ -356,7 +356,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
       <Dialog open={!!removing} onClose={() => setRemoving(null)} slotProps={DIALOG_SX}>
         <DialogTitle>¿Quitar a {removing?.name || removing?.email}?</DialogTitle>
         <DialogContent>
-          <Typography color="text.secondary">Pierde el acceso y se borran todos sus datos, su plan y su clave de Garmin. No se puede deshacer.</Typography>
+          <Typography color="textSecondary">Pierde el acceso y se borran todos sus datos, su plan y su clave de Garmin. No se puede deshacer.</Typography>
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>
             <Button onClick={() => setRemoving(null)}>Cancelar</Button>
             <Button color="error" variant="contained" disableElevation

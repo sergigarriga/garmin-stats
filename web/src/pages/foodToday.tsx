@@ -115,8 +115,8 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
         <IconBubble color={COL.intake[mode]}><RestaurantRounded /></IconBubble>
         <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0 }}>
           <Typography variant="subtitle1">Apunta lo que comes con una foto</Typography>
-          <Typography variant="body2" color="text.secondary">
-            La IA calcula calorías y proteína y lo compara con lo que gastas. Está apagado hasta que tú lo actives.
+          <Typography variant="body2" color="textSecondary">
+            Calorías y proteína frente a lo que gastas.
           </Typography>
         </Box>
         <Button variant="outlined" sx={{ ...ABOVE_COVER, flexShrink: 0, ml: { xs: 7, sm: 0 } }} onClick={() => go('comida')}>Probar</Button>
@@ -130,7 +130,7 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
     <Card sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap' }}>
       <IconBubble color={COL.intake[mode]}><RestaurantRounded /></IconBubble>
       <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0, cursor: 'pointer' }} {...press(() => go('comida'))}>
-        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Comida de hoy</Typography>
+        <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>Comida de hoy</Typography>
         <Typography>
           {!t.entries ? 'Aún no has apuntado nada hoy. Haz una foto de tu próxima comida y listo.'
             : hide ? `Proteína ${g1(t.protein)} · hidratos ${g1(t.carbs)} · grasa ${g1(t.fat)}`

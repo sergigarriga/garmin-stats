@@ -39,7 +39,7 @@ export function googleConnectUrl(back: string, consent = false): string {
 export function GoogleHealthDisclosure() {
   return (
     <Stack spacing={1}>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Runch leerá de Google Health, solo para enseñarte tus datos, tus análisis y tu plan:
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 2.5, display: 'grid', gap: 0.5, '& li': { fontSize: 14, color: 'text.secondary' } }}>
@@ -47,7 +47,7 @@ export function GoogleHealthDisclosure() {
         <li><b>Medidas de salud</b>: pulso, pulso en reposo, variabilidad (HRV), peso y VO2 máx.</li>
         <li><b>Sueño</b>: cuánto y cómo duermes.</li>
       </Box>
-      <Typography variant="body2" color="text.secondary">
+      <Typography variant="body2" color="textSecondary">
         Solo lectura: no cambia nada en tu cuenta. Para los textos del coach, el plan y el chat se envía un resumen a la IA
         de Anthropic, que no lo usa para entrenar sus modelos. No vendemos ni compartimos tus datos y no se usan para
         publicidad. Puedes desconectarlo cuando quieras desde el menú de tu cuenta.
@@ -68,10 +68,10 @@ export function GoogleHealthConnect({ back, consent }: { back: string; consent: 
           </Box>
           <Box>
             <Typography sx={{ fontWeight: 600 }}>¿No tienes Garmin? Conecta Google Health</Typography>
-            <Typography variant="body2" color="text.secondary">Apple Watch, Pixel Watch, Fitbit, Oura…</Typography>
+            <Typography variant="body2" color="textSecondary">Apple Watch, Pixel Watch, Fitbit, Oura…</Typography>
           </Box>
         </Stack>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Necesitas la app <b>Google Health</b> en el móvil, con tu cuenta de Google y recibiendo datos de Apple Salud
           (iPhone) o Health Connect (Android).
         </Typography>
@@ -79,7 +79,7 @@ export function GoogleHealthConnect({ back, consent }: { back: string; consent: 
         <Button variant="contained" disableElevation size="large" href={googleConnectUrl(back, consent)} sx={BTN}>
           Conectar Google Health
         </Button>
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="textSecondary">
           Con Google Health no hay Body Battery, estrés ni el detalle de cada entreno (ritmo por kilómetro o mapa):
           si tienes Garmin, mejor conéctalo arriba.
         </Typography>
@@ -149,7 +149,7 @@ export function GoogleHealthDialog({ open, onClose, me, onChanged }: { open: boo
           <Box>
             <Typography sx={{ fontWeight: 600, color: state.c }}>{state.t}</Typography>
             {g?.connectedAt && (
-              <Typography variant="body2" color="text.secondary">Desde {relative(new Date(g.connectedAt * 1000), new Date())}</Typography>
+              <Typography variant="body2" color="textSecondary">Desde {relative(new Date(g.connectedAt * 1000), new Date())}</Typography>
             )}
           </Box>
           {g?.status === 'not_linked' && g.linkUrl && (
@@ -167,7 +167,7 @@ export function GoogleHealthDialog({ open, onClose, me, onChanged }: { open: boo
             <Card variant="outlined" sx={{ borderRadius: R.box, p: 2 }}>
               <Stack spacing={1.5}>
                 <Typography sx={{ fontWeight: 500 }}>¿Desconectar Google Health?</Typography>
-                <Typography variant="body2" color="text.secondary">Runch deja de leer tus datos al momento y Google retira el permiso.</Typography>
+                <Typography variant="body2" color="textSecondary">Runch deja de leer tus datos al momento y Google retira el permiso.</Typography>
                 <FormControlLabel control={<Checkbox checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />}
                   label={<Typography variant="body2">Borrar también los datos ya descargados (tu plan, comidas y chat se quedan)</Typography>} />
                 {err && <Alert severity="error">{err}</Alert>}

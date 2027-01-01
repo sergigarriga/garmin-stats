@@ -19,7 +19,7 @@ export default function TodayCurve({ bb, hr, asOf }: { bb?: [string, number][]; 
     <Card sx={{ ...CARD_SX, mt: 2 }}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
         <Typography variant="subtitle1">Tu día, hora a hora</Typography>
-        {asOf && <Typography variant="caption" color="text.secondary">hasta las {asOf}</Typography>}
+        {asOf && <Typography variant="caption" color="textSecondary">hasta las {asOf}</Typography>}
       </Stack>
       <LineChart height={190} sx={chartSx} grid={{ horizontal: true }} margin={{ left: 0, right: 0, top: 16, bottom: 0 }}
         xAxis={[{ data: xs, scaleType: 'linear', min: 0, max: Math.max(24 * 60, xs[xs.length - 1] ?? 0), disableLine: true, disableTicks: true,

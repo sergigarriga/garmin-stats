@@ -19,8 +19,8 @@ function MiniRing({ value, max, color, center, sub }: { value: number; max: numb
     <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
       <Ring size={size} value={value} max={max} color={color} track={alpha(color, 0.16)} thick={0.16} />
       <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', px: 2.5 }}>
-        <Typography sx={{ fontSize: center.length > 5 ? `min(${fs(17)}, 19px)` : center.length > 3 ? `min(${fs(20)}, 24px)` : `min(${fs(22)}, 28px)`, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{center}</Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, fontSize: `min(${fs(13)}, 14.5px)` }}>{sub}</Typography>
+        <Typography sx={{ fontSize: center.length > 5 ? `min(${fs(16)}, 19px)` : center.length > 3 ? `min(${fs(20)}, 24px)` : `min(${fs(24)}, 28px)`, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{center}</Typography>
+        <Typography variant="caption" color="textSecondary" sx={{ lineHeight: 1.2, fontSize: `min(${fs(13)}, 14.5px)` }}>{sub}</Typography>
       </Box>
     </Box>
   );
@@ -58,7 +58,7 @@ export function Goals({ data }: { data: GarminData }) {
             <Typography variant="body2" sx={{ maxWidth: '100%', textWrap: 'balance', lineHeight: 1.3, color: done ? 'success.main' : 'text.secondary', fontWeight: done ? 500 : 400 }}>
               {done ? '¡Conseguido!' : `Faltan ${int(left)} ${g.sub}`}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 'auto', maxWidth: '100%', textWrap: 'balance', lineHeight: 1.35 }}>
+            <Typography variant="caption" color="textSecondary" sx={{ mt: 'auto', maxWidth: '100%', textWrap: 'balance', lineHeight: 1.35 }}>
               {g.streak ? (
                 <>
                   <LocalFireDepartmentRounded sx={{ fontSize: 14, verticalAlign: '-3px', mr: 0.25, color: g.streak.current ? '#E8710A' : 'text.disabled' }} />

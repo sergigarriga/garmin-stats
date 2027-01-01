@@ -40,7 +40,7 @@ PRICES = {
 MONTHLY_BUDGET = 50.0   # $ al mes (por defecto; en AWS cada usuaria tiene el suyo en GARMIN_STATS_AI_BUDGET)
 SAFE_LIMIT = 40.0       # al llegar aquí, chat y plan pasan a Haiku (80 % del tope)
 MAX_CALLS_PER_DAY = 3
-SCHEMA_VERSION = 3  # súbelo al cambiar los campos de Insights: fuerza una regeneración por persona
+SCHEMA_VERSION = 4  # súbelo al cambiar los campos de Insights: fuerza una regeneración por persona
 KEY_FILE = Path("~/.config/anthropic/garmin-stats-key").expanduser()
 CACHE = DATA_DIR / "ai_cache.json"
 # El PC escribe ai_usage.log y AWS Lambda ai_usage_lambda.log; los resúmenes leen los dos.
@@ -53,21 +53,22 @@ class Card(BaseModel):
     category: Category
     tone: Literal["positive", "neutral", "attention"]
     title: str = Field(description="Titular breve, máx. 45 caracteres")
-    body: str = Field(description="1-2 frases, máx. 230 caracteres, con un dato y una acción concreta")
+    body: str = Field(description="Una frase, máx. 140 caracteres, con un dato y una acción concreta. No repite el titular")
 
 
 class Insights(BaseModel):
-    headline: str = Field(description="Una frase de bienvenida sobre cómo vas hoy, máx. 110 caracteres")
+    headline: str = Field(description="Una frase sobre cómo vas hoy, máx. 90 caracteres")
     today: list[Card] = Field(description="Exactamente 3 tarjetas, de lo más importante a lo menos")
-    sleep: list[str] = Field(description="2-3 observaciones sobre el sueño")
-    heart: list[str] = Field(description="2-3 observaciones sobre corazón, HRV, estrés y Body Battery")
-    activity: list[str] = Field(description="1-2 observaciones sobre pasos y minutos de intensidad")
-    training: list[str] = Field(description="2-3 observaciones sobre entreno y carrera")
-    weekly_focus: str = Field(description="El objetivo principal para esta semana, una frase")
+    sleep: list[str] = Field(description="2-3 observaciones sobre el sueño, de una frase y máx. 130 caracteres cada una")
+    heart: list[str] = Field(description="2-3 observaciones sobre corazón, HRV, estrés y Body Battery, de una frase y máx. 130 caracteres cada una")
+    activity: list[str] = Field(description="1-2 observaciones sobre pasos y minutos de intensidad, de una frase y máx. 130 caracteres cada una")
+    training: list[str] = Field(description="2-3 observaciones sobre entreno y carrera, de una frase y máx. 130 caracteres cada una")
+    weekly_focus: str = Field(description="El objetivo principal para esta semana, una frase de máx. 110 caracteres")
     analysis: list[str] = Field(description="2-3 conclusiones sencillas sobre qué influye en qué (de 'relations'), "
-                                            "en lenguaje de calle, con el dato de cada una y sin hablar de correlaciones ni ρ")
-    last_workout: str = Field(description="Tarjeta 'Tu último entreno' (de 'last_activity'): análisis técnico de 4-5 frases, "
-                                          "máx. 560 caracteres, para alguien que entrena en serio. Usa los datos que haya: "
+                                            "en lenguaje de calle, de una frase y máx. 130 caracteres, con el dato de cada una y sin hablar de correlaciones ni ρ")
+    last_workout: str = Field(description="Tarjeta 'Tu último entreno' (de 'last_activity'): análisis técnico de 3-4 frases, "
+                                          "máx. 380 caracteres, para alguien que entrena en serio. La distancia, el tiempo y el ritmo ya se ven "
+                                          "encima: no los repitas salvo para comparar. Elige lo que más aporte de esto: "
                                           "1) cómo fue frente a 'similar_recent' con cifras (ritmo, pulso, km, carga); "
                                           "2) intensidad real: reparto de minutos por zona ('minutes_by_zone_1_to_5', con los lpm de 'hr_zones' si están) "
                                           "y si fue suave, de umbral o de calidad; "
@@ -78,7 +79,7 @@ class Insights(BaseModel):
                                           "En caminatas o fuerza, adapta: pulso y zonas, desnivel, series y ejercicios. "
                                           "Si no hay entrenos parecidos (count 0), no lo menciones. Km con un decimal. Sin inventar datos que no estén. "
                                           "Esta tarjeta sí puede hablar de un entreno de hoy.")
-    data_note: str = Field(description="Una o dos frases amables sobre cuántos datos hay (de 'coverage'): desde cuándo "
+    data_note: str = Field(description="Una frase de máx. 140 caracteres sobre cuántos datos hay (de 'coverage'): desde cuándo "
                                        "registras, qué parte de los días llevas el reloj y si falta algún mes reciente")
 
 
@@ -90,6 +91,7 @@ Tono:
 - Cercano, tranquilo y motivador. Reconoce lo que va bien antes de lo que hay que mejorar.
 - Concreto: cita el dato que sostiene cada frase (horas, lpm, ms, km, %) y propone una acción pequeña y realista.
 - Sin alarmismo, sin diagnósticos médicos, sin culpar. Si algo es preocupante, sugiere observarlo o consultarlo.
+- Ve al grano: sin introducciones, sin frases de relleno ni de ánimo vacías, sin repetir el titular ni la misma idea en dos textos. Cada frase da un dato o una acción.
 - Sin emojis, sin markdown, sin signos de exclamación seguidos. Sin saludos ligados a la hora ("buenos días", "buenas noches"): el texto se lee a cualquier hora.
 
 Reglas:
@@ -386,14 +388,16 @@ def usage() -> dict:
 # ======================================================================== resumen semanal
 class Weekly(BaseModel):
     title: str = Field(description="Titular de la semana, máx. 70 caracteres")
-    went_well: list[str] = Field(description="1-3 cosas que fueron bien, con su dato")
-    worse: list[str] = Field(description="0-2 cosas que empeoraron frente a la semana anterior, con su dato, sin culpar")
-    goal: str = Field(description="Un objetivo concreto y alcanzable para esta semana")
+    went_well: list[str] = Field(description="1-3 cosas que fueron bien, una frase de máx. 110 caracteres cada una, con su dato")
+    worse: list[str] = Field(description="0-2 cosas que empeoraron frente a la semana anterior, una frase de máx. 110 caracteres cada una, con su dato, sin culpar")
+    goal: str = Field(description="Un objetivo concreto y alcanzable para esta semana, máx. 110 caracteres")
 
 
 WEEKLY_SYSTEM = SYSTEM + """
 
 Ahora escribes el resumen de la semana pasada (lunes a domingo) comparándola con la anterior.
+Encima del texto ya se ven las medias de sueño, pasos, pulso en reposo, HRV, entrenos y km de las dos semanas: no las enumeres, di qué significan.
+Di siempre HRV, nunca VFC.
 Si la semana tiene pocos días con reloj (daysWorn < 4), dilo y sé prudente con las conclusiones."""
 
 

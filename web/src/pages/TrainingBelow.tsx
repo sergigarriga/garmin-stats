@@ -19,7 +19,7 @@ import { cols, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, monthStep, timeAxis, yClean } from '../charts';
 import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
 import { ChartCard, InsightList, PillTabs, TABLE_SX, chartSx, AiBadge } from '../cards';
-import { SportIcon } from './sport';
+import { ActivityRow, SportIcon } from './sport';
 import { Records } from './Progress';
 
 const GROUPS = ['Correr', 'Cinta', 'Bici', 'Natación', 'Triatlón', 'Fuerza', 'Caminar', 'Otros'];
@@ -95,7 +95,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
   return (
     <>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
-        <ChartCard help="volume" title="Horas por semana" subtitle="Por deporte">
+        <ChartCard help="volume" title="Horas por semana">
           <BarChart height={300} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[bandAxis(weeks, { weekly: true })]} yAxis={[{ ...yClean }]}
             series={groupsPresent.map((g) => ({
@@ -112,7 +112,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
               color: SPORTS[g][mode], valueFormatter: (v: number | null) => (v ? (dist.unit === 'm' ? `${int(v)} m` : `${dec1(v)} km`) : null),
             }))} />
         </ChartCard>
-        <ChartCard help="ctl" title="Forma y fatiga" subtitle="Forma (CTL) = carga media de 42 días · Fatiga (ATL) = de 7 días">
+        <ChartCard help="ctl" title="Forma y fatiga">
           <LineChart height={280} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[timeAxis(dates)]} yAxis={[{ ...yClean, min: 0 }]}
             series={[
@@ -120,7 +120,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
               { data: days.map((d) => d.atl ?? null), label: 'Fatiga', color: cat('training'), showMark: false, curve: 'monotoneX', valueFormatter: (v) => int(v) },
             ]} />
         </ChartCard>
-        <ChartCard help="acwr" title="Ratio de carga (ACWR)" subtitle="Carga 7 días ÷ media de 28. Entre las líneas verdes (0,8-1,3), seguro; por encima de la roja (1,5), riesgo de lesión">
+        <ChartCard help="acwr" title="Ratio de carga (ACWR)" subtitle="Entre las líneas verdes, seguro; sobre la roja, riesgo de lesión">
           <LineChart height={280} sx={chartSx} grid={{ horizontal: true }} hideLegend
             xAxis={[timeAxis(dates)]} yAxis={[{ ...yClean, min: 0 }]}
             series={[{ data: days.map((d) => d.acwr ?? null), label: 'ACWR', color: cat('training'), showMark: false, curve: 'linear', valueFormatter: (v) => (v == null ? '–' : v.toFixed(2).replace('.', ',')) }]}>
@@ -129,7 +129,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
             <ChartsReferenceLine y={1.5} lineStyle={{ strokeDasharray: '2 3', stroke: 'var(--mui-palette-error-main)' }} />
           </LineChart>
         </ChartCard>
-        <ChartCard help="zones" title="Intensidad por mes" subtitle="% del tiempo en cada zona de pulso. Para crear fondo: ~80 % en Z1-Z2">
+        <ChartCard help="zones" title="Intensidad por mes" subtitle="Para ganar fondo, un 80 % en Z1-Z2">
           <BarChart height={300} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[{ data: months, scaleType: 'band', disableLine: true, disableTicks: true, categoryGapRatio: 0.3,
               tickLabelInterval: (_: unknown, i: number) => i % monthStep(months.length) === 0,
@@ -140,13 +140,13 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
               valueFormatter: (v: number | null) => `${Math.round(v ?? 0)} %`,
             }))} />
         </ChartCard>
-        <ChartCard help="vo2max" title="VO2max" subtitle="Estimación del reloj tras cada carrera (leída del archivo FIT)">
+        <ChartCard help="vo2max" title="VO2max">
           <LineChart height={300} sx={chartSx} grid={{ horizontal: true }} hideLegend
             xAxis={[timeAxis(vo2.map((a) => new Date(a.start)))]} yAxis={[{ ...yClean }]}
             series={[{ data: vo2.map((a) => a.vo2!), label: 'VO2max', color: cat('training'), curve: 'stepAfter', showMark: false, valueFormatter: (v) => `${dec1(v)} ml/kg/min` }]} />
         </ChartCard>
         <Box sx={{ gridColumn: { lg: '1 / -1' } }}>
-          <ChartCard help="ef" title="Eficiencia aeróbica" subtitle="Metros por minuto por cada latido. Más alto = más rápido con el mismo pulso">
+          <ChartCard help="ef" title="Eficiencia aeróbica" subtitle="Más alta, mejor">
             <ScatterChart height={300} sx={chartSx} grid={{ horizontal: true }}
               xAxis={[{ scaleType: 'time', domainLimit: 'strict', disableLine: true, disableTicks: true, valueFormatter: (v: Date) => monthShort(v) }]}
               yAxis={[{ ...yClean }]}
@@ -169,26 +169,24 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
           <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
             {data.predictions.map((p) => (
               <Card key={p.distance} sx={{ ...CARD_SX, p: { xs: 2, sm: 3 } }}>
-                <Typography variant="subtitle2" color="text.secondary">{p.distance}</Typography>
-                <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 500, letterSpacing: '-0.02em' }}>{duration(real(p) ?? p.predicted)}</Typography>
-                <Typography variant="body2" color="text.secondary">{pace(real(p) ? real(p)! / 60 / KM[p.distance] : p.pace)}</Typography>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>{real(p) ? `Por VO2max: ${duration(p.predicted)}` : 'Según tu VO2max'}</Typography>
+                <Typography variant="subtitle2" color="textSecondary">{p.distance}</Typography>
+                <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, letterSpacing: '-0.02em' }}>{duration(real(p) ?? p.predicted)}</Typography>
+                <Typography variant="body2" color="textSecondary">{pace(real(p) ? real(p)! / 60 / KM[p.distance] : p.pace)}</Typography>
                 {p.best != null && (
                   <Chip size="small" sx={{ mt: 1.5, height: 'auto', minHeight: 24, '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 } }} label={`Tu mejor: ${duration(p.best)}`} />
                 )}
               </Card>
             ))}
           </Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
             {data.paces && data.paces.source !== 'watch'
-              ? `Calculado con ${data.paces.source === 'race' ? 'la marca que has puesto' : 'tu mejor esfuerzo reciente'} (VDOT ${dec1(data.paces.vdot)}), que acierta más que el VO2max del reloj. En maratón cuenta con más tiempo si no haces tiradas largas.`
-              : 'Fórmula de Daniels con el VO2max del reloj. Es optimista si no entrenas tiradas largas para esa distancia.'}
+              ? `Según ${data.paces.source === 'race' ? 'la marca que has puesto' : 'tu mejor esfuerzo reciente'}. En maratón, cuenta con más tiempo si no haces tiradas largas.`
+              : 'Según el VO2max del reloj. Es optimista si no haces tiradas largas.'}
           </Typography>
         </>
       )}
 
-      <SectionTitle>Qué dicen tus datos</SectionTitle>
-      {data.ai && <Box sx={{ mt: -1, mb: 2 }}><AiBadge at={data.ai.generatedAt} /></Box>}
+      <SectionTitle aside={data.ai && <AiBadge at={data.ai.generatedAt} />}>Qué dicen tus datos</SectionTitle>
       <InsightList items={data.ai?.training?.length ? data.ai.training : [...(data.insights?.entreno ?? []), ...(data.insights?.carrera ?? []).filter((t) => !t.startsWith('Mejor '))]} color={cat('training')} />
 
       <SectionTitle>Actividades</SectionTitle>
@@ -196,20 +194,8 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
         <PillTabs label="Deporte" value={sport} onChange={(v) => { setSport(v); setShowAll(false); }} sx={{ mb: 2 }}
           items={sportTabs.map((g) => ({ value: g, label: g === 'Correr' ? 'Carrera' : g }))} />
       )}
-      <Card sx={{ ...CARD_SX, p: 0.5, display: { xs: 'block', md: 'none' } }}>
-        {list.map((a, i) => (
-          <Stack key={a.id} direction="row" spacing={1.5} {...press(() => go(`act-${a.id}`))}
-            sx={{ alignItems: 'center', px: 1.5, py: 1.5, cursor: 'pointer', borderTop: i ? 1 : 0, borderColor: 'divider', minWidth: 0 }}>
-            <IconBubble color={SPORTS[a.group]?.[mode] ?? cat('training')} size={34}><SportIcon group={a.group} /></IconBubble>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{a.name ?? a.group}</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                {[distText(a.group, a.km), duration((a.min ?? 0) * 60), speedText(a), a.np ? `${a.np} W` : null, a.hr ? `${a.hr} lpm` : null].filter(Boolean).join(' · ')}
-              </Typography>
-            </Box>
-            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>{dateShort(new Date(a.start))}</Typography>
-          </Stack>
-        ))}
+      <Card sx={{ ...CARD_SX, py: { xs: 0.5 }, display: { xs: 'block', md: 'none' } }}>
+        {list.map((a, i) => <ActivityRow key={a.id} a={a} first={!i} onOpen={() => go(`act-${a.id}`)} />)}
         {shown.length > 12 && (
           <Box sx={{ p: 1, textAlign: 'center' }}>
             <Button onClick={() => setShowAll((s) => !s)}>{showAll ? 'Ver menos' : shown.length > 200 ? 'Ver las 200 últimas' : `Ver todas (${shown.length})`}</Button>

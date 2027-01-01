@@ -1,11 +1,6 @@
 // Tu día y Semana, lo que queda por debajo de la primera pantalla.
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import List from '@mui/material/List';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemText from '@mui/material/ListItemText';
-import ListItemAvatar from '@mui/material/ListItemAvatar';
-import Typography from '@mui/material/Typography';
 import Favorite from '@mui/icons-material/Favorite';
 import MonitorHeart from '@mui/icons-material/MonitorHeart';
 import SelfImprovement from '@mui/icons-material/SelfImprovement';
@@ -13,11 +8,11 @@ import Bolt from '@mui/icons-material/Bolt';
 import Speed from '@mui/icons-material/Speed';
 import FitnessCenter from '@mui/icons-material/FitnessCenter';
 import { mean, type Activity, type GarminData, type Day } from '../data';
-import { dateShort, distText, int, dec1, speedText } from '../format';
-import { cols, R, SPORTS, useCat, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, SectionTitle } from '../ui';
+import { dateShort, int, dec1 } from '../format';
+import { cols, useCat } from '../theme';
+import { CARD_SX, SectionTitle } from '../ui';
 import { MetricCard } from '../cards';
-import { SportIcon } from './sport';
+import { ActivityRow } from './sport';
 import { WeekCard } from './WeekCard';
 import { FoodTodayCard } from './foodToday';
 import TodayCurve from './TodayCurve';
@@ -86,8 +81,6 @@ export function DayBelow({ data, go }: { data: GarminData; go: (tab: string) => 
 
 /** Semana, de la semana pasada hacia abajo. */
 export function WeekBelow({ data, go }: { data: GarminData; go: (tab: string) => void }) {
-  const cat = useCat();
-  const mode = useResolvedMode();
   const recent = [...data.activities].reverse().slice(0, 5);
   return (
     <>
@@ -95,27 +88,8 @@ export function WeekBelow({ data, go }: { data: GarminData; go: (tab: string) =>
       <WeekCard data={data} />
 
       <SectionTitle>Actividades recientes</SectionTitle>
-      <Card sx={{ ...CARD_SX, p: { xs: 0.5, sm: 1 } }}>
-        <List component="div" disablePadding>
-          {recent.map((a) => {
-            const color = SPORTS[a.group]?.[mode] ?? cat('activity');
-            const bits = [
-              distText(a.group, a.km),
-              a.min ? `${int(a.min)} min` : null,
-              speedText(a),
-              a.hr ? `${a.hr} lpm` : null,
-            ].filter(Boolean).join(' · ');
-            return (
-              <ListItemButton key={a.id} sx={{ borderRadius: R.box }} onClick={() => go(`act-${a.id}`)}>
-                <ListItemAvatar><IconBubble color={color}><SportIcon group={a.group} /></IconBubble></ListItemAvatar>
-                <ListItemText primary={a.name ?? a.group} secondary={bits} />
-                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', ml: 2 }}>
-                  {dateShort(new Date(a.start))}
-                </Typography>
-              </ListItemButton>
-            );
-          })}
-        </List>
+      <Card sx={{ ...CARD_SX, py: { xs: 0.5, sm: 1 } }}>
+        {recent.map((a, i) => <ActivityRow key={a.id} a={a} first={!i} onOpen={() => go(`act-${a.id}`)} />)}
       </Card>
     </>
   );

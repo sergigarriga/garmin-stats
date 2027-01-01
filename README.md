@@ -440,13 +440,21 @@ Todo lo de esta sección está en `src/garmin_stats/triathlon.py` (Python puro, 
 - API nueva: `POST /api/settings/bike` (test de 20 min o FTP conocido).
 - Pruebas: `tests/test_triathlon.py`.
 
-## Sistema de diseño (31-12-2026)
+## Sistema de diseño (02-01-2027)
 
 Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes ni tamaños sueltos en las pantallas.
 
 - **Esquinas** (`R`): tarjeta 16 · caja, aviso y campo 12 · botón, opción y cuadro de icono 10 · carril de selector 14 · etiqueta 6 · diálogo 20.
 - **Espacios**: rejilla de 4 px. Tarjeta con `CARD_SX` (16 px en el móvil, 24 en el ordenador), tablas a tarjeta entera con `TABLE_SX`.
-- **Letra**: 11, 12, 13, 14, 16, 18, 20, 24, 28 y 32; pesos 400, 500 y 600.
+- **Jerarquía de la letra** (un papel, un tamaño): título de página 28 (32 en el ordenador) · título de sección 20 · título de tarjeta 16,
+  los tres en 600 · texto 16 o 14 · nota o etiqueta 13 en gris · ejes de gráfica 12. Cifras en 600: 36 la principal de la pantalla, 28 la
+  principal de una tarjeta, 24 o 20 las demás. Fila de lista: nombre 16, nota 13 en gris, cifra 16 en 600.
+- **Separación**: 16 entre tarjetas, 32 antes de un título de sección, 12 del título a su tarjeta.
+- **Color con significado**: verde y rojo solo dicen bien u ojo. El color de la categoría va en el icono y en la gráfica, no en las cifras.
+- **Texto, el justo**: se queda solo si da un dato, hace falta para leer la gráfica o decidir, o avisa de coste, salud o privacidad. Lo que
+  repite el título o explica el «?» (`glossary.ts`) sobra. Mismo límite en las instrucciones de la IA: una frase por idea, con dato o acción.
+- **Listas largas recogidas**: lo actual a la vista y un botón «Ver…» para el resto.
+- **Gris en MUI 9**: `<Typography color="textSecondary">`. Con `color="text.secondary"` sale negro sin avisar (en `sx` sí funciona).
 - **Dos selectores**: opciones sueltas (`ToggleButtonGroup` tal cual) o carril con ficha que se desliza (`Seg`, en `liquid.tsx`).
 - **Cabecera** (`PageHeader`): `action` para el botón o el selector, `corner` para los iconos de arriba a la derecha.
 - **Gráficas**: `chartSx`, `yClean` y los ejes de `charts.ts`; con más de 4 meses, una etiqueta por mes a distancias iguales.

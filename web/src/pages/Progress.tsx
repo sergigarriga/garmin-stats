@@ -68,7 +68,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
       <Box sx={{ overflowX: 'auto', pb: 1 }}>
         <Box sx={{ position: 'relative', height: 18, minWidth: weeks.length * (CELL + GAP) }}>
           {months.map((m) => (
-            <Typography key={`${m.i}${m.label}`} variant="caption" color="text.secondary"
+            <Typography key={`${m.i}${m.label}`} variant="caption" color="textSecondary"
               sx={{ position: 'absolute', left: m.i * (CELL + GAP) + 26, fontSize: '13px' }}>{m.label}</Typography>
           ))}
         </Box>
@@ -81,7 +81,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
             onClick={(e) => { const id = (e.target as HTMLElement).dataset?.act; if (id) go(`act-${id}`); else show(e.target); }}>
             <Stack sx={{ gap: `${GAP}px`, mr: 0.5, width: 22 }}>
               {['L', '', 'X', '', 'V', '', 'D'].map((l, i) => (
-                <Typography key={i} variant="caption" color="text.secondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: '12px' }}>{l}</Typography>
+                <Typography key={i} variant="caption" color="textSecondary" sx={{ height: CELL, lineHeight: `${CELL}px`, fontSize: '12px' }}>{l}</Typography>
               ))}
             </Stack>
             {weeks.map((col, w) => (
@@ -97,9 +97,9 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
         </Tooltip>
       </Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
-        <Typography variant="caption" color="text.secondary">Pasos frente a tu objetivo:</Typography>
+        <Typography variant="caption" color="textSecondary">Pasos frente a tu objetivo:</Typography>
         <Stack direction="row" spacing={1}>{[0, 1, 2, 3, 4].map((l) => <Box key={l} sx={{ width: CELL, height: CELL, borderRadius: '4px', bgcolor: shade(l) }} />)}</Stack>
-        <Typography variant="caption" color="text.secondary" sx={{ pl: 1 }}>· punto blanco = día con entreno (pulsa para verlo)</Typography>
+        <Typography variant="caption" color="textSecondary" >Punto blanco: entreno</Typography>
       </Stack>
     </Card>
   );
@@ -126,14 +126,14 @@ function Weight({ data }: { data: GarminData }) {
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <IconBubble color={color} size={48}><MonitorWeightOutlined /></IconBubble>
             <Box>
-              <Typography sx={{ fontSize: 28, fontWeight: 500, lineHeight: 1.1 }}>{dec1(last.kg)} kg</Typography>
-              <Typography variant="body2" color="text.secondary">Último registro · {dateShort(toDate(last.d))}{last.fat != null ? ` · ${dec1(last.fat)} % grasa` : ''}</Typography>
+              <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{dec1(last.kg)} kg</Typography>
+              <Typography variant="body2" color="textSecondary">Último registro · {dateShort(toDate(last.d))}{last.fat != null ? ` · ${dec1(last.fat)} % grasa` : ''}</Typography>
             </Box>
           </Stack>
           <Stack direction="row" spacing={3}>
-            <Box><Typography variant="caption" color="text.secondary">30 días</Typography><Typography sx={{ fontWeight: 500 }}>{delta(p30)}</Typography></Box>
-            <Box><Typography variant="caption" color="text.secondary">90 días</Typography><Typography sx={{ fontWeight: 500 }}>{delta(p90)}</Typography></Box>
-            <Box><Typography variant="caption" color="text.secondary">Registros</Typography><Typography sx={{ fontWeight: 500 }}>{w.length}</Typography></Box>
+            <Box><Typography variant="caption" color="textSecondary">30 días</Typography><Typography sx={{ fontWeight: 500 }}>{delta(p30)}</Typography></Box>
+            <Box><Typography variant="caption" color="textSecondary">90 días</Typography><Typography sx={{ fontWeight: 500 }}>{delta(p90)}</Typography></Box>
+            <Box><Typography variant="caption" color="textSecondary">Registros</Typography><Typography sx={{ fontWeight: 500 }}>{w.length}</Typography></Box>
           </Stack>
         </Stack>
         {w.length > 1 && (
@@ -142,8 +142,8 @@ function Weight({ data }: { data: GarminData }) {
             yAxis={[{ disableLine: true, disableTicks: true, valueFormatter: (v: number) => `${dec1(v)}` }]}
             series={[{ data: w.map((x) => x.kg), label: 'Peso (kg)', color, curve: 'monotoneX', showMark: w.length < 40, valueFormatter: (v) => `${dec1(v)} kg` }]} />
         )}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Sale de lo que apuntas en Garmin Connect. Pésate en condiciones parecidas (por la mañana, en ayunas) para que la tendencia sea fiable.
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+          Pésate siempre igual (por la mañana, en ayunas) y apúntalo en Garmin Connect.
         </Typography>
       </Card>
     </>
@@ -170,7 +170,8 @@ export function Records({ data, go }: { data: GarminData; go: (k: string) => voi
     <>
       <SectionTitle>Tus récords</SectionTitle>
       {tabs && <PillTabs label="Récords de" value={group} onChange={setPicked} items={groups.map((g) => ({ value: g, label: g }))} sx={{ mb: 2 }} />}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' },
+        '& > :last-child:nth-child(odd)': { gridColumn: { xs: '1 / -1', md: 'auto' } } }}>
         {recs.map((r) => {
           const color = (REC_COLOR[r.group] ?? CATEGORY.recovery)[mode];
           return (
@@ -179,10 +180,10 @@ export function Records({ data, go }: { data: GarminData; go: (k: string) => voi
                 transition: 'box-shadow .2s', '&:hover': r.activityId ? { boxShadow: '0 2px 10px rgba(60,64,67,.15)' } : undefined }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                 <IconBubble color={color} size={32}><EmojiEventsOutlined /></IconBubble>
-                <Typography variant="subtitle2" color="text.secondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, minWidth: 0 }}>{r.label}</Typography>
+                <Typography variant="subtitle2" color="textSecondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, minWidth: 0 }}>{r.label}</Typography>
               </Stack>
-              <Typography sx={{ fontSize: 24, fontWeight: 500, lineHeight: 1.15 }}>{fmtRecord(r)}</Typography>
-              <Typography variant="caption" color="text.secondary">{dateShort(toDate(r.date))} {toDate(r.date).getFullYear()}</Typography>
+              <Typography sx={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15 }}>{fmtRecord(r)}</Typography>
+              <Typography variant="caption" color="textSecondary">{dateShort(toDate(r.date))} {toDate(r.date).getFullYear()}</Typography>
             </Card>
           );
         })}

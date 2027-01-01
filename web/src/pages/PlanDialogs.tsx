@@ -42,7 +42,7 @@ export function CalendarDialog({ open, onClose }: { open: boolean; onClose: () =
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
       <DialogTitle sx={{ pb: 1 }}>Tu plan en el calendario</DialogTitle>
       <DialogContent>
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
+        <Typography color="textSecondary" sx={{ mb: 2 }}>
           Suscríbete una vez y cada sesión aparecerá en tu calendario con sus ritmos. Se actualiza sola cuando el coach reajusta el plan (los calendarios lo revisan cada pocas horas).
         </Typography>
         {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
@@ -65,7 +65,7 @@ export function CalendarDialog({ open, onClose }: { open: boolean; onClose: () =
               <Button variant="outlined" target="_blank" rel="noopener"
                 href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal!)}`}>Añadir a Google Calendar</Button>
             </Stack>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Outlook: Agregar calendario → Suscribirse desde la web → pega el enlace. El enlace es privado: quien lo tenga ve tu plan con las notas del coach. Si lo compartes sin querer, cámbialo.
             </Typography>
             <Stack direction="row" spacing={1}>
@@ -109,7 +109,7 @@ export function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, 
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2 } } }}>
       <DialogTitle sx={{ pb: 1 }}>Pasar los entrenos al reloj</DialogTitle>
       <DialogContent>
-        <Typography color="text.secondary" sx={{ mb: 2 }}>
+        <Typography color="textSecondary" sx={{ mb: 2 }}>
           {[runs.length || !(bikes.length || gym.length) ? `${runs.length} de carrera (calentamiento, series y ritmo o pulso objetivo)` : null,
             bikes.length ? `${bikes.length} de bici (bloques con vatios${refs?.ftp ? ` según tu FTP de ${refs.ftp} W` : ' o pulso'})` : null,
             gym.length ? `${gym.length} de gimnasio (ejercicios del catálogo de Garmin con series, repeticiones, peso y descansos)` : null].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' y $1')}. El reloj te guiará paso a paso.
@@ -127,7 +127,7 @@ export function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, 
           <li>Descomprime el .zip descargado y copia los archivos <b>.fit</b> en esa carpeta.</li>
           <li>Desconecta el reloj: los verás en <b>Entrenamiento → Entrenamientos</b>. Elige el del día y pulsa Iniciar.</li>
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
           En el gimnasio, al acabar cada serie el reloj te pide confirmar repeticiones y peso: así el coach sabe cuánto subir. Puedes descargar desde el móvil, pero para copiarlos hace falta el ordenador.
         </Typography>
         <Box sx={{ textAlign: 'right', mt: 1 }}><Button onClick={onClose}>Cerrar</Button></Box>
@@ -143,7 +143,7 @@ export function ConfirmDialog({ ask, close }: { ask: Ask | null; close: () => vo
     <Dialog open={!!ask} onClose={() => close()} slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, maxWidth: 420 } } }}>
       <DialogTitle sx={{ pb: 1 }}>{ask?.title}</DialogTitle>
       <DialogContent>
-        <Typography color="text.secondary">{ask?.text}</Typography>
+        <Typography color="textSecondary">{ask?.text}</Typography>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>
           <Button onClick={() => close()}>Cancelar</Button>
           <Button variant="contained" color={ask?.danger ? 'error' : 'primary'} disableElevation onClick={() => { const a = ask?.action; close(); a?.(); }}>{ask?.danger ?? 'Sí, reajustar'}</Button>

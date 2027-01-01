@@ -124,8 +124,7 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
         <IconBubble color={cat('energy')}><ScheduleRounded /></IconBubble>
         <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle1">Tu tiempo</Typography>
-          <Typography variant="caption" color="text.secondary">Cuánto tienes cada día para entrenar. El coach encaja cada sesión en ese tiempo.</Typography>
+          <Typography variant="subtitle1">Tiempo para entrenar</Typography>
         </Box>
       </Stack>
       <Seg size="small" value={mode} onChange={(_, v) => v && pickMode(v)} sx={{ mb: 1.5 }}>
@@ -150,8 +149,8 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
           ))}
         </Box>
       )}
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, mb: 1 }}>
-        {sel.length ? (mode === 'week' ? 'Toca un tiempo para los días marcados (puedes marcar varios).' : 'Cambia solo esas fechas; el punto marca los días que no son como siempre.')
+      <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1.5, mb: 1 }}>
+        {sel.length ? (mode === 'week' ? 'Elige el tiempo para los días marcados.' : 'Cambia solo esas fechas; el punto marca los días que no son como siempre.')
           : 'Marca uno o varios días.'}
       </Typography>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
@@ -231,9 +230,7 @@ export function WeatherCard({ value, lastRun, onSaved }: {
         <IconBubble color={WX_COLOR.sun[mode]}><WbSunnyRounded /></IconBubble>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="subtitle1">El tiempo que hará</Typography>
-          <Typography variant="caption" color="text.secondary">
-            {loc ? 'El coach mira el calor, la lluvia y el viento para elegir día y hora.' : 'Elige tu ciudad y el coach tendrá en cuenta el calor, la lluvia y el viento.'}
-          </Typography>
+          {!loc && <Typography variant="caption" color="textSecondary">Elige tu ciudad y el coach tendrá en cuenta el calor, la lluvia y el viento.</Typography>}
         </Box>
       </Stack>
 
@@ -252,7 +249,7 @@ export function WeatherCard({ value, lastRun, onSaved }: {
             sx={{ '& .MuiInputBase-root': { borderRadius: R.control } }} />
           {results && (
             <Stack sx={{ mt: 1 }}>
-              {results.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ px: 1 }}>No encuentro esa ciudad.</Typography>}
+              {results.length === 0 && <Typography variant="body2" color="textSecondary" sx={{ px: 1 }}>No encuentro esa ciudad.</Typography>}
               {results.map((r) => (
                 <ButtonBase key={`${r.lat},${r.lon}`} disabled={busy} onClick={() => save({ name: r.name, lat: r.lat, lon: r.lon })}
                   sx={{ justifyContent: 'flex-start', textAlign: 'left', gap: 1, px: 1, py: 1, borderRadius: R.box, '&:hover': { bgcolor: 'action.hover' } }}>
@@ -296,13 +293,13 @@ export function WeatherCard({ value, lastRun, onSaved }: {
             })}
           </Box>
           {todayWins.length > 0 && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
               Hoy, la mejor franja para correr: <b>{todayWins[0].from}-{todayWins[0].to}</b>
               {todayWins[0].temp != null ? ` (${todayWins[0].temp} °C)` : ''}{todayWins[1] ? ` o ${todayWins[1].from}-${todayWins[1].to}` : ''}.
             </Typography>
           )}
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-            Previsión de Open-Meteo{value?.fetchedAt ? ` · actualizada a las ${value.fetchedAt.slice(11, 16)}` : ''}. Si cambia a mitad de semana, el consejo del día te avisa.
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
+            Open-Meteo{value?.fetchedAt ? ` · ${value.fetchedAt.slice(11, 16)}` : ''}
           </Typography>
         </>
       )}

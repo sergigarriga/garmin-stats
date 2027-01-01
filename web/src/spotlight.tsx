@@ -78,9 +78,9 @@ export function Spotlight() {
       <Box onClick={(e) => e.stopPropagation()}
         sx={{ position: 'fixed', top: tipTop, bottom: tipBottom, left: tipLeft, width: tipW, p: 2, borderRadius: R.card, cursor: 'default',
           bgcolor: 'background.paper', color: 'text.primary', boxShadow: '0 12px 40px rgba(0,0,0,.35)' }}>
-        <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 600, letterSpacing: '0.1em', lineHeight: 1.6 }}>Novedad</Typography>
+        <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 600 }}>Novedad</Typography>
         <Typography sx={{ fontWeight: 600, fontSize: 16, lineHeight: 1.3 }}>{req.title}</Typography>
-        {req.body && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{req.body}</Typography>}
+        {req.body && <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>{req.body}</Typography>}
         <Box sx={{ textAlign: 'right', mt: 1.5 }}>
           <Button variant="contained" disableElevation size="small" onClick={() => setReq(null)} sx={{ px: 2.5 }}>Entendido</Button>
         </Box>

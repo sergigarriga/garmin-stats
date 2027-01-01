@@ -624,7 +624,7 @@ def api(tmp_path, monkeypatch):
 def test_api_shopping_flow(api, monkeypatch):
     code, out = api.call("GET", "/api/shopping")
     assert code == 200 and not out["prefs"]["enabled"] and out["catalog"]["available"] and out["plan"] is None
-    assert "Mercadona" in out["attribution"]["products"] and "etiquetas" in out["attribution"]["allergy"]
+    assert "Mercadona" in out["attribution"]["products"] and "etiqueta" in out["attribution"]["allergy"]
     assert api.call("POST", "/api/shopping/generate", {})[0] == 409  # hay que activarlo antes
     code, out = api.call("POST", "/api/shopping/prefs", {"enabled": True, "people": 2, "budget": 60})
     assert code == 200 and out["prefs"]["people"] == 2 and "users/u1/state/shopping.json" in api.s3.writes

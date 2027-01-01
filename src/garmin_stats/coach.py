@@ -106,7 +106,7 @@ class MemoryItem(BaseModel):
 
 
 class PlanOut(BaseModel):
-    summary: str = Field(description="2-3 frases: cómo está planteado el plan y por qué, con tus datos")
+    summary: str = Field(description="2 frases, máx. 280 caracteres: cómo está planteado el plan y por qué, con tus datos, sin introducciones")
     weeks: list[Week]
     memory: list[MemoryItem] = Field(description="Hasta 12 aprendizajes sobre el atleta, uno por tema, cortos y con dato")
 

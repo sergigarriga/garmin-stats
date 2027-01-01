@@ -119,8 +119,8 @@ function StepRow({ st, refs, color, n }: { st: WorkoutStep; refs: Refs; color: s
       <Box sx={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, bgcolor: hard ? color : alpha(color, st.kind === 'recovery' || st.kind === 'rest' ? 0.3 : 0.5) }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography variant="body2" sx={{ fontWeight: hard ? 600 : 500 }}>{n ? `${label}` : label}</Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35 }}>
-          {[ref, st.target === 'hr' && st.hr_low && st.hr_high ? `pulso ${st.hr_low}-${st.hr_high} lpm` : null,
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', lineHeight: 1.35 }}>
+          {[ref, rng && st.target === 'hr' && st.hr_low && st.hr_high ? `pulso ${st.hr_low}-${st.hr_high} lpm` : null,
             pct, !rng && !pct && st.target !== 'hr' ? 'a sensaciones' : null].filter(Boolean).join(' · ') || ' '}
         </Typography>
       </Box>
@@ -146,15 +146,16 @@ export function WorkoutView({ s, refs }: { s: PlanSession; refs: Refs }) {
     return (
       <Box sx={{ mt: 2 }}>
         <Profile flat={flat} color={color} />
-        <Stack direction="row" spacing={2.5} sx={{ mt: 1.5, mb: 0.5, px: 0.5 }}>
-          {[['Duración', `≈ ${fmtMin(total)}`], ...(s.type === 'bike' && !km ? [] : [['Distancia', km ? `≈ ${dec1(km)} km` : '–']]), [s.type === 'bike' ? 'Trabajo' : 'A tope', hard ? fmtMin(hard) : '–']].map(([l, v]) => (
-            <Box key={l}><Typography variant="caption" color="text.secondary">{l}</Typography>
+        {/* Con una sola parte, los totales repetirían lo que ya dice la cabecera */}
+        {flat.length > 1 && <Stack direction="row" sx={{ mt: 1.5, mb: 0.5, px: 0.5, flexWrap: 'wrap', columnGap: 2.5, rowGap: 1 }}>
+          {[['Duración', `≈ ${fmtMin(total)}`], ...(s.type === 'bike' && !km ? [] : [['Distancia', km ? `≈ ${dec1(km)} km` : '–']]), ['Parte principal', hard ? fmtMin(hard) : '–']].map(([l, v]) => (
+            <Box key={l}><Typography variant="caption" color="textSecondary">{l}</Typography>
               <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{v}</Typography></Box>
           ))}
-        </Stack>
+        </Stack>}
         {s.workout.map((b, i) => b.repeat > 1 ? (
           <Box key={i} sx={{ my: 1, px: 1.5, pt: 1, pb: 0.25, borderRadius: R.box, bgcolor: alpha(color, mode === 'dark' ? 0.12 : 0.07) }}>
-            <Typography variant="caption" sx={{ fontWeight: 600, color: inkOf(color, mode), letterSpacing: 0.3 }}>REPITE {b.repeat} VECES</Typography>
+            <Typography variant="caption" sx={{ fontWeight: 600, color: inkOf(color, mode), }}>Repite {b.repeat} veces</Typography>
             {b.steps.map((st, j) => <Box key={j} sx={{ borderTop: j ? 1 : 0, borderColor: 'divider' }}><StepRow st={st} refs={refs} color={color} n={b.repeat} /></Box>)}
           </Box>
         ) : b.steps.map((st, j) => (
@@ -167,17 +168,17 @@ export function WorkoutView({ s, refs }: { s: PlanSession; refs: Refs }) {
     const sets = s.strength.reduce((a, x) => a + x.sets, 0);
     return (
       <Box sx={{ mt: 2 }}>
-        <Typography variant="caption" color="text.secondary">{s.strength.length} ejercicios · {sets} series</Typography>
+        <Typography variant="caption" color="textSecondary">{s.strength.length} ejercicios · {sets} series</Typography>
         {s.strength.map((it, i) => (
           <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, py: 1, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
             <Typography sx={{ width: 22, fontWeight: 600, color, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</Typography>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>{it.label}</Typography>
-              <Typography variant="caption" color="text.secondary">descanso {it.rest_s} s</Typography>
+              <Typography variant="caption" color="textSecondary">descanso {it.rest_s} s</Typography>
             </Box>
             <Box sx={{ textAlign: 'right' }}>
               <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{it.sets} × {it.seconds ? `${it.seconds} s` : it.reps}</Typography>
-              {it.weight_kg ? <Typography variant="caption" color="text.secondary">{dec1(it.weight_kg).replace(',0', '')} kg</Typography> : null}
+              {it.weight_kg ? <Typography variant="caption" color="textSecondary">{dec1(it.weight_kg).replace(',0', '')} kg</Typography> : null}
             </Box>
           </Box>
         ))}

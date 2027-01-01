@@ -63,6 +63,17 @@ const C = {
 /** La más reciente primero. */
 export const RELEASES: Release[] = [
   {
+    id: '2027-01-02', date: '2027-01-02', title: 'Más limpia y al grano', subtitle: 'Menos texto y cada cosa en su sitio',
+    features: [
+      { icon: <DashboardRounded />, color: C.blue, title: 'Lo importante, primero',
+        body: 'Un tamaño para cada cosa: título, cifra y nota. El verde y el rojo solo dicen si algo va bien o hay que mirarlo.' },
+      { icon: <TaskAltRounded />, color: C.green, title: 'Menos texto',
+        body: 'Fuera lo repetido. Si dudas de un dato, toca su «?». Los textos de la IA también son más cortos.' },
+      { icon: <EventNoteRounded />, color: C.orange, title: 'Plan más corto', where: 'Entreno · Plan', go: 'plan',
+        body: 'Arriba, la sesión de hoy. Las semanas pasadas y lo que sabe tu coach se abren cuando quieras.' },
+    ],
+  },
+  {
     id: '2026-12-31', date: '2026-12-31', title: 'Nadar, pedalear y correr', subtitle: 'Runch ya es una app de triatlón',
     features: [
       { icon: <DirectionsBikeRounded />, color: C.blue, title: 'Bici con vatios', where: 'Entreno · Ritmos', go: 'ritmos', target: 'bike',
@@ -296,11 +307,11 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
           boxShadow: `0 10px 30px ${alpha(accent, 0.35)}`, '& svg': { fontSize: 32 } }}>
           <AutoAwesomeRounded />
         </Box>
-        <Typography variant="overline" sx={{ color: accent, fontWeight: 600, letterSpacing: '0.12em' }}>
+        <Typography variant="overline" sx={{ color: accent, fontWeight: 600 }}>
           {dateFmt(new Date(`${r.date}T00:00:00`), { day: 'numeric', month: 'long', year: 'numeric' })}
         </Typography>
         <Typography id="whatsnew-title" component="h2" sx={{ fontSize: { xs: 28, sm: 32 }, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em' }}>{r.title}</Typography>
-        <Typography color="text.secondary" sx={{ mt: 1 }}>{r.subtitle}</Typography>
+        <Typography color="textSecondary" sx={{ mt: 1 }}>{r.subtitle}</Typography>
       </Box>
 
       {/* novedades */}
@@ -318,7 +329,7 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
                   bgcolor: alpha(c, mode === 'dark' ? 0.18 : 0.12), '& svg': { fontSize: 24 } }}>{f.icon}</Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600, fontSize: 16, lineHeight: 1.3 }}>{f.title}</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25, lineHeight: 1.45 }}>{f.body}</Typography>
+                  <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25, lineHeight: 1.45 }}>{f.body}</Typography>
                   {f.where && <Typography variant="caption" sx={{ color: inkOf(c, mode), fontWeight: 600, display: 'block', mt: 0.5 }}>{f.where}</Typography>}
                 </Box>
                 {f.go && <ChevronRightRounded sx={{ color: 'text.disabled', alignSelf: 'center', flexShrink: 0 }} />}

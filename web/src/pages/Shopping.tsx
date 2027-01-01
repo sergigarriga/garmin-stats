@@ -14,12 +14,10 @@ import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import Typography from '@mui/material/Typography';
 import TuneRounded from '@mui/icons-material/TuneRounded';
-import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import IosShareRounded from '@mui/icons-material/IosShareRounded';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
-import SearchRounded from '@mui/icons-material/SearchRounded';
 import { call } from '../api';
 import { toDate } from '../data';
 import { dateFmt, int } from '../format';
@@ -128,35 +126,20 @@ function LineRow({ l, onOpen, onCheck }: { l: Line; onOpen: () => void; onCheck:
   const p = l.product;
   const off = l.removed || l.skip;
   return (
-    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start', py: 1, opacity: off ? 0.78 : 1 }}>
+    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start', py: 1, color: off ? 'text.secondary' : 'text.primary' }}>
       <Checkbox checked={l.checked} disabled={off || !p} onChange={(e) => onCheck(e.target.checked)} sx={{ mt: -0.5, ml: -1 }}
         slotProps={{ input: { 'aria-label': `Ya lo tengo: ${l.name}` } }} />
       <ButtonBase onClick={onOpen} sx={{ flex: 1, minWidth: 0, textAlign: 'left', display: 'block', borderRadius: R.box }}>
-        <Typography sx={{ fontWeight: 500, textDecoration: l.checked || l.removed ? 'line-through' : 'none', overflowWrap: 'anywhere' }}>
+        <Typography sx={{ lineHeight: 1.35, textDecoration: l.checked || l.removed ? 'line-through' : 'none', overflowWrap: 'anywhere' }}>
           {p ? p.name : l.name}
         </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
-          {p ? `${qtyLabel(l)} ${l.byWeight ? '' : fmtLabel(p.fmt)}${unitPrice(p) ? ` · ${unitPrice(p)}` : ''}` : 'Sin producto en el catálogo'}
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+          {p ? `${qtyLabel(l)} ${l.byWeight ? '' : fmtLabel(p.fmt)}`.trim() : 'Sin producto en el catálogo'} · usas {amountLabel(l)}
+          {l.swapped ? ' · elegido por ti' : ''}{l.removed ? ' · quitado' : ''}
         </Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
-          Para el menú: {l.also?.length ? [`${l.name} ${amountLabel({ ...l, amount: l.amount - l.also.reduce((a, x) => a + x.amount, 0) })}`,
-            ...l.also.map((x) => `${x.name} ${amountLabel({ ...l, amount: x.amount })}`)].join(' + ') : `${l.name} ${amountLabel(l)}`}
-          {l.swapped ? ' · elegido por ti' : ''}{l.removed ? ' · quitado' : ''}{l.skip ? ' · ya lo tienes' : ''}
-        </Typography>
-        {l.warning && <Typography variant="caption" color="warning.main" sx={{ display: 'block' }}>{l.warning}</Typography>}
+        {l.warning && <Typography variant="caption" color="warning" sx={{ display: 'block' }}>{l.warning}</Typography>}
       </ButtonBase>
-      <Stack sx={{ alignItems: 'flex-end', flexShrink: 0 }}>
-        <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p ? money(l.cost) : ''}</Typography>
-        {p?.url ? (
-          <IconButton size="small" href={p.url} target="_blank" rel="noopener noreferrer" aria-label={`Ver ${p.name} en Mercadona`}>
-            <OpenInNewRounded fontSize="small" />
-          </IconButton>
-        ) : (
-          <IconButton size="small" href={l.searchUrl ?? ''} target="_blank" rel="noopener noreferrer" aria-label={`Buscar ${l.name} en Mercadona`}>
-            <SearchRounded fontSize="small" />
-          </IconButton>
-        )}
-      </Stack>
+      <Typography sx={{ flexShrink: 0, lineHeight: 1.35, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p ? money(l.cost) : ''}</Typography>
     </Stack>
   );
 }
@@ -172,13 +155,13 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
   const lines = useMemo(() => (v?.list?.groups ?? []).flatMap((g) => g.items), [v]);
   const line = lines.find((l) => l.key === open) ?? null;
   if (error && !v) return <Alert severity="warning">{error}</Alert>;
-  if (!v) return <Box sx={{ py: 6, minHeight: '100vh', display: 'grid', justifyItems: 'center', alignContent: 'start' }}><CircularProgress /></Box>;
   const back = (
     <Button size="small" startIcon={<ChevronLeftRounded />} onClick={() => go('comida')} sx={{ mb: 1, ml: -1 }}>Comida</Button>
   );
-  const header = <PageHeader title="Menú y compra" subtitle="Tu semana de comidas y la lista del súper" />;
+  const header = <PageHeader title="Menú y compra" />;
+  if (!v) return <>{back}<PageHeader title="Menú y compra" corner={<IconButton aria-label="Ajustes" disabled><TuneRounded /></IconButton>} /><Box sx={{ py: 6, minHeight: '100vh', display: 'grid', justifyItems: 'center', alignContent: 'start' }}><CircularProgress /></Box></>;
   const attribution = (
-    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 3 }}>
+    <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 3 }}>
       {v.attribution.products} · Precios del {v.catalog.date ? new Intl.DateTimeFormat('es-ES').format(toDate(v.catalog.date)) : '–'}, CP {v.catalog.postcode}
       {' · '}{v.attribution.nutrition}. {v.attribution.allergy}
     </Typography>
@@ -207,13 +190,13 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
   return (
     <Box>
       {back}
-      <PageHeader title="Menú y compra" subtitle="Tu semana de comidas y la lista del súper"
+      <PageHeader title="Menú y compra"
         corner={<IconButton aria-label="Ajustes del menú semanal" onClick={() => setSettings(true)}><TuneRounded /></IconButton>} />
       {!v.catalog.available && <Alert severity="info" sx={{ mb: 2 }}>El catálogo de productos no está disponible ahora: verás el menú, pero la lista sin precios.</Alert>}
       {running && (
         <Card sx={{ ...CARD_SX, mb: 2 }}>
           <Typography sx={{ fontWeight: 600 }}>Preparando tu menú…</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>El coach mira tu plan y tu objetivo. Tarda menos de un minuto; puedes salir y volver.</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>Tarda menos de un minuto; puedes salir y volver.</Typography>
           <LinearProgress sx={{ borderRadius: 999 }} />
         </Card>
       )}
@@ -224,16 +207,16 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
           <Card sx={{ ...CARD_SX, mb: 2 }}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, flexWrap: 'wrap' }}>
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                <Typography variant="overline" color="textSecondary">
                   Semana del {dShort(plan.start)} al {dShort(plan.end)} · {plan.people} {plan.people === 1 ? 'persona' : 'personas'}
                 </Typography>
                 <Typography data-new="shopping" variant="h4" component="p" sx={{ fontWeight: 600, fontSize: { xs: 28, sm: 32 } }}>{money(list.total)}</Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {list.items} productos{list.checkedTotal ? ` · en el carro ${money(list.checkedTotal)}` : ''}{list.unmatched ? ` · ${list.unmatched} sin producto` : ''}
                 </Typography>
                 {list.usedTotal > 0 && list.usedTotal < list.total - 0.5 && (
-                  <Typography variant="body2" color="text.secondary">
-                    El menú usa unos {money(list.usedTotal)} esta semana; lo demás (arroz, aceite, frutos secos…) te dura para otras.
+                  <Typography variant="body2" color="textSecondary">
+                    {money(list.usedTotal)} son para esta semana; el resto te dura para otras.
                   </Typography>
                 )}
               </Box>
@@ -253,7 +236,6 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
                 Dentro de tu presupuesto ({money(list.budget.target)}){list.budget.mode === 'ahorro' ? ', eligiendo lo más barato' : ''}.
               </Typography>
             ))}
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{plan.summary}</Typography>
           </Card>
           {plan.warnings?.length > 0 && (
             <Alert severity="info" sx={{ mb: 2 }}>{plan.warnings.join(' ')}</Alert>
@@ -270,9 +252,9 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
               <Steps size={2}>
               {list.groups.map((g) => (
                 <Card key={g.aisle} sx={{ ...CARD_SX, py: { xs: 1.5, sm: 2 } }}>
-                  <Typography variant="subtitle2" color="text.secondary" sx={{ fontWeight: 600 }}>{g.aisle}</Typography>
+                  <Typography variant="subtitle1">{g.aisle.startsWith('Despensa') ? 'Despensa' : g.aisle}</Typography>
                   {g.aisle.startsWith('Despensa') && (
-                    <Typography variant="caption" color="text.secondary">No cuenta en el total. Toca el que necesites y pulsa «Lo necesito».</Typography>
+                    <Typography variant="caption" color="textSecondary">No cuenta en el total. Toca lo que te falte.</Typography>
                   )}
                   {g.items.map((l, i) => (
                     <Box key={l.key}>
@@ -290,6 +272,7 @@ export default function Shopping({ go }: { go: (k: string) => void }) {
           )}
           {tab === 'menu' && (
             <>
+              <Typography color="textSecondary" sx={{ mb: 2 }}>{plan.summary}</Typography>
               <MenuDays plan={plan} hide={hide} />
               {plan.tips?.length > 0 && (
                 <>

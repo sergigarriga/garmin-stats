@@ -21,7 +21,7 @@ anthropic = lazy_import("anthropic")  # solo se carga al hablar con la IA
 
 log = logging.getLogger(__name__)
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MAX_PER_DAY = 6
 SLOT_NAMES = {"morning": "mañana", "afternoon": "tarde", "evening": "noche"}
 
@@ -29,8 +29,8 @@ SLOT_NAMES = {"morning": "mañana", "afternoon": "tarde", "evening": "noche"}
 class Brief(BaseModel):
     tone: Literal["positive", "neutral", "attention"] = Field(description="Cómo va el día en conjunto")
     title: str = Field(description="Titular breve de cómo vas, máx. 60 caracteres, sin saludo")
-    body: str = Field(description="3-4 frases, máx. 440 caracteres: cómo llegas o cómo va el día, qué has hecho hoy o ayer "
-                                  "y una valoración con algún dato")
+    body: str = Field(description="2-3 frases, máx. 280 caracteres: cómo llegas o cómo va el día, qué has hecho hoy o ayer "
+                                  "y una valoración con algún dato. Ve al grano: sin introducciones, sin repetir el titular ni adelantar next_step")
     next_step: str = Field(description="Una acción concreta y realista para lo que queda de día, máx. 120 caracteres")
 
 
@@ -42,7 +42,7 @@ Qué tienes que escribir, según la franja del día ('slot' en el JSON):
 - morning: cómo llegas hoy (última noche, HRV, pulso en reposo, Body Battery, cómo te encuentras) y qué toca hoy según el plan.
 - afternoon: cómo va el día hasta ahora, lo que ya has hecho hoy (entreno, plan) y qué queda por hacer.
 - evening: balance del día (lo hecho frente a lo previsto, esfuerzo del día) y cómo preparar la noche y mañana.
-Si hay un entreno de hoy, valóralo con 1-2 datos concretos frente a tus entrenos parecidos o frente al plan. Si ayer fue un día importante, mencionalo.
+Si hay un entreno de hoy, valóralo con 1-2 datos concretos frente a tus entrenos parecidos o frente al plan. Si ayer fue un día importante, menciónalo.
 
 Tono:
 - Cercano, tranquilo y motivador. Reconoce lo que va bien antes de lo que hay que mejorar.

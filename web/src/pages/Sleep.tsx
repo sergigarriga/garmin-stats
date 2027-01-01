@@ -57,17 +57,15 @@ export default function Sleep({ data }: { data: GarminData }) {
     <Box>
       <PageHeader title="Sueño" subtitle={`${rows.length} noches · media ${hm(avg)} · ${Math.round(under7 * 100)} % por debajo de 7 h`}
         action={<RangeToggle value={range} onChange={setRange} />} />
-      <KeyFacts facts={sleepFacts(data)} />
-
       {night && (
         <Card sx={{ ...CARD_SX, mb: 2 }}>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2, md: 4 }} sx={{ alignItems: { md: 'center' } }}>
             <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 260 }}>
               <IconBubble color={cat('sleep')} size={48}><Bedtime /></IconBubble>
               <Box>
-                <Typography variant="body2" color="text.secondary">Última noche · {dateLong(toDate(night.d))}</Typography>
-                <Typography sx={{ fontSize: 32, fontWeight: 500, lineHeight: 1.1 }}>{hm(night.sleepH)}</Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">Última noche · {dateLong(toDate(night.d))}</Typography>
+                <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{hm(night.sleepH)}</Typography>
+                <Typography variant="body2" color="textSecondary">
                   {clockFromNoon(night.bed)} → {clockFromNoon(night.wake != null ? night.wake - 12 : undefined)}
                   {night.sleepScore != null && ` · puntuación ${night.sleepScore}`}
                 </Typography>
@@ -96,10 +94,11 @@ export default function Sleep({ data }: { data: GarminData }) {
           </Stack>
         </Card>
       )}
+      <KeyFacts facts={sleepFacts(data).slice(1)} />
 
       <Below height={1600}>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '2fr 1fr' } }}>
-        <ChartCard help="sleepStages" title="Duración y fases" subtitle={useWeeks ? 'Media por semana' : 'Cada noche'}>
+        <ChartCard help="sleepStages" title="Duración y fases" subtitle={useWeeks ? 'Media por semana · línea: 7 h' : 'Línea: 7 h'}>
           <BarChart
             height={300} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[bandAxis(bars.map((b) => b.d as string), { weekly: useWeeks })]}
@@ -109,10 +108,10 @@ export default function Sleep({ data }: { data: GarminData }) {
               color: stageColor[s.key.replace('H', '') as keyof typeof stageColor], valueFormatter: (v: number | null) => hmShort(v),
             }))}
           >
-            <ChartsReferenceLine y={7} label="7 h" labelAlign="start" lineStyle={{ strokeDasharray: '4 4', stroke: 'var(--mui-palette-text-secondary)' }} />
+            <ChartsReferenceLine y={7} lineStyle={{ strokeDasharray: '4 4', stroke: 'var(--mui-palette-text-secondary)' }} />
           </BarChart>
         </ChartCard>
-        <ChartCard help="weekday" title="Según el día" subtitle="Horas de media, por día en que te despiertas">
+        <ChartCard help="weekday" title="Según el día" subtitle="El día en que te despiertas">
           <BarChart
             height={300} sx={chartSx} grid={{ horizontal: true }} hideLegend
             xAxis={[{ data: wd, scaleType: 'band', disableLine: true, disableTicks: true, categoryGapRatio: 0.35 }]}
@@ -121,7 +120,7 @@ export default function Sleep({ data }: { data: GarminData }) {
             borderRadius={10}
           />
         </ChartCard>
-        <ChartCard help="schedule" title="Horario" subtitle="A qué hora te acuestas y te levantas (media de 7 noches)">
+        <ChartCard help="schedule" title="Horario" subtitle="Media de 7 noches">
           <LineChart
             height={280} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[timeAxis(dates)]}
@@ -144,8 +143,7 @@ export default function Sleep({ data }: { data: GarminData }) {
         </ChartCard>
       </Box>
 
-      <SectionTitle>Qué dicen tus datos</SectionTitle>
-      {data.ai && <Box sx={{ mt: -1, mb: 2 }}><AiBadge at={data.ai.generatedAt} /></Box>}
+      <SectionTitle aside={data.ai && <AiBadge at={data.ai.generatedAt} />}>Qué dicen tus datos</SectionTitle>
       <InsightList items={data.ai?.sleep?.length ? data.ai.sleep : data.insights.sueno} color={cat('sleep')} />
       </Below>
     </Box>

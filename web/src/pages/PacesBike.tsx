@@ -50,14 +50,14 @@ function FtpDialog({ open, onClose, hasTest }: { open: boolean; onClose: () => v
           <ToggleButton value="ftp_w">Ya sé mi FTP</ToggleButton>
         </Seg>
         {kind === 'p20_w' ? (
-          <Typography component="ol" color="text.secondary" sx={{ pl: 2.5, mt: 0, mb: 2, '& li': { mb: 0.5 } }}>
+          <Typography component="ol" color="textSecondary" sx={{ pl: 2.5, mt: 0, mb: 2, '& li': { mb: 0.5 } }}>
             <li>Calienta 20 minutos con 3 acelerones de 1 minuto.</li>
             <li>Pedalea <b>5 minutos fuerte</b> y luego 10 suaves.</li>
             <li>Haz <b>20 minutos a tope</b>, lo más constante que puedas (rodillo o una subida).</li>
             <li>Apunta los vatios medios de esos 20 minutos.</li>
           </Typography>
         ) : (
-          <Typography color="text.secondary" sx={{ mb: 2 }}>Los vatios que podrías aguantar una hora a tope. Ponlo si lo tienes de otro test o de tu rodillo.</Typography>
+          <Typography color="textSecondary" sx={{ mb: 2 }}>Los vatios que podrías aguantar una hora a tope. Ponlo si lo tienes de otro test o de tu rodillo.</Typography>
         )}
         <Stack spacing={2}>
           <Stack direction="row" spacing={1.5}>
@@ -66,7 +66,7 @@ function FtpDialog({ open, onClose, hasTest }: { open: boolean; onClose: () => v
             <TextField label="Fecha" type="date" value={date} onChange={(e) => setDate(e.target.value)} sx={{ flex: 1.2 }}
               slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: isoLocal(new Date()) } }} />
           </Stack>
-          {kind === 'p20_w' && w >= 53 && w <= 526 && <Typography variant="body2" color="text.secondary">Tu FTP sería de <b>{Math.round(w * 0.95)} W</b> (el 95 %).</Typography>}
+          {kind === 'p20_w' && w >= 53 && w <= 526 && <Typography variant="body2" color="textSecondary">Tu FTP sería de <b>{Math.round(w * 0.95)} W</b> (el 95 %).</Typography>}
           {err && <Alert severity="error">{err}</Alert>}
           <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             {hasTest && <Button color="error" disabled={busy} onClick={() => send({ clear: true })} sx={{ mr: 'auto' }}>Quitar</Button>}
@@ -98,13 +98,13 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
             <IconBubble color={color} size={48}><DirectionsBikeRounded /></IconBubble>
             <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="caption" color="text.secondary">Tu potencia umbral (FTP)</Typography><InfoTip k="ftp" /></Stack>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="caption" color="textSecondary">Tu potencia umbral (FTP)</Typography><InfoTip k="ftp" /></Stack>
               {f ? (
                 <>
-                  <Typography sx={{ fontSize: 32, fontWeight: 500, lineHeight: 1.1 }}>{int(f.w)}<Box component="span" sx={{ fontSize: 16, color: 'text.secondary', fontWeight: 400 }}> W{b?.wkg ? ` · ${b.wkg.toFixed(1).replace('.', ',')} W/kg` : ''}</Box></Typography>
-                  <Typography variant="body2" color="text.secondary">{sourceText(f)}</Typography>
+                  <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{int(f.w)}<Box component="span" sx={{ fontSize: 16, color: 'text.secondary', fontWeight: 400 }}> W{b?.wkg ? ` · ${b.wkg.toFixed(1).replace('.', ',')} W/kg` : ''}</Box></Typography>
+                  <Typography variant="body2" color="textSecondary">{sourceText(f)}</Typography>
                 </>
-              ) : <Typography variant="body2" color="text.secondary">{b ? 'Tus salidas no llevan vatios. Con un rodillo o un potenciómetro, haz el test y tendrás tus zonas; mientras tanto, guíate por el pulso.' : 'Con el test de 20 minutos salen tus zonas de potencia y el coach puede programarte bici por vatios.'}</Typography>}
+              ) : <Typography variant="body2" color="textSecondary">{b ? 'Tus salidas no llevan vatios. Con un rodillo o un potenciómetro, haz el test y tendrás tus zonas; mientras tanto, guíate por el pulso.' : 'Con el test de 20 minutos salen tus zonas de potencia y el coach puede programarte bici por vatios.'}</Typography>}
             </Box>
           </Stack>
           <Button variant={f?.source === 'test' && !f.stale ? 'outlined' : 'contained'} disableElevation onClick={() => setOpen(true)} disabled={!online}
@@ -113,7 +113,7 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
         {f?.stale && <Alert severity="info" sx={{ mt: 2 }}>{f.source === 'watch'
           ? 'Garmin lleva más de un año sin cambiar este número: puede que ya no sea el tuyo. Un test de 20 minutos lo aclara.'
           : 'Tu test tiene más de 4 meses: repítelo para que las zonas sean las de ahora.'}</Alert>}
-        {!!f?.others.length && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>Otras pistas: {f.others.map((o) => `${o.label.replace(/^(Tu|FTP)/, (t) => (t === 'Tu' ? 'tu' : t))} → ${o.w} W`).join(' · ')}.</Typography>}
+        {!!f?.others.length && <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>Otras pistas: {f.others.map((o) => `${o.label.replace(/^(Tu|FTP)/, (t) => (t === 'Tu' ? 'tu' : t))} → ${o.w} W`).join(' · ')}.</Typography>}
       </Card>
 
       {b && (
@@ -131,13 +131,13 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
             {b.curve.length > 0 && (
               <Card sx={CARD_SX}>
                 <Typography variant="subtitle1">Tus mejores vatios</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Barra clara: tu mejor marca. Barra fuerte: últimos 90 días.</Typography>
+                <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>Barra clara: tu mejor marca. Barra fuerte: últimos 90 días.</Typography>
                 <Stack spacing={1.5}>
                   {b.curve.map((c) => (
                     <Box key={c.s} {...press(() => go(`act-${c.id}`))} sx={{ cursor: 'pointer' }}>
                       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5, gap: 1 }}>
                         <Typography variant="body2" sx={{ fontWeight: 500 }}>{c.label}</Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
+                        <Typography variant="body2" color="textSecondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                           {c.w90 ? <><Box component="b" sx={{ color: 'text.primary' }}>{c.w90} W</Box> · </> : null}{c.w90 === c.w ? 'tu mejor marca' : `récord ${c.w} W (${monthShort(toDate(c.d))})`}
                         </Typography>
                       </Stack>
@@ -154,13 +154,13 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
               <Card sx={CARD_SX}>
                 <Box sx={{ display: 'grid', gridTemplateColumns: cols(2), gap: 2 }}>
                   {b.longest && <Box {...press(() => go(`act-${b.longest!.id}`))} sx={{ cursor: 'pointer' }}>
-                    <Typography variant="caption" color="text.secondary">Salida más larga</Typography>
+                    <Typography variant="caption" color="textSecondary">Salida más larga</Typography>
                     <Typography sx={{ fontWeight: 600 }}>{dec1(b.longest.km)} km</Typography>
-                    <Typography variant="caption" color="text.secondary">{monthShort(toDate(b.longest.d))}</Typography></Box>}
+                    <Typography variant="caption" color="textSecondary">{monthShort(toDate(b.longest.d))}</Typography></Box>}
                   {b.fastest && <Box {...press(() => go(`act-${b.fastest!.id}`))} sx={{ cursor: 'pointer' }}>
-                    <Typography variant="caption" color="text.secondary">Más rápida (20 km o más)</Typography>
+                    <Typography variant="caption" color="textSecondary">Más rápida (20 km o más)</Typography>
                     <Typography sx={{ fontWeight: 600 }}>{dec1(b.fastest.kmh)} km/h</Typography>
-                    <Typography variant="caption" color="text.secondary">{dec1(b.fastest.km)} km · {monthShort(toDate(b.fastest.d))}</Typography></Box>}
+                    <Typography variant="caption" color="textSecondary">{dec1(b.fastest.km)} km · {monthShort(toDate(b.fastest.d))}</Typography></Box>}
                 </Box>
               </Card>
             )}
@@ -168,7 +168,7 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
           <Card sx={{ ...CARD_SX, gridColumn: { md: '1 / -1' } }}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
               <Typography variant="subtitle1">Kilómetros por semana</Typography>
-              <Typography variant="caption" color="text.secondary">{b.totals.sessions90 ? `90 días: ${b.totals.sessions90} ${b.totals.sessions90 === 1 ? 'salida' : 'salidas'} · ${int(b.totals.km90)} km · ${int(b.totals.h90)} h` : 'Sin salidas en los últimos 90 días'}</Typography>
+              <Typography variant="caption" color="textSecondary">{b.totals.sessions90 ? `90 días: ${b.totals.sessions90} ${b.totals.sessions90 === 1 ? 'salida' : 'salidas'} · ${int(b.totals.km90)} km · ${int(b.totals.h90)} h` : 'Sin salidas en los últimos 90 días'}</Typography>
             </Stack>
             {b.weeks.some((w) => w.km) && <BarChart height={200} sx={chartSx} grid={{ horizontal: true }} borderRadius={5} hideLegend
               xAxis={[bandAxis(b.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean, width: 44 }]}
@@ -185,7 +185,7 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
                 </Stack>
               ))}
             </Box>
-            {!!b.badPower && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{b.badPower === 1 ? 'Una salida tiene' : `${b.badPower} salidas tienen`} vatios imposibles para ti (potenciómetro mal calibrado o de otra persona) y no cuentan.</Typography>}
+            {!!b.badPower && <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>{b.badPower === 1 ? 'Una salida tiene' : `${b.badPower} salidas tienen`} vatios imposibles para ti (potenciómetro mal calibrado o de otra persona) y no cuentan.</Typography>}
           </Card>
         </Box>
       )}

@@ -26,26 +26,26 @@ export function MenuDays({ plan, hide }: { plan: Plan; hide: boolean }) {
       {plan.days.map((d) => (
         <Card key={d.date} sx={{ ...CARD_SX }}>
           <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1 }}>
-            <Typography sx={{ fontWeight: 600, textTransform: 'capitalize' }}>{dateLong(toDate(d.date))}</Typography>
+            <Typography variant="subtitle1" sx={{ '&::first-letter': { textTransform: 'uppercase' } }}>{dateLong(toDate(d.date))}</Typography>
             {d.sessions.map((s, i) => (
               <Chip key={i} size="small" icon={['long', 'tempo', 'intervals', 'race'].includes(s.type) ? <BoltRounded /> : undefined}
                 label={`${SESSION[s.type] ?? s.title ?? s.type}${s.km ? ` ${num(s.km)} km` : ''}`}
                 color={['long', 'tempo', 'intervals', 'race'].includes(s.type) ? 'warning' : 'default'} variant="outlined" />
             ))}
           </Stack>
-          {d.focus && <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{d.focus}</Typography>}
+          {d.focus && <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>{d.focus}</Typography>}
           <Stack spacing={1}>
             {d.meals.map((m, i) => (
               <Box key={i}>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{MEAL_LABEL[m.meal] ?? m.meal}</Typography>
+                <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>{MEAL_LABEL[m.meal] ?? m.meal}</Typography>
                 <Typography sx={{ overflowWrap: 'anywhere' }}>{m.dish}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+                <Typography variant="body2" color="textSecondary" sx={{ overflowWrap: 'anywhere' }}>
                   {m.portion}{m.note ? ` · ${m.note}` : ''}
                 </Typography>
               </Box>
             ))}
           </Stack>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
             Por persona, aprox.: {!hide && d.kcal_per_person ? `${int(d.kcal_per_person)} kcal · ` : ''}{int(d.protein_g_per_person)} g de proteína
           </Typography>
         </Card>
@@ -62,11 +62,11 @@ export function NutritionCard({ n, hide, people }: { n: Nutrition; hide: boolean
   if (n.fatDay != null) rows.push(['Grasa', `${int(n.fatDay)} g al día`]);
   return (
     <Card sx={{ ...CARD_SX }}>
-      <Typography variant="subtitle2" color="text.secondary">Por persona y día{people > 1 ? ` (repartido entre ${people})` : ''}</Typography>
+      <Typography variant="subtitle2" color="textSecondary">Por persona y día{people > 1 ? ` (repartido entre ${people})` : ''}</Typography>
       <Stack spacing={1} sx={{ mt: 1 }}>
         {rows.map(([k, val]) => (
           <Stack key={k} direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
-            <Typography color="text.secondary">{k}</Typography><Typography sx={{ fontWeight: 600, textAlign: 'right' }}>{val}</Typography>
+            <Typography color="textSecondary">{k}</Typography><Typography sx={{ fontWeight: 600, textAlign: 'right' }}>{val}</Typography>
           </Stack>
         ))}
       </Stack>
@@ -77,7 +77,7 @@ export function NutritionCard({ n, hide, people }: { n: Nutrition; hide: boolean
         </Typography>
       )}
       {n.proteinRefG && <Typography variant="body2" sx={{ mb: 0.5 }}>Proteína de referencia para quien entrena: {n.proteinRefG[0]}-{n.proteinRefG[1]} g al día.</Typography>}
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
         Con la nutrición de {n.linesWithData} de {n.lines} productos (los demás no tienen datos fiables).
         {!hide && n.aiKcalDay ? ` La IA lo estima en ~${int(n.aiKcalDay)} kcal y ${int(n.aiProteinDay)} g de proteína.` : ''} Es orientativo, no un consejo médico.
       </Typography>
@@ -103,7 +103,7 @@ export function Intro({ onEnable }: { onEnable: () => Promise<void> }) {
       <Stack component="ul" spacing={1} sx={{ pl: 2.5, my: 2, color: 'text.secondary' }}>
         {points.map((p) => <li key={p}><Typography>{p}</Typography></li>)}
       </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+      <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 2 }}>
         Cada menú gasta unos 5-8 céntimos de tu IA del mes. Es una propuesta orientativa, no un consejo médico.
       </Typography>
       <Button data-new="shopping" variant="contained" disableElevation size="large" disabled={busy} sx={{ px: 3 }}
@@ -125,7 +125,7 @@ export function Generate({ v, act, again }: { v: ShoppingView; act: (p: string, 
   return (
     <Card sx={{ ...CARD_SX }}>
       <Typography sx={{ fontWeight: 600 }}>{again ? 'Preparar otro menú' : 'Prepara tu menú de la semana'}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
         {p.people} {p.people === 1 ? 'persona' : 'personas'} · {p.meals.map((m) => MEAL_LABEL[m].toLowerCase()).join(', ')}
         {diet.length ? ` · ${diet.join(', ')}` : ''}{p.budget ? ` · hasta ${money(p.budget)}` : ''}{p.cooking === 'rapido' ? ' · cocina rápida' : ''}
       </Typography>
@@ -140,7 +140,7 @@ export function Generate({ v, act, again }: { v: ShoppingView; act: (p: string, 
         <Button data-new="shopping" variant="contained" disableElevation size="large" startIcon={<AutoAwesomeRounded />} onClick={go} disabled={busy || v.budgetOver}
           sx={{ mt: 2, px: 3 }}>{again ? 'Nuevo menú' : 'Preparar mi menú'}</Button>
       </Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Tarda menos de un minuto. Unos 5-8 céntimos de tu IA.</Typography>
+      <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>Tarda menos de un minuto. Unos 5-8 céntimos de tu IA.</Typography>
     </Card>
   );
 }

@@ -46,7 +46,7 @@ DAY_NAMES = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "d
 HARD = {"long": 0.10, "race": 0.12, "tempo": 0.05, "intervals": 0.05, "brick": 0.10, "bike": 0.05}  # más energía (sobre todo hidratos) esos días
 OWN_BRANDS = ("hacendado", "deliplus", "bosque verde", "compy")
 SEARCH_URL = "https://tienda.mercadona.es/search-results?query="
-ALLERGY_NOTE = "Revisa las etiquetas si tienes alergias o intolerancias: los productos pueden cambiar de receta."
+ALLERGY_NOTE = "Con alergias o intolerancias, revisa siempre la etiqueta."
 MAX_ITEMS = 60
 
 
@@ -195,7 +195,7 @@ class IngredientOut(BaseModel):
 
 
 class WeekMenu(BaseModel):
-    summary: str = Field(description="1-2 frases: cómo está planteado el menú y por qué, con el entreno de la semana")
+    summary: str = Field(description="Una frase, máx. 140 caracteres: cómo encaja el menú con el entreno de la semana")
     days: list[DayOut] = Field(description="Exactamente 7 días, en orden")
     ingredients: list[IngredientOut] = Field(description="Todo lo necesario para el menú, sumado por ingrediente")
     tips: list[str] = Field(description="2-4 consejos cortos de organización (máx. 110 caracteres), p. ej. cocinar doble")

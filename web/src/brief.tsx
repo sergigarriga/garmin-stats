@@ -11,7 +11,7 @@ import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
 import { call } from './api';
-import { isoLocal, type GarminData } from './data';
+import { isoLocal, sessionToday, type GarminData } from './data';
 import { hm, int } from './format';
 import { R, useCat } from './theme';
 import { IconBubble } from './ui';
@@ -54,7 +54,7 @@ function fallbackBrief(data: GarminData | undefined, hasData: boolean): BriefTex
   const todayIso = isoLocal(new Date());
   const row = data.days.find((d) => d.d === todayIso) ?? data.days[data.days.length - 1];
   const r = data.readiness?.date === todayIso ? data.readiness : null;
-  const session = data.coach?.today?.session;
+  const session = sessionToday(data.coach)?.session;
   const parts: string[] = [];
   if (r) parts.push(`Tu preparación de hoy es de ${r.score}/100 (${r.label.toLowerCase()}).`);
   if (row?.sleepH != null) parts.push(`Último sueño registrado: ${hm(row.sleepH)}${row.sleepScore != null ? ` (puntuación ${row.sleepScore})` : ''}.`);
@@ -149,21 +149,21 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
       {loading ? (
         <Stack spacing={2} sx={{ py: 4, alignItems: 'center' }}>
           <CircularProgress size={28} />
-          <Typography id="brief-title" variant="body2" color="text.secondary">Preparando tu resumen de hoy…</Typography>
+          <Typography id="brief-title" variant="body2" color="textSecondary">Preparando tu resumen de hoy…</Typography>
         </Stack>
       ) : (
         <Stack spacing={2}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
             <IconBubble color={color} size={44}><Icon /></IconBubble>
             <Box>
-              <Typography variant="caption" color="text.secondary">{GREETING[b.slot]}{first ? `, ${first}` : ''}</Typography>
+              <Typography variant="caption" color="textSecondary">{GREETING[b.slot]}{first ? `, ${first}` : ''}</Typography>
               <Typography id="brief-title" variant="h6" component="h2" sx={{ lineHeight: 1.25, fontWeight: 600 }}>{b.title}</Typography>
             </Box>
           </Stack>
           <Stack spacing={0.75}>{sentences(b.body).map((x, i) => <Typography key={i} sx={{ lineHeight: 1.5 }}>{x}</Typography>)}</Stack>
           {b.next_step && (
             <Box sx={{ p: 1.5, borderRadius: R.box, bgcolor: `color-mix(in srgb, ${color} 12%, transparent)` }}>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 500 }}>Para lo que queda de día</Typography>
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', fontWeight: 500 }}>Para lo que queda de día</Typography>
               <Typography variant="body2">{b.next_step}</Typography>
             </Box>
           )}
@@ -172,7 +172,7 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
             <Button onClick={() => setOpen(false)}>Cerrar</Button>
             {hasData && <Button data-t="resumen-ver-dia" variant="contained" disableElevation onClick={() => { setOpen(false); go('dia'); }}>Ver mi día</Button>}
           </Stack>
-          <Typography variant="caption" color="text.disabled" sx={{ textAlign: 'center' }}>
+          <Typography variant="caption" color="textSecondary" sx={{ textAlign: 'center' }}>
             {b.local ? 'Resumen rápido con tus datos actuales · No es consejo médico.' : 'Resumen escrito por IA con tus datos · No es consejo médico.'}
           </Typography>
         </Stack>

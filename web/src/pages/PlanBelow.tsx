@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { useState, type ReactNode } from 'react';
 import Accordion from '@mui/material/Accordion';
 import Collapse from '@mui/material/Collapse';
+import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
@@ -58,6 +59,9 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
   const last = plan.history[plan.history.length - 1];
   const timeWarnings = plan.weeks.flatMap((w) => w.sessions).filter((s) => s.timeWarn).length;
   const unit = weekLoad(plan.weeks[0], tri).u;
+  const [past, setPast] = useState(false);
+  const gone = plan.weeks.filter((w) => w.start <= todayIso).length - 1;  // semanas ya pasadas
+  const hidden = past || gone < 2 ? 0 : gone;
   const weekText = (w: Plan['weeks'][number]) => { const l = weekLoad(w, tri); return `${w.start <= todayIso ? `${dec1(l.done)} / ` : ''}${dec1(l.plan)} ${l.u}`; };
   return (
     <>
@@ -91,8 +95,7 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
         <Card sx={{ ...CARD_SX }}>
           <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
             <IconBubble color={TYPE.race[mode]}><PsychologyRounded /></IconBubble>
-            <Box><Typography variant="subtitle1">Lo que tu coach sabe de ti</Typography>
-              <Typography variant="caption" color="text.secondary">Se actualiza en cada ajuste con tus datos y valoraciones</Typography></Box>
+            <Typography variant="subtitle1">Lo que tu coach sabe de ti</Typography>
           </Stack>
           <CoachMemory items={plan.memory} mode={mode} />
         </Card>
@@ -101,7 +104,7 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1.5 }}>
               <IconBubble color={TYPE.long[mode]}><FlagRounded /></IconBubble>
               <Box><Typography variant="subtitle1">Último ajuste</Typography>
-                <Typography variant="caption" color="text.secondary">{dateShort(new Date(last.at))} · se reajusta solo cada lunes</Typography></Box>
+                <Typography variant="caption" color="textSecondary">{dateShort(new Date(last.at))} · se reajusta solo cada lunes</Typography></Box>
             </Stack>
             {last.changes?.length ? (
               <>
@@ -118,7 +121,7 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
                 </Stack>
               </>
             ) : (
-              <Typography variant="body2" color="text.secondary" sx={{ '& b': { color: 'text.primary' } }}><Rich>{last.message}</Rich></Typography>
+              <Typography variant="body2" color="textSecondary" sx={{ '& b': { color: 'text.primary' } }}><Rich>{last.message}</Rich></Typography>
             )}
           </Card>
         )}
@@ -129,19 +132,19 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
       <SectionTitle>Plan completo</SectionTitle>
       <Card>
       <Steps size={5}>
-      {plan.weeks.map((w, i) => (
+      {plan.weeks.map((w, i) => (i < hidden ? null : (
         <Accordion key={w.start} disableGutters square defaultExpanded={false} elevation={0} slotProps={{ transition: { unmountOnExit: true } }}
-          sx={{ bgcolor: 'transparent', borderTop: i ? 1 : 0, borderColor: 'divider', '&::before': { display: 'none' } }}>
+          sx={{ bgcolor: 'transparent', borderTop: i > hidden ? 1 : 0, borderColor: 'divider', '&::before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ExpandMoreRounded />} sx={{ '& .MuiAccordionSummary-content': { minWidth: 0 } }}>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.25, sm: 2 }} sx={{ alignItems: { sm: 'center' }, width: '100%', minWidth: 0, pr: 1 }}>
               <Stack direction="row" sx={{ justifyContent: 'space-between', flexWrap: 'wrap', minWidth: { sm: 92 }, columnGap: 1 }}>
-                <Typography sx={{ fontWeight: 600 }}>Semana {i + 1}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', display: { sm: 'none' } }}>
+                <Typography>Semana {i + 1}</Typography>
+                <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: 'nowrap', display: { sm: 'none' } }}>
                   {weekText(w)}
                 </Typography>
               </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 0, textWrap: 'pretty', lineHeight: 1.4 }}>{dateShort(toDate(w.start))} · {focusText(w.focus)}</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap', display: { xs: 'none', sm: 'block' } }}>
+              <Typography variant="caption" color="textSecondary" sx={{ flex: 1, minWidth: 0, textWrap: 'pretty' }}>{dateShort(toDate(w.start))} · {focusText(w.focus)}</Typography>
+              <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: 'nowrap', display: { xs: 'none', sm: 'block' } }}>
                 {weekText(w)}{w.compliance != null ? ` · ${w.compliance} %` : ''}
               </Typography>
             </Stack>
@@ -158,13 +161,13 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
                   </Typography>
                   <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{s.title}</Typography><SessionChip s={s} compact />
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{s.title}</Typography><SessionChip s={s} />
                     </Stack>
-                    {s.type !== 'rest' && <Typography variant="caption" color="text.secondary">{[plannedText(s), s.target].filter(Boolean).join(' · ')}</Typography>}
-                    <Typography variant="body2" color="text.secondary">{s.description}</Typography>
+                    {s.type !== 'rest' && <Typography variant="caption" color="textSecondary">{[plannedText(s), s.target].filter(Boolean).join(' · ')}</Typography>}
+                    <Typography variant="body2" color="textSecondary">{s.description}</Typography>
                     {s.timeWarn && <Box sx={{ mt: 0.5 }}><TimeTag warn={s.timeWarn} /></Box>}
                     <WeatherNote s={s} sx={{ mt: 0.5 }} />
-                    {complianceText(s) && <Typography variant="caption" color={s.status === 'partial' ? 'warning.main' : 'success.main'} sx={{ display: 'block' }}>Hecho: {complianceText(s)}</Typography>}
+                    {complianceText(s) && <Typography variant="caption" color={s.status === 'partial' ? 'warning' : 'success'} sx={{ display: 'block' }}>Hecho: {complianceText(s)}</Typography>}
                     {(s.workout?.length || s.strength?.length) ? <Typography variant="caption" sx={{ color: TYPE[s.type][mode], fontWeight: 600 }}>Ver el entreno por partes ›</Typography> : null}
                   </Box>
                 </Stack>
@@ -172,8 +175,9 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
             </Stack>
           </AccordionDetails>
         </Accordion>
-      ))}
+      )))}
       </Steps>
+      {gone >= 2 && <Box sx={{ p: 1, textAlign: 'center', borderTop: 1, borderColor: 'divider' }}><Button onClick={() => setPast((v) => !v)}>{past ? 'Ocultar las semanas pasadas' : `Ver las ${gone} semanas pasadas`}</Button></Box>}
       </Card>
       </Below>
       </Below>
@@ -184,15 +188,16 @@ export default function PlanBelow({ data, plan, tri, todayIso, busy, avail, wx, 
 /** Lo que el coach sabe de ti: una fila por dato (icono + título); el detalle se abre al tocar. */
 function CoachMemory({ items, mode }: { items: Plan['memory']; mode: 'light' | 'dark' }) {
   const [open, setOpen] = useState<number | null>(null);
+  const [all, setAll] = useState(false);
   return (
     <Box>
-      {items.map((m, i) => {
+      {(all ? items : items.slice(0, 5)).map((m, i) => {
         const it = typeof m === 'string' ? { topic: 'preferencias' as const, title: '', detail: m } : m;
         const tc = TOPIC[it.topic] ?? TOPIC.preferencias;
         const on = open === i;
         if (!it.title) {
           return (
-            <Typography key={i} variant="body2" color="text.secondary" sx={{ py: 1.5, borderTop: i ? '1px solid' : 'none', borderColor: 'divider', '& b': { color: 'text.primary' } }}>
+            <Typography key={i} variant="body2" color="textSecondary" sx={{ py: 1.5, borderTop: i ? '1px solid' : 'none', borderColor: 'divider', '& b': { color: 'text.primary' } }}>
               <Rich>{it.detail}</Rich>
             </Typography>
           );
@@ -201,18 +206,19 @@ function CoachMemory({ items, mode }: { items: Plan['memory']; mode: 'light' | '
           <Box key={i} sx={{ borderTop: i ? '1px solid' : 'none', borderColor: 'divider' }}>
             <ButtonBase onClick={() => setOpen(on ? null : i)} aria-expanded={on}
               sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', gap: 1.5, py: 1.5, borderRadius: R.box }}>
-              <IconBubble color={tc.color[mode]} size={30}>{tc.icon}</IconBubble>
-              <Typography variant="body2" sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>{it.title}</Typography>
+              <IconBubble color={tc.color[mode]} size={32}>{tc.icon}</IconBubble>
+              <Typography sx={{ lineHeight: 1.35, flex: 1, minWidth: 0 }}>{it.title}</Typography>
               <ExpandMoreRounded sx={{ color: 'text.secondary', transition: 'transform .2s', transform: on ? 'rotate(180deg)' : 'none' }} />
             </ButtonBase>
             <Collapse in={on} unmountOnExit>
-              <Typography variant="body2" color="text.secondary" sx={{ pl: '42px', pb: 1.5, '& b': { color: 'text.primary' } }}>
+              <Typography variant="body2" color="textSecondary" sx={{ pl: '44px', pb: 1.5, '& b': { color: 'text.primary' } }}>
                 <Rich>{it.detail}</Rich>
               </Typography>
             </Collapse>
           </Box>
         );
       })}
+      {items.length > 5 && <Box sx={{ textAlign: 'center', mb: -1 }}><Button onClick={() => setAll((v) => !v)}>{all ? 'Ver menos' : `Ver todo (${items.length})`}</Button></Box>}
     </Box>
   );
 }

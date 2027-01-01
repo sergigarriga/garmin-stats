@@ -50,7 +50,7 @@ export default function InjuryDialog({ value, onClose }: { value: Injury | 'new'
           {isNew && <TextField label="Zona" placeholder="Rodilla derecha, gemelo, espalda baja…" value={area} onChange={(e) => setArea(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 60 } }} autoFocus />}
           <Box>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Intensidad</Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Intensidad</Typography>
             <ToggleButtonGroup exclusive size="small" value={sev} onChange={(_, v) => v && setSev(v)} sx={pillGroup}>
               {SEVERITY.map((l, i) => <ToggleButton key={l} value={i + 1}>{l}</ToggleButton>)}
             </ToggleButtonGroup>

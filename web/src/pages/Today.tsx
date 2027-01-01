@@ -24,14 +24,14 @@ export default function Today({ data, go }: { data: GarminData; go: (tab: string
     <Box>
       <PageHeader
         title="Hoy"
-        subtitle={`${dateLong(today).replace(/^\w/, (c) => c.toUpperCase())}${!latest && lastSync ? ` · aún no hay datos de hoy (últimos del ${dateShort(toDate(lastSync.d))})` : ''}${live?.asOf ? ` · datos del reloj hasta las ${live.asOf}` : ''}`}
+        subtitle={`${dateLong(today).replace(/^\w/, (c) => c.toUpperCase())}${!latest && lastSync ? ` · últimos datos: ${dateShort(toDate(lastSync.d))}` : ''}${live?.asOf ? ` · reloj a las ${live.asOf}` : ''}`}
       />
 
       {/* Atajos para apuntar, lo primero de la portada */}
       <Shortcuts data={data} go={go} />
       <Alerts alerts={data.alerts} />
       {data.ai?.headline && (
-        <Typography sx={{ fontSize: { xs: 18, sm: 20 }, mb: 3, maxWidth: 820 }}><Rich>{data.ai.headline}</Rich></Typography>
+        <Typography sx={{ mb: 3, maxWidth: 820 }}><Rich>{data.ai.headline}</Rich></Typography>
       )}
       <ReadinessCard data={data} />
       <TodayBelow data={data} go={go} />

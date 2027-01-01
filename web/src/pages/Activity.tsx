@@ -43,21 +43,21 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
       <Below height={1800}>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
         <Box sx={{ gridColumn: { lg: '1 / -1' } }}>
-          <ChartCard help="steps" title="Pasos" subtitle={useWeeks ? 'Media diaria por semana' : 'Cada día'}>
+          <ChartCard help="steps" title="Pasos" subtitle={`${useWeeks ? 'Media diaria por semana · objetivo' : 'Objetivo'}: ${int(goal)}`}>
             <BarChart height={300} sx={chartSx} grid={{ horizontal: true }} hideLegend borderRadius={6}
               xAxis={[bandAxis(steps.map((s) => s.d as string), { weekly: useWeeks })]}
-              yAxis={[{ ...yClean }]}
+              yAxis={[{ ...yClean, width: 52 }]}
               series={[{ data: steps.map((s) => (s.steps as number | null) ?? null), label: 'Pasos', color: cat('activity'), valueFormatter: (v) => int(v) }]}>
-              <ChartsReferenceLine y={goal} label={`Objetivo ${int(goal)}`} labelAlign="end" lineStyle={ref} />
+              <ChartsReferenceLine y={goal} lineStyle={ref} />
             </BarChart>
           </ChartCard>
         </Box>
-        <ChartCard help="intensity" title="Minutos de intensidad por semana" subtitle="Moderados + vigorosos ×2. La OMS recomienda 150">
+        <ChartCard help="intensity" title="Minutos de intensidad por semana" subtitle="Recomendado: 150">
           <BarChart height={280} sx={chartSx} grid={{ horizontal: true }} hideLegend borderRadius={8}
             xAxis={[bandAxis(im.map((s) => s.d), { weekly: true })]}
             yAxis={[{ ...yClean }]}
             series={[{ data: im.map((s) => (s.im as number | null) ?? null), label: 'Minutos', color: cat('activity'), valueFormatter: (v) => `${int(v)} min` }]}>
-            <ChartsReferenceLine y={150} label="150 min" labelAlign="end" lineStyle={ref} />
+            <ChartsReferenceLine y={150} lineStyle={ref} />
           </BarChart>
         </ChartCard>
         <ChartCard help="calActive" title="Calorías activas" subtitle="Media de 7 días">
@@ -69,8 +69,7 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
       </Box>
       {data.ai?.activity?.length ? (
         <>
-          <SectionTitle>Qué dicen tus datos</SectionTitle>
-          <Box sx={{ mt: -1, mb: 2 }}><AiBadge at={data.ai.generatedAt} /></Box>
+          <SectionTitle aside={<AiBadge at={data.ai.generatedAt} />}>Qué dicen tus datos</SectionTitle>
           <InsightList items={data.ai.activity} color={cat('activity')} />
         </>
       ) : null}

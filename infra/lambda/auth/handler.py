@@ -129,16 +129,18 @@ _WM_TILE = urllib.parse.quote(
 BG = '<div class="bg" aria-hidden="true">' + "<i></i>" * 14 + "</div>"
 
 BASE_CSS = """
+/* --d: lo que se ha subido o bajado la letra en los ajustes del iPhone (allí el texto normal mide 17); 0 en lo demás */
+:root{--d:0px}@supports (font:-apple-system-body){@media (pointer:coarse) and (hover:none){html{font:-apple-system-body}:root{--d:clamp(-3px,1rem - 17px,16px)}}}
 @font-face{font-family:"Google Sans Flex";font-weight:400 600;font-display:swap;src:url(/fonts/google-sans-flex-latin.woff2) format("woff2")}
-:root{--bg:#F6F4EE;--card:#FFFFFF;--text:#1F1F1F;--muted:#444746;--line:#E6E2D8;--brand:#5A6B32;--logo:#5A6B32;--motif:#5A6B32;--mo:.09;
+:root{--bg:#F6F4EE;--card:#FFFFFF;--text:#1F1F1F;--muted:#5B5F5C;--line:#E6E2D8;--brand:#5A6B32;--logo:#5A6B32;--motif:#5A6B32;--mo:.09;
  --note:#EEF1E4;--btn:#FFFFFF;--btnText:#1F1F1F;--btnLine:#747775;--shadow:0 1px 2px rgba(70,84,42,.06),0 12px 40px rgba(70,84,42,.10);
  --wm:url("data:image/svg+xml,""" + _WM_TILE + """")}
-@media (prefers-color-scheme:dark){:root{--bg:#0E0E0F;--card:#1E1F20;--text:#E3E3E3;--muted:#C4C7C5;--line:#333537;--brand:#B4C784;--logo:#F7F3EC;
+@media (prefers-color-scheme:dark){:root{--bg:#0E0E0F;--card:#1E1F20;--text:#E8E8E6;--muted:#ABAFAC;--line:#333537;--brand:#B4C784;--logo:#F7F3EC;
  --motif:#B4C784;--mo:.07;--note:#2A2F22;--btn:#131314;--btnText:#E3E3E3;--btnLine:#8E918F;--shadow:0 12px 40px rgba(0,0,0,.5)}}
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--text);overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
- font:16px/1.55 "Google Sans Flex","Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+ font:calc(16px + var(--d))/1.5 "Google Sans Flex","Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--brand);text-underline-offset:.18em}
 a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:6px}
 .wm{display:inline-flex;color:var(--logo)}.wm svg{display:block;width:auto;height:100%}
@@ -158,19 +160,18 @@ main{position:relative;z-index:1;flex:1;width:100%;display:flex;align-items:cent
 .card{width:100%;max-width:408px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
  padding:clamp(28px,7vw,40px) clamp(22px,6vw,36px) clamp(24px,6vw,32px);text-align:center}
 .card .wm{height:clamp(44px,13vw,56px);margin:0 auto 22px}
-h1{font-size:clamp(24px,6.6vw,28px);line-height:1.15;font-weight:500;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
-h1 em{font-style:normal;color:var(--brand)}
-.lead{color:var(--muted);font-size:16px;line-height:1.5;margin:0 0 24px;text-wrap:pretty}
-.msg{background:var(--note);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+h1{font-size:calc(clamp(24px,6.6vw,28px) + var(--d));line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.lead{color:var(--muted);font-size:calc(16px + var(--d));line-height:1.5;margin:0 0 24px;text-wrap:pretty}
+.msg{background:var(--note);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:calc(14px + var(--d));line-height:1.45;overflow-wrap:anywhere}
 .btn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:8px 24px;border-radius:14px;width:100%;
- background:var(--btn);color:var(--btnText);border:1px solid var(--btnLine);text-decoration:none;font-weight:500;font-size:16px;
+ background:var(--btn);color:var(--btnText);border:1px solid var(--btnLine);text-decoration:none;font-weight:500;font-size:calc(16px + var(--d));
  transition:box-shadow .2s,transform .2s}
 .btn svg{flex:none}
 .btn:hover{box-shadow:0 1px 3px rgba(0,0,0,.14),0 6px 16px rgba(0,0,0,.10)}.btn:active{transform:scale(.985)}
 .btn:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
-.note{display:flex;gap:8px;align-items:flex-start;justify-content:center;color:var(--muted);font-size:13px;line-height:1.45;margin:18px 0 0;text-align:left}
+.note{display:flex;gap:8px;align-items:flex-start;justify-content:center;color:var(--muted);font-size:calc(13px + var(--d));line-height:1.45;margin:18px 0 0;text-align:left}
 .note svg{flex:none;margin-top:2px;color:var(--brand)}
-footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:12px;line-height:1.7;padding:0 4px}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:calc(13px + var(--d));line-height:1.7;padding:0 4px}
 footer a{color:inherit;display:inline-block;padding:4px 2px}
 @media (max-height:680px){body{padding-top:max(12px,env(safe-area-inset-top))}main{padding:0 0 12px}.card{padding-top:24px;padding-bottom:22px}.card .wm{height:44px;margin-bottom:14px}.lead{margin-bottom:16px}.note{margin-top:14px}}
 @media (prefers-reduced-motion:reduce){.btn{transition:none}}
@@ -199,7 +200,7 @@ def landing(message: str = "", button_href: str = "/auth/login?go=1", button_tex
 <main>
  <section class="card">
   <a class="wm" href="/" aria-label="Runch, inicio">{LOGO}</a>
-  <h1>Tu salud, <em>clara y a tu medida</em></h1>
+  <h1>Tu salud, clara y a tu medida</h1>
   <p class="lead">El sueño, el corazón y los entrenos de tu reloj en un solo sitio, con un plan que se adapta a ti cada semana.</p>
   {msg}<a class="btn" href="{button_href}">{G_LOGO}<span>{button_text}</span></a>
   <p class="note"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4zm0 6a3 3 0 0 1 3 3v1h1v6H8v-6h1v-1a3 3 0 0 1 3-3zm0 2a1 1 0 0 0-1 1v1h2v-1a1 1 0 0 0-1-1z"/></svg>
@@ -353,11 +354,11 @@ header a{display:inline-flex;border-radius:8px}header .wm{height:32px}
 main{position:relative;z-index:1;max-width:760px;margin:18px auto 28px;padding:32px 36px;background:var(--card);border:1px solid var(--line);
  border-radius:20px;box-shadow:var(--shadow);overflow-wrap:break-word}
 @media (max-width:820px){main{margin:16px 12px 24px;padding:24px 20px;border-radius:16px}}
-h1{font-size:clamp(26px,6vw,32px);line-height:1.15;font-weight:500;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
-h2{font-size:18px;line-height:1.3;font-weight:600;margin:30px 0 6px;color:var(--brand)}
-p{margin:0 0 12px}.upd{color:var(--muted);font-size:14px}ul{padding-left:20px;margin:0 0 12px}li{margin:6px 0}
-code{font-size:14px;background:var(--note);border-radius:6px;padding:1px 6px}
-footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:13px;padding:0 16px 28px}
+h1{font-size:calc(clamp(28px,6vw,32px) + var(--d));line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:calc(20px + var(--d));line-height:1.3;font-weight:600;letter-spacing:-.01em;margin:32px 0 8px}
+p{margin:0 0 12px}.upd{color:var(--muted);font-size:calc(14px + var(--d))}ul{padding-left:20px;margin:0 0 12px}li{margin:6px 0}
+code{font-size:calc(14px + var(--d));background:var(--note);border-radius:6px;padding:1px 6px}
+footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:calc(13px + var(--d));padding:0 16px 28px}
 footer a{color:inherit;display:inline-block;padding:4px 2px}
 """
 

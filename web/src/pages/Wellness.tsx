@@ -80,14 +80,13 @@ export function CheckIn({ data }: { data: GarminData }) {
         <IconBubble color={color}><HealingRounded /></IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="subtitle1">¿Cómo te encuentras hoy?</Typography>
-          <Typography variant="caption" color="text.secondary">Tu coach lo usa para el consejo del día y para reajustar el plan</Typography>
         </Box>
         {busy && <CircularProgress size={18} />}
       </Stack>
       {!online && <Alert severity="info" sx={{ mb: 2 }}>Para guardarlo abre la web desde internet.</Alert>}
       <Stack spacing={2}>
         <Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Ánimo</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Ánimo</Typography>
           <ToggleButtonGroup exclusive size="small" value={mood} disabled={!online || busy} sx={pillGroup}
             onChange={(_, v) => { const m = v ?? null; setMood(m); save(m, sore, note); }}>
             {MOOD.map((o) => (
@@ -98,7 +97,7 @@ export function CheckIn({ data }: { data: GarminData }) {
           </ToggleButtonGroup>
         </Box>
         <Box>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Agujetas o cansancio muscular</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Agujetas o cansancio muscular</Typography>
           <ToggleButtonGroup exclusive size="small" value={sore} disabled={!online || busy} sx={pillGroup}
             onChange={(_, v) => { const s = v ?? null; setSore(s); save(mood, s, note); }}>
             {SORE.map((l, i) => <ToggleButton key={l} value={i + 1}>{l}</ToggleButton>)}
@@ -115,7 +114,7 @@ export function CheckIn({ data }: { data: GarminData }) {
         {msg && <Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)}>{msg.text}</Alert>}
         <Box sx={{ pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
           <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: active.length || healed.length ? 1 : 0, gap: 1 }}>
-            <Typography variant="body2" color="text.secondary">Molestias y lesiones</Typography>
+            <Typography variant="body2" color="textSecondary">Molestias y lesiones</Typography>
             <Button size="small" startIcon={<AddRounded />} disabled={!online} onClick={() => setInjDialog('new')} sx={{ flexShrink: 0 }}>Añadir</Button>
           </Stack>
           <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>

@@ -24,7 +24,7 @@ import WatchRounded from '@mui/icons-material/WatchRounded';
 import { Rich } from '../rich';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 
-import { isoLocal, planRefs, toDate, type CoachView, type GarminData, type PlanSession, type WeatherDay } from '../data';
+import { isoLocal, sessionToday, planRefs, toDate, type CoachView, type GarminData, type PlanSession, type WeatherDay } from '../data';
 import { TimeTag, WeatherBadge } from './planTags';
 import type { Ask } from './PlanDialogs';
 import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
@@ -121,7 +121,7 @@ function NoteIcon({ text }: { text: string }) {
 export function WeatherNote({ s, sx }: { s: PlanSession; sx?: object }) {
   if (!s.weather_note && !s.best_time) return null;
   return (
-    <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', gap: 0.5, alignItems: 'flex-start', lineHeight: 1.35, ...sx }}>
+    <Typography variant="caption" color="textSecondary" sx={{ display: 'flex', gap: 0.5, alignItems: 'flex-start', lineHeight: 1.35, ...sx }}>
       <NoteIcon text={s.weather_note || ''} />
       <span>{s.weather_note}{s.weather_note && s.best_time ? ' · ' : ''}
         {s.best_time && <Box component="span" sx={{ display: 'inline-block' }}>mejor {s.best_time}</Box>}</span>
@@ -143,12 +143,12 @@ export function complianceText(s: PlanSession): string | null {
 }
 
 // ------------------------------------------------------------------ piezas del plan
-export function SessionChip({ s, compact }: { s: PlanSession; compact?: boolean }) {
+export function SessionChip({ s }: { s: PlanSession }) {
   const mode = useResolvedMode();
   const c = TYPE[s.type][mode];
   return (
-    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1, py: 0.25, borderRadius: R.control, bgcolor: alpha(c, 0.14), color: inkOf(c, mode),
-      fontSize: compact ? 11 : 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
+    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 1, py: 0.25, borderRadius: R.tag, bgcolor: alpha(c, 0.14), color: inkOf(c, mode),
+      fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
       <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: c }} />{TYPE[s.type].label}
     </Box>
   );
@@ -172,9 +172,9 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
           <StatusIcon s={s.status} />
         </Stack>
       </Stack>
-      <SessionChip s={s} compact />
+      <SessionChip s={s} />
       <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.3 }}>{s.title}</Typography>
-      {s.type !== 'rest' && <Typography variant="caption" color="text.secondary">{plannedText(s)}</Typography>}
+      {s.type !== 'rest' && <Typography variant="caption" color="textSecondary">{plannedText(s)}</Typography>}
       {(s.timeWarn || (s.availMin !== undefined && (s.status === 'today' || s.status === 'upcoming'))) && (
         <Box><TimeTag avail={s.availMin} warn={s.timeWarn} /></Box>
       )}
@@ -186,7 +186,7 @@ function DayCard({ s, onOpen, go, onSaved, sets, wx }: { s: PlanSession; onOpen:
           {(() => { const st = sets?.(s.actual!.id); return st && st.length ? ` · ${new Set(st.map((x) => x.ex)).size} ejercicios, ${st.length} series` : ''; })()}
         </Typography>
       )}
-      {complianceText(s) && <Typography variant="caption" color={s.status === 'partial' ? 'warning.main' : 'text.secondary'}>{complianceText(s)}</Typography>}
+      {complianceText(s) && <Typography variant="caption" color={s.status === 'partial' ? 'warning' : 'textSecondary'}>{complianceText(s)}</Typography>}
       <Box sx={ABOVE_COVER}><FeedbackStars s={s} onSaved={onSaved} /></Box>
     </Card>
   );
@@ -202,15 +202,15 @@ function DayRow({ s, onOpen, first, wx }: { s: PlanSession; onOpen: () => void; 
       borderTop: first ? 0 : 1, borderColor: 'divider', borderRadius: today ? '16px' : 0, cursor: s.type === 'rest' ? 'default' : 'pointer',
       bgcolor: today ? alpha(c, mode === 'dark' ? 0.16 : 0.09) : 'transparent' }}>
       <Box sx={{ width: 'calc(40px + (1rem - 16px) * 1.4)', textAlign: 'center', flexShrink: 0 }}>
-        <Typography variant="caption" sx={{ display: 'block', color: today ? inkOf(c, mode) : 'text.secondary', fontWeight: 600, textTransform: 'uppercase', lineHeight: 1.1 }}>
+        <Typography variant="caption" sx={{ display: 'block', color: today ? inkOf(c, mode) : 'text.secondary', fontWeight: 600, textTransform: 'capitalize', lineHeight: 1.1 }}>
           {dateFmt(toDate(s.date), { weekday: 'short' }).replace('.', '')}
         </Typography>
-        <Typography sx={{ fontWeight: 600, fontSize: 18, lineHeight: 1.1 }}>{toDate(s.date).getDate()}</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: 20, lineHeight: 1.1 }}>{toDate(s.date).getDate()}</Typography>
       </Box>
       <Box sx={{ width: 4, alignSelf: 'stretch', borderRadius: 999, bgcolor: s.type === 'rest' ? 'divider' : c, flexShrink: 0 }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.35, overflowWrap: 'anywhere', color: s.type === 'rest' ? 'text.secondary' : 'text.primary' }}>{s.title}</Typography>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
+        <Typography sx={{ lineHeight: 1.35, overflowWrap: 'anywhere', color: s.type === 'rest' ? 'text.secondary' : 'text.primary' }}>{s.title}</Typography>
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', lineHeight: 1.4 }}>
           {s.actual ? [`Hecho: ${actualText(s)}`, complianceText(s)].filter(Boolean).join(' · ') : s.type === 'rest' ? 'Descanso' : [TYPE[s.type].label, plannedText(s)].filter(Boolean).join(' · ')}
           {/* el tiempo va en esta línea (y baja a la siguiente si no cabe): así el título y las notas usan todo el ancho */}
           {wx && s.status !== 'done' && s.status !== 'partial' && s.status !== 'missed' && (
@@ -267,14 +267,14 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
     const creating = busy || view?.job?.status === 'running';
     return (
       <Box>
-        <PageHeader title="Plan" subtitle="Tu entrenador con IA: un plan hecho a tu medida que aprende de ti cada semana" />
+        <PageHeader title="Plan" />
         {creating ? (
           <Card sx={{ ...CARD_SX, maxWidth: 720 }}>
             <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
               <CircularProgress size={28} />
               <Box>
                 <Typography variant="h6">Tu coach está diseñando tu plan</Typography>
-                <Typography color="text.secondary">Revisa tu historial y tu objetivo semana a semana. Tarda 1-3 minutos; aparecerá aquí solo.</Typography>
+                <Typography color="textSecondary">Tarda 1-3 minutos; aparecerá aquí solo.</Typography>
               </Box>
             </Stack>
           </Card>
@@ -299,7 +299,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
   const tri = isTriGoal(plan.goal);
   const triPred = tri ? data.tri?.predictions.find((p) => p.name === plan.goal && p.total) : undefined;
   const load = weekLoad(week, tri);
-  const t = view?.today;
+  const t = sessionToday(view);
   const wxBy: Record<string, WeatherDay> = Object.fromEntries((wx?.days ?? []).map((d) => [d.date, d]));
 
   const run = async (path: string, body: Record<string, unknown> = {}) => {
@@ -324,58 +324,15 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
         ) : undefined} />
       {err && <Alert severity="error" sx={{ mb: 2 }}>{err}</Alert>}
       <CalendarDialog open={calOpen} onClose={() => setCalOpen(false)} />
-      {online && (
-        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
-          <Typography variant="body2" color="text.secondary">Nivel del plan</Typography>
-          <Seg size="small" value={plan.ambition ?? 'realista'} disabled={busy}
-            onChange={(_, v) => v && v !== (plan.ambition ?? 'realista') && ask(v === 'exigente' ? '¿Pasar al modo exigente?' : '¿Pasar al modo realista?',
-              (v === 'exigente' ? 'Mantiene tu objetivo, sube el volumen y pone 2 sesiones de calidad por semana.' : 'Prioriza llegar sano y ajusta el objetivo si no es realista.')
-              + ' Se reajusta todo el plan: tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : ''), () => run('./api/plan/ambition', { ambition: v }))}>
-            <ToggleButton value="realista">Realista</ToggleButton>
-            <ToggleButton value="exigente"><LocalFireDepartmentRounded sx={{ fontSize: 16, mr: 0.5 }} />Exigente</ToggleButton>
-          </Seg>
-          {busy && (
-            <Stack role="status" direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <CircularProgress size={14} />
-              <Typography variant="caption" color="text.secondary">{cancelling ? 'Cancelando…' : 'Reajustando el plan (1-3 min)…'}</Typography>
-              <Button size="small" color="error" onClick={cancel} disabled={cancelling} sx={{ minWidth: 0 }}>Cancelar</Button>
-            </Stack>
-          )}
+      {busy && (
+        <Stack role="status" direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
+          <CircularProgress size={14} />
+          <Typography variant="caption" color="textSecondary">{cancelling ? 'Cancelando…' : 'Reajustando el plan (1-3 min)…'}</Typography>
+          <Button size="small" color="error" onClick={cancel} disabled={cancelling} sx={{ minWidth: 0 }}>Cancelar</Button>
         </Stack>
       )}
 
       <ConfirmDialog ask={confirm} close={() => setConfirm(null)} />
-
-      {/* resumen */}
-      <Card sx={{ ...CARD_SX, mb: 2 }}>
-        <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
-          <Box><Typography variant="caption" color="text.secondary">Faltan</Typography>
-            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{weeksLeft} semanas</Typography>
-            <Typography variant="caption" color="text.secondary">semana {wi + 1} de {plan.weeks.length}</Typography></Box>
-          <Box><Typography variant="caption" color="text.secondary">Objetivo</Typography>
-            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{plan.goalTime || 'Terminar bien'}</Typography>
-            {(real || pred) && <Typography variant="caption" color="text.secondary">{real ? `Hoy harías unas ${duration(real)}` : `Tu VO2max apunta a ${duration(pred!.predicted)}`}</Typography>}
-            {triPred && <Typography variant="caption" color="text.secondary">Hoy harías unas {duration(triPred.total)}</Typography>}</Box>
-          <Box><Typography variant="caption" color="text.secondary">Cumplimiento</Typography>
-            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{compliance == null ? '–' : `${compliance} %`}</Typography>
-            <Typography variant="caption" color="text.secondary">{done.length} sesiones pasadas</Typography></Box>
-          <Box><Typography variant="caption" color="text.secondary">Esta semana</Typography>
-            <Typography sx={{ fontSize: { xs: 20, sm: 28 }, fontWeight: 500, lineHeight: 1.25 }}>{dec1(load.done)} / {dec1(load.plan)} {load.u}</Typography>
-            <Box role="progressbar" aria-label="Hecho de esta semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, (load.done / (load.plan || 1)) * 100))}
-              sx={{ mt: 1, height: 6, borderRadius: 999, bgcolor: alpha('#808080', 0.15), overflow: 'hidden' }}>
-              <Box sx={{ height: '100%', borderRadius: 999, bgcolor: 'primary.main', width: `${Math.min(100, (load.done / (load.plan || 1)) * 100)}%` }} />
-            </Box></Box>
-        </Box>
-        <Box sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
-          <Typography color="text.secondary" sx={{ fontSize: { xs: 14, sm: 16 }, ...(moreSummary ? {} : { display: '-webkit-box', WebkitLineClamp: { xs: 4, md: 'unset' }, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
-            <Rich>{plan.summary}</Rich>
-          </Typography>
-          <Button size="small" onClick={() => setMoreSummary((m) => !m)} sx={{ display: { md: 'none' }, mt: 0.5, ml: -1 }}>
-            {moreSummary ? 'Leer menos' : 'Leer más'}
-          </Button>
-          <Useful id="plan" />
-        </Box>
-      </Card>
 
       {/* hoy */}
       {t && (
@@ -383,11 +340,11 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ alignItems: { md: 'center' } }}>
             <Box sx={{ flex: 1 }}>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
-                <Typography variant="overline" color="text.secondary">Hoy</Typography><SessionChip s={t.session} />
+                <Typography variant="overline" color="textSecondary">Hoy</Typography><SessionChip s={t.session} />
               </Stack>
-              <Typography variant="h5">{t.session.title}</Typography>
-              <Typography color="text.secondary">{[plannedText(t.session), t.session.target].filter(Boolean).join(' · ')}</Typography>
-              <Typography sx={{ mt: 1, color: 'text.secondary', '& b': { color: 'text.primary' } }}><Rich>{t.session.description}</Rich></Typography>
+              <Typography variant="h6">{t.session.title}</Typography>
+              <Typography color="textSecondary">{[plannedText(t.session), t.session.target].filter(Boolean).join(' · ')}</Typography>
+              <Typography sx={{ mt: 1 }}><Rich>{t.session.description}</Rich></Typography>
               <WeatherNote s={t.session} sx={{ mt: 1, fontSize: 13 }} />
               {t.session.timeWarn && <Box sx={{ mt: 1 }}><TimeTag warn={t.session.timeWarn} /></Box>}
               {t.session.redo_from && <Typography variant="caption" sx={{ display: 'block', mt: 1, fontWeight: 600, color: BRAND_INK }}>Retomado del {dateFmt(toDate(t.session.redo_from), { weekday: 'long', day: 'numeric' })} · <Box component="button" type="button" onClick={() => setSel(t.session)} sx={{ font: 'inherit', color: 'inherit', p: 0, border: 0, bgcolor: 'transparent', textDecoration: 'underline', cursor: 'pointer' }}>deshacer</Box></Typography>}
@@ -397,14 +354,14 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
               <Stack spacing={1.5} sx={{ maxWidth: { md: 360 } }}>
                 {t.tip && (
                   <Box sx={{ p: 2, borderRadius: R.box, bgcolor: 'action.hover' }}>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5, fontWeight: 600 }}>Según tu preparación</Typography>
+                    <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 0.5, fontWeight: 600 }}>Según tu preparación</Typography>
                     <Typography><Rich>{t.tip}</Rich></Typography>
                   </Box>
                 )}
                 {(t.weatherTip || t.bestWindow) && (
                   <Box data-new="weather-tip" sx={{ p: 2, borderRadius: R.box, bgcolor: 'action.hover' }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Según el tiempo</Typography>
+                      <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>Según el tiempo</Typography>
                       <WeatherBadge d={wxBy[t.session.date]} compact />
                     </Stack>
                     {t.weatherTip ? <Typography><Rich>{t.weatherTip}</Rich></Typography>
@@ -417,6 +374,49 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
         </Card>
       )}
 
+      {/* resumen */}
+      <Card sx={{ ...CARD_SX, mb: 2 }}>
+        <Box sx={{ display: 'grid', gap: { xs: 2, sm: 3 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
+          <Box><Typography variant="caption" color="textSecondary">Faltan</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 24 }, fontWeight: 600, lineHeight: 1.25 }}>{weeksLeft} semanas</Typography>
+            <Typography variant="caption" color="textSecondary">semana {wi + 1} de {plan.weeks.length}</Typography></Box>
+          <Box><Typography variant="caption" color="textSecondary">Objetivo</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 24 }, fontWeight: 600, lineHeight: 1.25 }}>{plan.goalTime || 'Terminar bien'}</Typography>
+            {(real || pred) && <Typography variant="caption" color="textSecondary">{real ? `Hoy harías unas ${duration(real)}` : `Tu VO2max apunta a ${duration(pred!.predicted)}`}</Typography>}
+            {triPred && <Typography variant="caption" color="textSecondary">Hoy harías unas {duration(triPred.total)}</Typography>}</Box>
+          <Box><Typography variant="caption" color="textSecondary">Cumplimiento</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 24 }, fontWeight: 600, lineHeight: 1.25 }}>{compliance == null ? '–' : `${compliance} %`}</Typography>
+            <Typography variant="caption" color="textSecondary">{done.length} sesiones pasadas</Typography></Box>
+          <Box><Typography variant="caption" color="textSecondary">Esta semana</Typography>
+            <Typography sx={{ fontSize: { xs: 20, sm: 24 }, fontWeight: 600, lineHeight: 1.25 }}>{dec1(load.done)} / {dec1(load.plan)} {load.u}</Typography>
+            <Box role="progressbar" aria-label="Hecho de esta semana" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(Math.min(100, (load.done / (load.plan || 1)) * 100))}
+              sx={{ mt: 1, height: 6, borderRadius: 999, bgcolor: alpha('#808080', 0.15), overflow: 'hidden' }}>
+              <Box sx={{ height: '100%', borderRadius: 999, bgcolor: 'primary.main', width: `${Math.min(100, (load.done / (load.plan || 1)) * 100)}%` }} />
+            </Box></Box>
+        </Box>
+        <Box sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Typography color="textSecondary" sx={{ ...(moreSummary ? {} : { display: '-webkit-box', WebkitLineClamp: { xs: 4, md: 'unset' }, WebkitBoxOrient: 'vertical', overflow: 'hidden' }) }}>
+            <Rich>{plan.summary}</Rich>
+          </Typography>
+          <Button size="small" onClick={() => setMoreSummary((m) => !m)} sx={{ display: { md: 'none' }, mt: 0.5, ml: -1 }}>
+            {moreSummary ? 'Leer menos' : 'Leer más'}
+          </Button>
+          <Useful id="plan" />
+        </Box>
+        {online && (
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'space-between', mt: 2, pt: 2, borderTop: 1, borderColor: 'divider', flexWrap: 'wrap', rowGap: 1 }}>
+            <Typography variant="body2" color="textSecondary">Nivel del plan</Typography>
+            <Seg size="small" value={plan.ambition ?? 'realista'} disabled={busy}
+              onChange={(_, v) => v && v !== (plan.ambition ?? 'realista') && ask(v === 'exigente' ? '¿Pasar al modo exigente?' : '¿Pasar al modo realista?',
+                (v === 'exigente' ? 'Mantiene tu objetivo, sube el volumen y pone 2 sesiones de calidad por semana.' : 'Prioriza llegar sano y ajusta el objetivo si no es realista.')
+                + ' Se reajusta todo el plan: tarda 1-3 minutos.' + (isOwner ? ' Gasta unos 0,25-0,50 $ de tu tope de IA.' : ''), () => run('./api/plan/ambition', { ambition: v }))}>
+              <ToggleButton value="realista">Realista</ToggleButton>
+              <ToggleButton value="exigente"><LocalFireDepartmentRounded sx={{ fontSize: 16, mr: 0.5 }} />Exigente</ToggleButton>
+            </Seg>
+          </Stack>
+        )}
+      </Card>
+
       <SessionDialog s={sel} refs={refs} todayIso={todayIso} go={go} onClose={() => setSel(null)}
         onRedo={async (x) => setView(await api('./api/plan/redo', { date: x.date, type: x.type, today: todayIso }))}
         onUndo={async () => setView(await api('./api/plan/redo-undo', { today: todayIso }))} />
@@ -427,7 +427,7 @@ export default function PlanPage({ data, go }: { data: GarminData; go: (k: strin
       <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 2, rowGap: 1, mt: 4, mb: 1.5 }}>
         <Box sx={{ flex: room(140, 12), minWidth: 0 }}>
           <Typography variant="h6" component="h2">Semana {wi + 1}</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ textWrap: 'pretty' }}>{focusText(week.focus)}</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ textWrap: 'pretty' }}>{focusText(week.focus)}</Typography>
         </Box>
         <Button variant="outlined" size="small" startIcon={<WatchRounded />} data-t="reloj" onClick={() => setWatchOpen(true)}
           sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}>Pasar al reloj</Button>

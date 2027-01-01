@@ -74,7 +74,7 @@ function Ranking({ title, rows, total }: { title: string; rows: Row[]; total: nu
             <Box aria-hidden sx={{ position: 'absolute', inset: 0, right: 'auto', width: `${(r.days / max) * 100}%`, bgcolor: brandTint(16) }} />
             <Stack direction="row" spacing={1.5} sx={{ position: 'relative', alignItems: 'baseline', justifyContent: 'space-between' }}>
               <Typography variant="body2" sx={{ fontWeight: 500, minWidth: 0 }}>{r.label}</Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+              <Typography variant="caption" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>
                 {r.people} de {total} · {r.days} {r.days === 1 ? 'día' : 'días'}{r.mins >= 1 ? ` · ${Math.round(r.mins)} min` : ''}
               </Typography>
             </Stack>
@@ -104,7 +104,7 @@ export function FavouritesPanel({ people }: { people: Person[] }) {
           <ToggleButton value="others">Los demás</ToggleButton>
           <ToggleButton value="all">Contándome a mí</ToggleButton>
         </Seg>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
           Últimos 30 días. Primero lo que se repite más días: es lo que de verdad engancha. «2 de 3 · 14 días» significa que lo usan 2 de las 3 personas activas y que suman 14 días de uso.
         </Typography>
       </Box>
@@ -118,13 +118,13 @@ export function FavouritesPanel({ people }: { people: Person[] }) {
               {r.votes.map(([id, [yes, no]]) => (
                 <Stack key={id} direction="row" sx={{ justifyContent: 'space-between', py: 0.5 }}>
                   <Typography variant="body2">{VOTES[id] ?? id}</Typography>
-                  <Typography variant="body2" color="text.secondary">{yes} sí · {no} no</Typography>
+                  <Typography variant="body2" color="textSecondary">{yes} sí · {no} no</Typography>
                 </Stack>
               ))}
             </Box>
           )}
-          {r.help.length > 0 && <Typography variant="body2" color="text.secondary"><b>Lo que más preguntan con «?»:</b> {r.help.map(([k, n]) => `${k} (${n})`).join(', ')}</Typography>}
-          {r.unused.length > 0 && <Typography variant="body2" color="text.secondary"><b>Nadie lo ha usado:</b> {r.unused.join(', ')}.</Typography>}
+          {r.help.length > 0 && <Typography variant="body2" color="textSecondary"><b>Lo que más preguntan con «?»:</b> {r.help.map(([k, n]) => `${k} (${n})`).join(', ')}</Typography>}
+          {r.unused.length > 0 && <Typography variant="body2" color="textSecondary"><b>Nadie lo ha usado:</b> {r.unused.join(', ')}.</Typography>}
         </>
       )}
     </Stack>

@@ -41,7 +41,7 @@ export function Alerts({ alerts }: { alerts?: Alert[] }) {
                 <Typography variant="subtitle1">{a.title}</Typography>
                 <IconButton size="small" aria-label="Ocultar aviso" onClick={() => hide(a)} sx={{ mt: '-3px', mr: '-5px !important' }}><CloseRounded fontSize="small" /></IconButton>
               </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>{a.body}</Typography>
+              <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>{a.body}</Typography>
             </Box>
           </Card>
         );
@@ -64,15 +64,15 @@ export function ReadinessCard({ data }: { data: GarminData }) {
     return (
       <Card sx={{ ...CARD_SX, mb: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
         <Box sx={{ width: 64, height: 64, borderRadius: '50%', border: '6px solid', borderColor: 'divider', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
-          <Typography sx={{ fontSize: 20, fontWeight: 500, color: 'text.secondary' }}>—</Typography>
+          <Typography sx={{ fontSize: 20, fontWeight: 600, color: 'text.secondary' }}>—</Typography>
         </Box>
         <Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Typography variant="overline" color="text.secondary">Preparación</Typography>
+            <Typography variant="overline" color="textSecondary">Preparación</Typography>
             <InfoTip k="readiness" />
           </Stack>
-          <Typography sx={{ fontWeight: 500 }}>Aún no hay datos de esta noche</Typography>
-          <Typography variant="body2" color="text.secondary">Sincroniza el reloj con la app de Garmin y pulsa actualizar. Si no, se calcula solo: los datos llegan cada dos horas durante el día.</Typography>
+          <Typography variant="subtitle1">Aún no hay datos de esta noche</Typography>
+          <Typography variant="body2" color="textSecondary">Sincroniza el reloj con Garmin Connect y pulsa actualizar.</Typography>
         </Box>
       </Card>
     );
@@ -84,19 +84,19 @@ export function ReadinessCard({ data }: { data: GarminData }) {
           <Box sx={{ position: 'relative', width: 150, height: 150, flexShrink: 0 }}>
             <Ring size={150} value={r.score} max={100} color={color} track={alpha(color, 0.16)} />
             <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center' }}>
-              <Typography sx={{ fontSize: 36, fontWeight: 500, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{r.score}</Typography>
-              <Typography variant="caption" color="text.secondary">de 100</Typography>
+              <Typography sx={{ fontSize: 36, fontWeight: 600, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{r.score}</Typography>
+              <Typography variant="caption" color="textSecondary">de 100</Typography>
             </Box>
           </Box>
           {/* Con la letra muy grande, el texto baja debajo del anillo */}
           <Box sx={{ flex: { xs: room(100, 14), md: 'initial' }, minWidth: 0 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Typography variant="overline" color="text.secondary">Preparación</Typography>
+              <Typography variant="overline" color="textSecondary">Preparación</Typography>
               <InfoTip k="readiness" />
             </Stack>
             <Typography sx={{ fontSize: 'calc(min(28px, 7.2vw) + (1rem - 16px))', fontWeight: 500, color, lineHeight: 1.2 }}>{r.label}</Typography>
             <Typography sx={{ mt: 0.5, maxWidth: 340 }}>{r.message}</Typography>
-            {r.date !== today && <Typography variant="caption" color="text.secondary">Con datos del {dateShort(toDate(r.date))}</Typography>}
+            {r.date !== today && <Typography variant="caption" color="textSecondary">Con datos del {dateShort(toDate(r.date))}</Typography>}
           </Box>
         </Stack>
         <Box sx={{ flex: 1, display: 'grid', gap: { xs: 1.5, sm: 2 }, columnGap: { xs: 2, sm: 3 }, gridTemplateColumns: cols(2) }}>
@@ -106,12 +106,12 @@ export function ReadinessCard({ data }: { data: GarminData }) {
               <Box key={p.key}>
                 <Stack direction="row" sx={{ justifyContent: 'space-between' }}>
                   <Typography variant="body2" sx={{ fontWeight: 500 }}>{p.label}</Typography>
-                  <Typography variant="body2" color="text.secondary">{p.score}</Typography>
+                  <Typography variant="body2" color="textSecondary">{p.score}</Typography>
                 </Stack>
                 <Box sx={{ height: 6, borderRadius: 999, bgcolor: alpha(c, 0.16), my: 1, overflow: 'hidden' }}>
                   <Box sx={{ width: `${p.score}%`, height: '100%', bgcolor: c, borderRadius: 999 }} />
                 </Box>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.35 }}>{p.detail}</Typography>
+                <Typography variant="caption" color="textSecondary" sx={{ display: 'block', lineHeight: 1.35 }}>{p.detail}</Typography>
               </Box>
             );
           })}

@@ -1,11 +1,11 @@
-// "Lo importante": 2-3 datos clave arriba de cada página. Filas limpias: dato grande en el color de su
-// categoría y una nota que se tiñe de verde (bien) o terracota (ojo). Todo sale de los datos (sin IA).
+// "Lo importante": 2-3 datos clave arriba de cada página. Filas limpias: dato grande y una nota
+// que se tiñe de verde (bien) o terracota (ojo): el color solo dice eso. Todo sale de los datos (sin IA).
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
-import { mean, mmss, type Day, type GarminData } from './data';
+import { isoLocal, mean, mmss, type Day, type GarminData } from './data';
 import { dec1, hm, int } from './format';
-import { CATEGORY, useResolvedMode, type Category, room } from './theme';
+import { useResolvedMode, type Category, room } from './theme';
 import { CARD_SX } from './ui';
 
 type Tone = 'good' | 'watch' | 'neutral';
@@ -20,18 +20,18 @@ export function KeyFacts({ facts }: { facts: (Fact | null)[] }) {
   if (!list.length) return null;
   return (
     <Card sx={{ ...CARD_SX, mb: 2, pb: { xs: 0.5, sm: 1.5 } }}>
-      <Typography variant="overline" color="text.secondary" sx={{ display: 'block' }}>Lo importante</Typography>
+      <Typography variant="subtitle1">Lo importante</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `repeat(${list.length}, 1fr)` }, columnGap: 3 }}>
         {list.map((f, k) => (
-          <Box key={f.label} sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2, rowGap: 1, py: 1.5,
+          <Box key={f.label} sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column-reverse' }, flexWrap: { xs: 'wrap', md: 'nowrap' }, justifyContent: { md: 'flex-end' },
+            alignItems: { xs: 'center', md: 'flex-start' }, columnGap: 2, rowGap: 1, py: 1.5,
             borderTopStyle: 'solid', borderTopColor: 'divider', borderTopWidth: { xs: k ? '1px' : 0, md: 0 } }}>
-            <Box sx={{ flex: room(100, 8), minWidth: 0 }}>
-              <Typography variant="body2" color="text.secondary">{f.label}</Typography>
+            <Box sx={{ flex: { xs: room(100, 8), md: 'none' }, minWidth: 0 }}>
+              <Typography sx={{ lineHeight: 1.35 }}>{f.label}</Typography>
               <Typography variant="body2" sx={{ mt: 0.25, lineHeight: 1.35, fontWeight: f.tone === 'neutral' ? 400 : 500,
-                color: f.tone === 'neutral' ? 'text.primary' : TONE[f.tone][mode] }}>{f.note}</Typography>
+                color: f.tone === 'neutral' ? 'text.secondary' : TONE[f.tone][mode] }}>{f.note}</Typography>
             </Box>
-            <Typography sx={{ flexShrink: 0, fontSize: 24, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.01em',
-              color: CATEGORY[f.cat][mode], fontVariantNumeric: 'tabular-nums' }}>
+            <Typography sx={{ flexShrink: 0, fontSize: 24, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>
               {f.value}
               {f.unit && <Typography component="span" variant="caption" sx={{ ml: 0.5, letterSpacing: 0, color: "text.secondary", fontWeight: 400 }}>{f.unit}</Typography>}
             </Typography>
@@ -47,9 +47,12 @@ export function KeyFacts({ facts }: { facts: (Fact | null)[] }) {
 const lastWith = (days: Day[], k: keyof Day) => [...days].reverse().find((d) => d[k] != null);
 /** Último día completo (hoy va a medias): el último con pasos que no sea hoy. */
 const lastFull = (days: Day[]) => {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = isoLocal(new Date());
   return [...days].reverse().find((d) => d.d < today && d.steps != null);
 };
+/** «de ayer» solo si el dato es de ayer; si no, «último». */
+const isYesterday = (d?: string) => { const y = new Date(); y.setDate(y.getDate() - 1); return d === isoLocal(y); };
+const isToday = (d?: string) => d === isoLocal(new Date());
 const avgOf = (days: Day[], k: keyof Day, n: number, skip = 0) =>
   mean(days.slice(Math.max(0, days.length - n - skip), days.length - skip).map((d) => d[k] as number | undefined));
 
@@ -61,7 +64,7 @@ export function sleepFacts(data: GarminData): (Fact | null)[] {
   const under = last7.filter((d) => (d.sleepH ?? 0) < 7).length;
   const score7 = mean(last7.map((d) => d.sleepScore));
   return [
-    night ? { cat: 'sleep', label: 'Anoche', value: hm(night.sleepH).replace(' min', ''), tone: (night.sleepH ?? 0) >= 7 ? 'good' : 'watch',
+    night ? { cat: 'sleep', label: isToday(night.d) ? 'Anoche' : 'Última noche', value: hm(night.sleepH).replace(' min', ''), tone: (night.sleepH ?? 0) >= 7 ? 'good' : 'watch',
       note: (night.sleepH ?? 0) >= 7 ? `Por encima de las 7 h recomendadas${night.sleepScore ? ` · nota ${night.sleepScore}` : ''}` : `Menos de las 7 h recomendadas${night.sleepScore ? ` · nota ${night.sleepScore}` : ''}` } : null,
     avg7 != null ? { cat: 'sleep', label: 'Últimas 7 noches', value: hm(avg7).replace(' min', ''), tone: under >= 4 ? 'watch' : under <= 1 ? 'good' : 'neutral',
       note: under ? `${under} de ${last7.length} noches por debajo de 7 h` : 'Todas las noches por encima de 7 h' } : null,
@@ -81,11 +84,11 @@ export function heartFacts(data: GarminData): (Fact | null)[] {
     r && dr != null ? { cat: 'heart', label: 'Pulso en reposo', value: int(r.rhr), unit: 'lpm', tone: dr >= 3 ? 'watch' : dr <= -1 ? 'good' : 'neutral',
       note: dr >= 3 ? `${int(dr)} lpm por encima de tu normal: cansancio, poco sueño o algo que se incuba`
         : dr <= -1 ? `${int(-dr)} lpm por debajo de tu normal: buena señal` : 'En tu normal del último mes' } : null,
-    h?.hrv != null ? { cat: 'recovery', label: 'HRV de anoche', value: int(h.hrv), unit: 'ms',
+    h?.hrv != null ? { cat: 'recovery', label: isToday(h.d) ? 'HRV de anoche' : 'Última HRV', value: int(h.hrv), unit: 'ms',
       tone: h.hrvLow != null && h.hrv < h.hrvLow ? 'watch' : h.hrvLow != null ? 'good' : 'neutral',
       note: h.hrvLow != null && h.hrv < h.hrvLow ? 'Por debajo de tu rango: el cuerpo pide calma'
         : h.hrvHigh != null && h.hrv > h.hrvHigh ? 'Por encima de tu rango' : h.hrvLow != null ? 'Dentro de tu rango: recuperas bien' : 'Compárala solo contigo' } : null,
-    full?.stress != null ? { cat: 'stress', label: 'Estrés de ayer', value: int(full.stress), unit: '/ 100', tone: full.stress >= 50 ? 'watch' : full.stress <= 30 ? 'good' : 'neutral',
+    full?.stress != null ? { cat: 'stress', label: isYesterday(full.d) ? 'Estrés de ayer' : 'Último estrés medio', value: int(full.stress), unit: '/ 100', tone: full.stress >= 50 ? 'watch' : full.stress <= 30 ? 'good' : 'neutral',
       note: full.stress >= 50 ? 'Día exigente: busca un rato de calma hoy' : full.stress <= 30 ? 'Día tranquilo' : 'Estrés moderado' } : null,
   ];
 }
@@ -97,7 +100,7 @@ export function activityFacts(data: GarminData): (Fact | null)[] {
   const im = days.slice(-7).reduce((s, d) => s + (d.imMod ?? 0) + 2 * (d.imVig ?? 0), 0);
   const steps7 = avgOf(days, 'steps', 7, 1);
   return [
-    full?.steps != null ? { cat: 'activity', label: 'Pasos de ayer', value: int(full.steps), tone: full.steps >= goal ? 'good' : full.steps < goal * 0.6 ? 'watch' : 'neutral',
+    full?.steps != null ? { cat: 'activity', label: isYesterday(full.d) ? 'Pasos de ayer' : 'Últimos pasos', value: int(full.steps), tone: full.steps >= goal ? 'good' : full.steps < goal * 0.6 ? 'watch' : 'neutral',
       note: full.steps >= goal ? 'Objetivo cumplido' : `Te faltaron ${int(goal - full.steps)} para el objetivo` } : null,
     { cat: 'activity', label: 'Intensidad · 7 días', value: int(im), unit: '/ 150', tone: im >= 150 ? 'good' : im < 75 ? 'watch' : 'neutral',
       note: im >= 150 ? 'Cumples lo que recomienda la OMS' : `Te faltan ${int(150 - im)} min esta semana` },

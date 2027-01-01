@@ -60,13 +60,13 @@ REF_LABEL = {"easy": "Suave", "marathon": "Maratón", "half": "Media maratón", 
              "threshold": "Umbral", "interval": "Series (VO2max)", "repetition": "Repeticiones"}
 REF_USE = {
     "easy": "Rodajes y tiradas largas",
-    "marathon": "Bloques largos a ritmo de maratón",
-    "half": "Bloques a ritmo de media",
-    "10k": "Series largas a ritmo de 10K",
-    "5k": "Series a ritmo de 5K",
-    "threshold": "Tempo y series de umbral (20-40 min en total)",
-    "interval": "Series de 3-5 min (VO2max)",
-    "repetition": "Repeticiones cortas y rápidas (200-400 m)",
+    "marathon": "Bloques largos",
+    "half": "Bloques de 2-5 km",
+    "10k": "Series de 1-2 km",
+    "5k": "Series de 800-1000 m",
+    "threshold": "Tempo y series, 20-40 min en total",
+    "interval": "Series de 3-5 min",
+    "repetition": "De 200-400 m",
 }
 
 

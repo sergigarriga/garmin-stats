@@ -65,9 +65,9 @@ function RouteMap({ track, color }: { track: [number, number][]; color: string }
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>{label}</Typography>
-      <Typography sx={{ fontSize: 24, fontWeight: 500, lineHeight: 1.2 }}>{value}</Typography>
-      {sub && <Typography variant="caption" color="text.secondary">{sub}</Typography>}
+      <Typography variant="caption" color="textSecondary">{label}</Typography>
+      <Typography sx={{ fontSize: 24, fontWeight: 600, lineHeight: 1.2 }}>{value}</Typography>
+      {sub && <Typography variant="caption" color="textSecondary">{sub}</Typography>}
     </Box>
   );
 }
@@ -78,9 +78,9 @@ function Best({ items }: { items: { label: string; value: string; sub?: string }
     <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(3), sm: `repeat(${Math.max(3, items.length)}, 1fr)` } }}>
       {items.map((i) => (
         <Box key={i.label}>
-          <Typography variant="caption" color="text.secondary">{i.label}</Typography>
-          <Typography sx={{ fontWeight: 600, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>{i.value}</Typography>
-          {i.sub && <Typography variant="caption" color="text.secondary">{i.sub}</Typography>}
+          <Typography variant="caption" color="textSecondary">{i.label}</Typography>
+          <Typography sx={{ fontWeight: 600, fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>{i.value}</Typography>
+          {i.sub && <Typography variant="caption" color="textSecondary">{i.sub}</Typography>}
         </Box>
       ))}
     </Box>
@@ -96,7 +96,7 @@ function ZoneBars({ values, names, colors, from }: { values: number[]; names: st
         <Box key={i}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
             <Typography variant="body2">{names[i]}{from?.(i) ? <Box component="span" sx={{ color: 'text.secondary' }}> · {from(i)}</Box> : null}</Typography>
-            <Typography variant="body2" color="text.secondary">{duration(v * 60)} · {Math.round((v / total) * 100)} %</Typography>
+            <Typography variant="body2" color="textSecondary">{duration(v * 60)} · {Math.round((v / total) * 100)} %</Typography>
           </Stack>
           <Box sx={{ height: 10, borderRadius: 999, bgcolor: alpha(colors[i], 0.15), overflow: 'hidden' }}>
             <Box sx={{ height: '100%', width: `${(v / total) * 100}%`, bgcolor: colors[i], borderRadius: 999 }} />
@@ -260,7 +260,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
         <IconBubble color={color} size={52}><SportIcon group={a.group} /></IconBubble>
         <Box>
           <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 24, sm: 32 } }}>{a.name ?? a.group}</Typography>
-          <Typography color="text.secondary">
+          <Typography color="textSecondary">
             {dateLong(start).replace(/^\w/, (c) => c.toUpperCase())} · {time(start)}{d?.location ? ` · ${d.location}` : ''}
           </Typography>
         </Box>
@@ -270,8 +270,8 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
         <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: cols(2), sm: 'repeat(3, 1fr)', md: `repeat(${Math.min(stats.length, 5)}, 1fr)` } }}>
           {stats.map((s) => <Stat key={s.label} {...s} />)}
         </Box>
-        {a.loadSrc && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>{LOAD_NOTE[a.loadSrc]}</Typography>}
-        {ride?.badPower && <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>Los vatios de esta salida no cuadran con los tuyos (¿un potenciómetro sin calibrar o de otra persona?): no cuentan para tu FTP.</Typography>}
+        {a.loadSrc && <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>{LOAD_NOTE[a.loadSrc]}</Typography>}
+        {ride?.badPower && <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>Los vatios de esta salida no cuadran con los tuyos (¿un potenciómetro sin calibrar o de otra persona?): no cuentan para tu FTP.</Typography>}
       </Card>
 
       {a.legs && a.legs.length > 1 && <Box sx={{ mb: 2, '& > div:first-of-type': { mt: 0 } }}><Legs legs={a.legs} /></Box>}
@@ -289,7 +289,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
       )}
 
       {d === undefined && <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}><CircularProgress /></Box>}
-      {d === null && !a.sets?.length && <Typography color="text.secondary">No hay detalle segundo a segundo para esta actividad.</Typography>}
+      {d === null && !a.sets?.length && <Typography color="textSecondary">No hay detalle segundo a segundo para esta actividad.</Typography>}
 
       {d && (
         <>
@@ -403,7 +403,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
                     <Card key={ex} sx={{ ...CARD_SX, py: 2 }}>
                       <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
                         <Typography variant="subtitle1" sx={{ lineHeight: 1.25 }}>{ex}</Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+                        <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>
                           {ss!.length} series · {reps ? `${reps} reps` : clock(secs)}
                         </Typography>
                       </Stack>
@@ -416,7 +416,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
                         ))}
                       </Stack>
                       {top && (
-                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
                           Garmin solo da el total de este ejercicio: se muestra el peso medio. Serie más pesada: {dec1(top)} kg.
                         </Typography>
                       )}
@@ -425,7 +425,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
                   })}
               </Box>
               {a.sets.every((s) => !s.kg) && a.sets.some((s) => s.reps) && (
-                <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
                   El reloj no guardó el peso de estas series. Si lo confirmas en el reloj al terminar cada serie, el coach podrá subir las cargas.
                 </Typography>
               )}
@@ -445,7 +445,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
               </Card>
             </>
           )}
-          <Box sx={{ mt: 2 }}><InfoTip k="trimp" /> <Typography component="span" variant="body2" color="text.secondary">Qué es la carga</Typography></Box>
+          <Box sx={{ mt: 2 }}><InfoTip k="trimp" /> <Typography component="span" variant="body2" color="textSecondary">Qué es la carga</Typography></Box>
         </>
       )}
     </Box>

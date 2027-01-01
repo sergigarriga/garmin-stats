@@ -112,15 +112,15 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
         <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
           {STEPS.map((s, i) => <Box key={s.key} sx={{ flex: 1, height: 4, borderRadius: 2, bgcolor: i <= idx ? BRAND : 'action.selected', transition: 'background-color .4s' }} />)}
         </Stack>
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 3 }}>Paso {idx + 1} de {STEPS.length} · {STEPS[idx].label}</Typography>
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 3 }}>Paso {idx + 1} de {STEPS.length} · {STEPS[idx].label}</Typography>
 
         {step === 'welcome' && (
           <Stack spacing={3}>
             <Box>
-              <Typography sx={{ fontSize: { xs: 28, sm: 32 }, fontWeight: 500, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
+              <Typography sx={{ fontSize: { xs: 28, sm: 32 }, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
                 ¡Hola{first ? `, ${first}` : ''}!
               </Typography>
-              <Typography color="text.secondary" sx={{ mt: 1, fontSize: 16 }}>
+              <Typography color="textSecondary" sx={{ mt: 1, fontSize: 16 }}>
                 Te han invitado a Runch: tus datos de Garmin, claros y en un solo sitio, con un coach con IA que te prepara un plan y lo ajusta cada semana.
               </Typography>
             </Box>
@@ -133,7 +133,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
               ].map((f) => (
                 <Stack key={f.t} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
                   <IconBubble color={f.color}>{f.icon}</IconBubble>
-                  <Box><Typography sx={{ fontWeight: 500 }}>{f.t}</Typography><Typography variant="body2" color="text.secondary">{f.d}</Typography></Box>
+                  <Box><Typography sx={{ fontWeight: 500 }}>{f.t}</Typography><Typography variant="body2" color="textSecondary">{f.d}</Typography></Box>
                 </Stack>
               ))}
             </Stack>
@@ -166,7 +166,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
                 <LockOutlined sx={{ mt: 0.25, color: BRAND }} />
                 <Box>
                   <Typography sx={{ fontWeight: 500, mb: 0.5 }}>Tus datos</Typography>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="textSecondary">
                     Solo tú ves tus datos en la app. Se guardan cifrados en un servidor privado de {me.owner === me.email ? 'tu cuenta' : 'quien te invitó'} (Amazon Web Services, Irlanda),
                     que como administrador podría acceder a ellos técnicamente. Para los textos y el plan se envía un resumen a la IA de Anthropic (Claude).
                     Puedes borrar tu cuenta y todo lo guardado cuando quieras desde el menú.
@@ -180,21 +180,21 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
               sx={{ ...BTN, alignSelf: { xs: 'stretch', sm: 'flex-start' }, px: 4, py: 1.5 }}>
               Empezar
             </Button>
-            {!consent && <Typography variant="caption" color="text.secondary" sx={{ mt: -2 }}>Marca la casilla de arriba para continuar.</Typography>}
+            {!consent && <Typography variant="caption" color="textSecondary" sx={{ mt: -2 }}>Marca la casilla de arriba para continuar.</Typography>}
           </Stack>
         )}
 
         {step === 'garmin' && later && (
           <Stack spacing={3}>
             <Box>
-              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }}>Sin problema, lo dejamos aquí</Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>
+              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>Sin problema, lo dejamos aquí</Typography>
+              <Typography color="textSecondary" sx={{ mt: 1 }}>
                 Ya has aceptado la privacidad. Cuando tengas un momento, abre la app desde el ordenador (es más cómodo para crear la clave
                 de Garmin) y entrarás directo a este paso.
               </Typography>
             </Box>
             <Card sx={{ ...CARD_SX, p: 2.5 }}>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>Enlace de la app</Typography>
+              <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>Enlace de la app</Typography>
               <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere', mb: 1.5 }}>{window.location.host}</Typography>
               <Button variant="outlined" startIcon={<ContentCopyRounded />} onClick={copyLink}>
                 {copied ? 'Copiado' : 'Copiar enlace'}
@@ -210,8 +210,8 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
         {step === 'garmin' && !later && me.status === 'google_not_linked' && (
           <Stack spacing={3}>
             <Box>
-              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }}>Falta un paso</Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>
+              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>Falta un paso</Typography>
+              <Typography color="textSecondary" sx={{ mt: 1 }}>
                 Google Health está conectado, pero tu cuenta de Google aún no tiene la app Google Health enlazada.
               </Typography>
             </Box>
@@ -244,7 +244,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
             {disconnectErr && <Alert severity="error">{disconnectErr}</Alert>}
             <RetryButton label="Ya lo he hecho" sync={me.sync} onRefresh={refresh}
               notReadyMsg="Google sigue indicando que esta cuenta aún no tiene Google Health enlazado. Pulsa «Abrir Google Health», completa el enlace con esta misma cuenta de Google y vuelve a probar." />
-            <Typography variant="body2" color="text.secondary">En cuanto esté enlazado seguimos solos (lo comprobamos también cada dos horas).</Typography>
+            <Typography variant="body2" color="textSecondary">En cuanto esté enlazado seguimos solos (lo comprobamos también cada dos horas).</Typography>
           </Stack>
         )}
 
@@ -259,8 +259,8 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
             )}
             {me.source !== 'google' && <>
             <Box>
-              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }}>Conecta tu Garmin</Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>
+              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>Conecta tu Garmin</Typography>
+              <Typography color="textSecondary" sx={{ mt: 1 }}>
                 Garmin te da una clave personal para que la app pueda leer tus datos. Se crea en un minuto:
               </Typography>
             </Box>
@@ -287,8 +287,8 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
               ¡{me.source === 'google' ? 'Google Health' : 'Garmin'} conectado! Ya estamos descargando tu historial mientras eliges tu objetivo.
             </Alert>
             <Box>
-              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }}>¿A por qué vas?</Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>Con esto el coach te prepara el plan en cuanto tenga tus datos.</Typography>
+              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>¿A por qué vas?</Typography>
+              <Typography color="textSecondary" sx={{ mt: 1 }}>Con esto el coach te prepara el plan en cuanto tenga tus datos.</Typography>
             </Box>
             <CreateForm submitLabel="Guardar objetivo"
               onSubmit={async (body) => { await call('./api/onboarding/goal', body); await refresh(); setStep('download'); }}
@@ -349,7 +349,7 @@ function RetryButton({ label, sync, onRefresh, notReadyMsg }: { label: string; s
         startIcon={checking ? <CircularProgress size={16} color="inherit" /> : undefined} sx={BTN}>
         {checking ? 'Comprobando…' : label}
       </Button>
-      {checking && <Typography variant="body2" color="text.secondary">Comprobando con Google Health… tarda unos segundos.</Typography>}
+      {checking && <Typography variant="body2" color="textSecondary">Comprobando con Google Health… tarda unos segundos.</Typography>}
       {result && <Alert severity={result.severity}>{result.text}</Alert>}
     </Stack>
   );
@@ -364,8 +364,8 @@ function Download({ me, skippedGoal, refresh, onSkip }: { me: Me; skippedGoal: b
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 500, lineHeight: 1.2 }}>Descargando tus datos</Typography>
-        <Typography color="text.secondary" sx={{ mt: 1 }}>
+        <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>Descargando tus datos</Typography>
+        <Typography color="textSecondary" sx={{ mt: 1 }}>
           La primera vez se baja todo tu historial de {src}. En cuanto llegue la primera parte (2-8 minutos) entrarás en la app;
           el resto se sigue completando solo.
         </Typography>
@@ -386,7 +386,7 @@ function Download({ me, skippedGoal, refresh, onSkip }: { me: Me; skippedGoal: b
           <Stack spacing={1.5}>
             <Typography sx={{ fontWeight: 500 }}>{s.part && s.part > 1 ? `Bajando tu historial (parte ${s.part})…` : `Conectando con ${src}…`}</Typography>
             <LinearProgress sx={{ borderRadius: 2, height: 6 }} />
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="textSecondary">
               Puedes cerrar esta página: seguirá descargándose y la próxima vez que entres ya estará todo.
             </Typography>
           </Stack>
@@ -396,7 +396,7 @@ function Download({ me, skippedGoal, refresh, onSkip }: { me: Me; skippedGoal: b
         Pasar e ir a la app sin esperar
       </Button>
       {(me.hasGoal || !skippedGoal) && (
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           Cuando termine la descarga, tu coach creará tu plan (1-3 minutos más). Lo verás en la pestaña Entreno → Plan.
         </Typography>
       )}
@@ -433,7 +433,7 @@ function KeyFaq() {
           <AccordionSummary expandIcon={<ExpandMoreRounded />} sx={{ px: 0.5, minHeight: 44 }}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{x.q}</Typography>
           </AccordionSummary>
-          <AccordionDetails sx={{ px: 0.5, pt: 0 }}><Typography variant="body2" color="text.secondary">{x.a}</Typography></AccordionDetails>
+          <AccordionDetails sx={{ px: 0.5, pt: 0 }}><Typography variant="body2" color="textSecondary">{x.a}</Typography></AccordionDetails>
         </Accordion>
       ))}
     </Box>
@@ -450,7 +450,7 @@ function InstallCard() {
       <IconBubble color={BRAND}><InstallMobileRounded /></IconBubble>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontWeight: 600 }}>Mientras tanto, instala la app</Typography>
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {isIos() ? 'En Safari: Compartir → Añadir a pantalla de inicio.' : 'Tendrás Runch en tu pantalla de inicio, como cualquier otra app.'}
         </Typography>
       </Box>

@@ -53,7 +53,7 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean; n
       <Box role="alert" sx={{ display: 'grid', placeItems: 'center', textAlign: 'center', p: 3, minHeight: this.props.full ? '100vh' : 320 }}>
         <Stack spacing={2} sx={{ alignItems: 'center', maxWidth: 420 }}>
           <Typography variant="h6">{net ? 'No se ha podido descargar esta pantalla' : 'Esta pantalla no se ha podido mostrar'}</Typography>
-          <Typography color="text.secondary">
+          <Typography color="textSecondary">
             {net ? 'Mira si tienes conexión y vuelve a intentarlo.' : 'Algo ha fallado al enseñar esta parte. Tus datos están bien: prueba otra vez o vuelve al inicio.'}
           </Typography>
           <Stack direction="row" spacing={1.5} sx={{ flexWrap: 'wrap', justifyContent: 'center' }}>

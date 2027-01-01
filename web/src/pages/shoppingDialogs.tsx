@@ -72,8 +72,8 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
               })}
             </Stack>
           </Box>
-          <TextField label="Alergias o lo que no comes" value={allergies} onChange={(e) => setAllergies(e.target.value)} size="small"
-            placeholder="Opcional: frutos secos, kiwi…" slotProps={{ htmlInput: { maxLength: 160 }, inputLabel: { shrink: true } }} />
+          <TextField label="Qué no comes" value={allergies} onChange={(e) => setAllergies(e.target.value)} size="small"
+            placeholder="Alergias, gustos…" slotProps={{ htmlInput: { maxLength: 160 }, inputLabel: { shrink: true } }} />
           <Box>
             <Typography sx={{ mb: 1 }}>Tiempo para cocinar</Typography>
             <ToggleButtonGroup exclusive size="small" value={p.cooking} onChange={(_, c) => c && set({ cooking: c })}>
@@ -83,7 +83,7 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
           </Box>
           <TextField label="Presupuesto" placeholder="Opcional" value={budget} onChange={(e) => setBudget(e.target.value)} size="small" inputMode="decimal"
             slotProps={{ inputLabel: { shrink: true }, input: { endAdornment: <InputAdornment position="end">€/semana</InputAdornment> } }} />
-          <Typography variant="caption" color="text.secondary" sx={{ mt: -1.5 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ mt: -1.5 }}>
             Las calorías salen de tu objetivo de Comida (con sus límites) y de lo que gastas según el reloj; los días de tirada larga o calidad, más hidratos.
             Los cambios valen para el próximo menú.
           </Typography>
@@ -92,7 +92,7 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
           <Button color="inherit" onClick={async () => { if (await set({ enabled: false })) onClose(); }} sx={{ alignSelf: 'flex-start' }}>
             Desactivar el menú semanal
           </Button>
-          <Typography variant="caption" color="text.secondary" sx={{ mt: -1.5 }}>Se oculta; tu último menú y tu lista no se borran.</Typography>
+          <Typography variant="caption" color="textSecondary" sx={{ mt: -1.5 }}>Se oculta; tu último menú y tu lista no se borran.</Typography>
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
@@ -121,17 +121,17 @@ export function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () =>
         <Stack spacing={2}>
           {p ? (
             <Card variant="outlined" sx={{ p: 2, borderRadius: R.box }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>{l.swapped ? 'Elegido por ti' : 'Recomendado'}</Typography>
+              <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>{l.swapped ? 'Elegido por ti' : 'Recomendado'}</Typography>
               <Typography sx={{ fontWeight: 500 }}>{p.name}</Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="textSecondary">
                 {qtyLabel(l)} {l.byWeight ? '' : fmtLabel(p.fmt)} · {money(l.cost)}{unitPrice(p) ? ` · ${unitPrice(p)}` : ''}
               </Typography>
               {!!l.leftover && l.leftoverUnit && (
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
                   Sobra ≈ {l.leftoverUnit === 'ud' ? `${int(l.leftover)} ud` : `${num(l.leftover >= 1000 ? l.leftover / 1000 : l.leftover)} ${l.leftover >= 1000 ? (l.leftoverUnit === 'g' ? 'kg' : 'l') : l.leftoverUnit}`} para otra semana.
                 </Typography>
               )}
-              {l.approx && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>Peso aproximado: el precio final puede variar un poco.</Typography>}
+              {l.approx && <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>Peso aproximado: el precio final puede variar un poco.</Typography>}
               {p.url && <Link href={p.url} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, mt: 1 }}>
                 Ver en Mercadona <OpenInNewRounded sx={{ fontSize: 16 }} /></Link>}
             </Card>
@@ -151,7 +151,7 @@ export function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () =>
                     <SwapHorizRounded color="action" />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{a.name}</Typography>
-                      <Typography variant="caption" color="text.secondary">{qtyLabel(a)} {a.byWeight ? '' : fmtLabel(a.fmt)}{unitPrice(a) ? ` · ${unitPrice(a)}` : ''}</Typography>
+                      <Typography variant="caption" color="textSecondary">{qtyLabel(a)} {a.byWeight ? '' : fmtLabel(a.fmt)}{unitPrice(a) ? ` · ${unitPrice(a)}` : ''}</Typography>
                     </Box>
                     <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>{money(a.cost)}</Typography>
                   </ButtonBase>

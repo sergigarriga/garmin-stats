@@ -49,7 +49,13 @@ export const SPORTS: Record<string, { light: string; dark: string }> = {
  * `card` tarjetas · `box` cajas dentro de tarjetas, avisos y campos · `control` botones, opciones y cuadros de icono ·
  * `seg` carril de un selector (deja 4 px a `control`) · `tag` etiquetas pequeñas · `dialog` diálogos y barra inferior.
  * Las barras de progreso, los puntos y las fotos de perfil van redondos del todo (999 o 50 %).
- * Espacios: rejilla de 4 px (0,5 · 1 · 1,5 · 2 · 2,5 · 3 · 4). Letra: 12 (lo mínimo), 13, 14, 16, 18, 20, 24, 28 y 32.
+ * Espacios: rejilla de 4 px. 16 entre tarjetas, 32 antes de un título de sección y 12 entre el título y su tarjeta.
+ *
+ * Un tamaño por función, y nada más (el peso y el gris marcan el resto):
+ * 28/600 título de página (32 en ordenador) · 20/600 título de sección · 16/600 título de tarjeta · 16 y 14 texto ·
+ * 13 gris notas y rótulos · 12 ejes de gráficas. Cifras: 36 la principal de la pantalla, 28 la de una tarjeta, 24 y 20 las demás.
+ * El color solo dice algo: verde o rojo = bien u ojo; el de la categoría, en su icono y su gráfica, no en el texto.
+ * Gris: `color="textSecondary"` en Typography. `color="text.secondary"` no hace nada en MUI 9 (sale en negro).
  */
 export const R = { card: '16px', box: '12px', control: '10px', seg: '14px', tag: '6px', dialog: '20px' } as const;
 
@@ -132,7 +138,7 @@ export const makeTheme = () => createTheme({
         primary: { main: '#5A6B32', contrastText: '#FFFFFF' },  // olivo (marca)
         secondary: { main: '#24496D' },  // mar
         background: { default: '#F6F4EE', paper: '#FFFFFF' },  // crema suave
-        text: { primary: '#1F1F1F', secondary: '#444746', disabled: '#8E918F' },
+        text: { primary: '#1F1F1F', secondary: '#5B5F5C', disabled: '#8E918F' },
         divider: '#E1E3E1',
         success: { main: '#146C2E' },
         warning: { main: '#B06000' },
@@ -145,7 +151,7 @@ export const makeTheme = () => createTheme({
         primary: { main: '#B4C784', contrastText: '#1F2A0A' },
         secondary: { main: '#9CC2E6' },
         background: { default: '#0E0E0F', paper: '#1E1F20' },
-        text: { primary: '#E3E3E3', secondary: '#C4C7C5', disabled: '#8E918F' },
+        text: { primary: '#E8E8E6', secondary: '#ABAFAC', disabled: '#8E918F' },
         divider: '#333537',
         success: { main: '#6DD58C' },
         warning: { main: '#FDD663' },
@@ -158,22 +164,23 @@ export const makeTheme = () => createTheme({
   typography: {
     fontFamily: font,
     ...{ pxToRem: fs },  // los tamaños propios de MUI (no está en sus tipos)
-    h3: { fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.15 },
-    h4: { fontWeight: 500, letterSpacing: '-0.02em', lineHeight: 1.2 },
-    h5: { fontWeight: 500, letterSpacing: '-0.01em', lineHeight: 1.25 },
-    h6: { fontWeight: 500, fontSize: fs(18), letterSpacing: '-0.005em', lineHeight: 1.35 },
-    subtitle1: { fontWeight: 500, lineHeight: 1.4 },
+    h3: { fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15 },
+    h4: { fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2 },
+    h5: { fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.25 },
+    h6: { fontWeight: 600, fontSize: fs(20), letterSpacing: '-0.01em', lineHeight: 1.3 },
+    subtitle1: { fontWeight: 600, lineHeight: 1.35 },
     subtitle2: { fontWeight: 500, lineHeight: 1.4 },
     body1: { lineHeight: 1.5 },
     body2: { lineHeight: 1.45 },
     caption: { display: 'inline-block', fontSize: fs(13), lineHeight: 1.4, letterSpacing: 0 },
-    overline: { display: 'inline-block', fontSize: fs(12), fontWeight: 600, lineHeight: 1.5, letterSpacing: '0.04em' },
+    overline: { display: 'inline-block', fontSize: fs(13), fontWeight: 500, lineHeight: 1.4, letterSpacing: 0, textTransform: 'none' },
     button: { textTransform: 'none', fontWeight: 500, letterSpacing: 0 },
   },
   // Todo lo que se abre o se mueve arranca rápido y frena suave
   transitions: { easing: { easeInOut: 'cubic-bezier(.22, 1, .36, 1)', easeOut: 'cubic-bezier(.22, 1, .36, 1)' } },
   components: {
     MuiCssBaseline: { styleOverrides: {
+      'b, strong': { fontWeight: 600 },
       // Con el teclado, marco bien visible en lo que está elegido (los campos ya tienen el suyo)
       ':is(button, a, summary, [role="button"], [tabindex="0"], .MuiButtonBase-root):focus-visible': {
         outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: 2 },
@@ -206,6 +213,7 @@ export const makeTheme = () => createTheme({
       styleOverrides: {
         startIcon: ({ ownerState }) => buttonIcon(ownerState.size),
         endIcon: ({ ownerState }) => buttonIcon(ownerState.size),
+        sizeLarge: { fontSize: fs(16) },
         root: {
           borderRadius: R.control,
           transition: 'transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s ease, border-color .18s ease, box-shadow .18s ease',

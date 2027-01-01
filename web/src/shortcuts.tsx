@@ -15,7 +15,7 @@ import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
 import SentimentSatisfiedRounded from '@mui/icons-material/SentimentSatisfiedRounded';
 import HealingRounded from '@mui/icons-material/HealingRounded';
 import TodayRounded from '@mui/icons-material/TodayRounded';
-import type { GarminData } from './data';
+import { sessionToday, type GarminData } from './data';
 import { haptic } from './haptics';
 import { sectionInk } from './brand/colors';
 import { IconBubble } from './ui';
@@ -35,7 +35,7 @@ function scrollToEl(selector: string) {
 interface Shortcut { key: string; label: string; hint: string; section: string; icon: ReactElement; run: () => void }
 
 export function Shortcuts({ data, go }: { data: GarminData; go: (k: string) => void }) {
-  const hasSessionToday = !!data.coach?.today;
+  const hasSessionToday = !!sessionToday(data.coach);
   const items: Shortcut[] = [
     { key: 'dia', label: 'Tu día', hint: 'Ver tu día al detalle', section: 'hoy', icon: <TodayRounded />,
       run: () => go('dia') },

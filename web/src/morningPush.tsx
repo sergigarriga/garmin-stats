@@ -48,7 +48,7 @@ export function IosPushHelpDialog({ open, onClose }: { open: boolean; onClose: (
     <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: R.dialog, p: 1, maxWidth: 420 } } }}>
       <DialogTitle sx={{ fontWeight: 600 }}>Recibir avisos en iPhone</DialogTitle>
       <DialogContent>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
           En iPhone, Apple solo permite avisos matutinos cuando la app está añadida a la pantalla de inicio:
         </Typography>
         <Typography component="ol" variant="body2" sx={{ pl: 2.5, m: 0, '& li': { mb: 1, lineHeight: 1.45 } }}>
@@ -140,8 +140,8 @@ export function MorningPushCard({
           <Typography sx={{ fontWeight: 600, fontSize: 14, lineHeight: 1.25 }}>
             ¿Te mandamos el resumen a las 7:30?
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13, lineHeight: 1.4, mt: 0.25 }}>
-            Un aviso breve cada mañana con tu preparación y la sesión del día, sin ruido el resto del día.
+          <Typography variant="body2" color="textSecondary" sx={{ fontSize: 13, lineHeight: 1.4, mt: 0.25 }}>
+            Tu preparación y la sesión del día. Nada más.
           </Typography>
           <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button size="small" variant="contained" disableElevation disabled={busy} onClick={activate}

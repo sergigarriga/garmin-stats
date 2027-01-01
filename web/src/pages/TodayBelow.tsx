@@ -1,4 +1,4 @@
-// Hoy, de «Tus opciones» hacia abajo: lo que no cabe en la primera pantalla. Va aparte para que lo de arriba salga antes.
+// Hoy, de la sesión del plan hacia abajo: lo que no cabe en la primera pantalla. Va aparte para que lo de arriba salga antes.
 import { lazy, Suspense } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -9,10 +9,10 @@ import BatteryChargingFull from '@mui/icons-material/BatteryChargingFull';
 import Bedtime from '@mui/icons-material/Bedtime';
 import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
 import DirectionsWalk from '@mui/icons-material/DirectionsWalk';
-import { mean, useNow, type Activity, type GarminData } from '../data';
+import { mean, sessionToday, useNow, type Activity, type GarminData } from '../data';
 import { dateShort, distOf, hm, hmShort, int, dec1, speedOf, speedText } from '../format';
 import { cols, R, SPORTS, useCat, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
+import { CARD_SX, IconBubble, press } from '../ui';
 import { RingCard } from '../cards';
 import { SportIcon } from './sport';
 import { Rich } from '../rich';
@@ -76,14 +76,14 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
   ].filter((x): x is { v: string; u: string } => !!x).slice(0, 3);
   return (
     <Card {...press(() => go(`act-${a.id}`))} sx={{
-      ...CARD_SX, mt: 2, cursor: 'pointer',
+      ...CARD_SX, cursor: 'pointer',
       '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px rgba(0,0,0,.06)' } },
       '&:active': { transform: 'scale(0.99)' },
     }}>
       <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
         <IconBubble color={color}><SportIcon group={a.group} /></IconBubble>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="overline" color="text.secondary">Tu último entreno · {dayLabel(a.start)}</Typography>
+          <Typography variant="overline" color="textSecondary">Tu último entreno · {dayLabel(a.start)}</Typography>
           <Typography variant="subtitle1" sx={{ lineHeight: 1.3 }}>{a.name ?? a.group}</Typography>
         </Box>
       </Stack>
@@ -92,7 +92,7 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
           {stats.map((x, i) => (
             <Box key={i}>
               <Typography component="span" sx={{ fontSize: 20, fontWeight: 600 }}>{x.v}</Typography>
-              {x.u && <Typography component="span" variant="body2" color="text.secondary"> {x.u}</Typography>}
+              {x.u && <Typography component="span" variant="body2" color="textSecondary"> {x.u}</Typography>}
             </Box>
           ))}
         </Box>
@@ -112,13 +112,13 @@ export default function TodayBelow({ data, go }: { data: GarminData; go: (tab: s
   const cat = useCat();
   const { latest, night, live } = todayRows(data);
   const now = useNow(60_000);
+  const plan = sessionToday(data.coach);
   const bbNow = live?.bbNow ?? latest?.bbNow;
   // El reloj solo manda datos cuando se sincroniza con el móvil: si hace rato, se avisa.
   const staleMin = live?.asOf ? now.getHours() * 60 + now.getMinutes() - minutes(live.asOf) : null;
   return (
     <>
-      <GoalOddsCard data={data} go={go} />
-      {data.coach?.today && (
+      {plan && (
         <Card {...press(() => go('plan'))} sx={{
           ...CARD_SX, mb: 2, py: 2, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center',
           '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px rgba(0,0,0,.06)' } },
@@ -126,15 +126,15 @@ export default function TodayBelow({ data, go }: { data: GarminData; go: (tab: s
         }}>
           <IconBubble color={cat('training')}><DirectionsRunRounded /></IconBubble>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="overline" color="text.secondary">Hoy en tu plan</Typography>
-            <Typography variant="subtitle1">{data.coach.today.session.title}{data.coach.today.session.distance_km ? ` · ${dec1(data.coach.today.session.distance_km)} km` : ''}</Typography>
-            {data.coach.today.tip && <Typography variant="body2" color="text.secondary"><Rich>{data.coach.today.tip}</Rich></Typography>}
+            <Typography variant="overline" color="textSecondary">Hoy en tu plan</Typography>
+            <Typography variant="subtitle1">{plan.session.title}{plan.session.distance_km ? ` · ${dec1(plan.session.distance_km)} km` : ''}</Typography>
+            {plan.tip && <Typography variant="body2" color="textSecondary"><Rich>{plan.tip}</Rich></Typography>}
             {(() => {
-              const t = data.coach!.today!;
+              const t = plan;
               const w = t.bestWindow;
               if (!t.weatherTip && !w) return null;
               return (
-                <Typography data-new="today-weather" variant="body2" color="text.secondary" component="div"
+                <Typography data-new="today-weather" variant="body2" color="textSecondary" component="div"
                   sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', mt: 0.5, '& b': { color: 'text.primary' } }}>
                   <Box sx={{ mt: '1px', flexShrink: 0, display: 'flex' }}><WeatherIcon code={t.weather?.code} size={17} /></Box>
                   <span>{t.weatherTip ? <Rich>{t.weatherTip}</Rich>
@@ -161,16 +161,15 @@ export default function TodayBelow({ data, go }: { data: GarminData; go: (tab: s
           caption={latest?.bbMax != null ? `Máximo ${latest.bbMax} · mínimo ${latest.bbMin ?? '–'}` : 'Sin datos de hoy'} /></Box>
       </Box>
       {staleMin != null && staleMin > 90 && (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-          El último dato del reloj es de las {live!.asOf}. Garmin solo recibe datos nuevos cuando el reloj se sincroniza con
-          el móvil: abre Garmin Connect y después pulsa actualizar.
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
+          Último dato del reloj: {live!.asOf}. Abre Garmin Connect para sincronizarlo y pulsa actualizar.
         </Typography>
       )}
 
+      <Box sx={{ mt: 2 }}><GoalOddsCard data={data} go={go} /></Box>
       <LastWorkoutCard data={data} go={go} />
 
-      <SectionTitle>Cómo estás</SectionTitle>
-      <Suspense fallback={<Card sx={{ ...CARD_SX, mb: 2, height: 420 }} />}><CheckIn data={data} /><Replay name="injury-add" /></Suspense>
+      <Box sx={{ mt: 2 }}><Suspense fallback={<Card sx={{ ...CARD_SX, mb: 2, height: 420 }} />}><CheckIn data={data} /><Replay name="injury-add" /></Suspense></Box>
     </>
   );
 }

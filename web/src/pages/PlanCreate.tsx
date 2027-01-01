@@ -67,7 +67,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
         <IconBubble color={cat('energy')} size={44}><AutoAwesomeRounded /></IconBubble>
         <Box>
           <Typography variant="h6">Crea tu plan con IA</Typography>
-          <Typography variant="body2" color="text.secondary">Se adapta a tu forma real y se reajusta cada lunes según lo que hagas.</Typography>
+          <Typography variant="body2" color="textSecondary">Parte de tu forma real y se reajusta cada lunes.</Typography>
         </Box>
       </Stack>
       <Stack spacing={2.5}>
@@ -82,7 +82,7 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
             {tri ? TRI_GOALS.map((g) => <ToggleButton key={g.name} value={g.name}>{g.label}</ToggleButton>)
               : GOALS.map((g) => <ToggleButton key={g} value={g}>{g}</ToggleButton>)}
           </ToggleButtonGroup>
-          {tri && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Nado, bici y carrera: {tri.what}</Typography>}
+          {tri && <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>Nado, bici y carrera: {tri.what}</Typography>}
         </Box>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <TextField label="Fecha de la carrera" type="date" value={date} onChange={(e) => setDate(e.target.value)} fullWidth
@@ -122,13 +122,13 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
         </Box>
         <Box>
           <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Reglas a tu medida</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Marca lo que quieres ver en tu semana. Puedes combinar varias cosas.</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>Quiero incluir</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>Puedes combinar varias.</Typography>
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 1 }}>Quiero incluir</Typography>
           <ToggleButtonGroup value={include} onChange={(_, v) => setInclude(v)} size="small"
             sx={{ mb: 2 }}>
             {['Natación', 'Bici', 'Cinta', 'Gimnasio (fuerza)', 'Yoga o movilidad', 'Caminar'].filter((o) => !tri || (o !== 'Natación' && o !== 'Bici')).map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
           </ToggleButtonGroup>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>Quiero evitar</Typography>
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 1 }}>Quiero evitar</Typography>
           <ToggleButtonGroup value={avoid} onChange={(_, v) => setAvoid(v)} size="small">
             {['Cuestas', 'Series', 'Correr días seguidos', 'Madrugar'].map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
           </ToggleButtonGroup>

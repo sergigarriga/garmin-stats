@@ -272,7 +272,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
             <AutoAwesomeRounded sx={{ color: BRAND }} />
             <Box sx={{ flex: 1 }}>
               <Typography id="chat-title" variant="h6" component="h2" sx={{ lineHeight: 1.2 }}>Pregunta a tus datos</Typography>
-              <Typography variant="caption" color="text.secondary">Claude Sonnet 5.5 · lee tu histórico completo</Typography>
+              <Typography variant="caption" color="textSecondary">Claude Sonnet 5.5</Typography>
             </Box>
             {msgs.length > 0 && <IconButton aria-label="Borrar conversación" onClick={() => setSure(true)}><DeleteOutlineRounded /></IconButton>}
             <IconButton aria-label="Cerrar" onClick={() => setOpen(false)}><CloseRounded /></IconButton>
@@ -294,8 +294,8 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
             )}
             {msgs.length === 0 && (
               <>
-                <Typography color="text.secondary" sx={{ mt: 1 }}>
-                  Pregunta lo que quieras sobre tu sueño, tu pulso, tus entrenos o tus hábitos. Responde con tus propios datos.
+                <Typography color="textSecondary" sx={{ mt: 1 }}>
+                  Pregunta sobre tu sueño, tu pulso o tus entrenos: responde con tus datos.
                 </Typography>
                 <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
                   {SUGGESTIONS.map((s) => (
@@ -331,7 +331,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
               <ArrowUpwardRounded />
             </IconButton>
           </Box>
-          <Typography variant="caption" color="text.disabled" sx={{ textAlign: 'center', pb: 1.5, px: 2 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ textAlign: 'center', pb: 1.5, px: 2 }}>
             {showCost ? 'Cada pregunta cuesta unos 0,04 $. ' : ''}La IA puede equivocarse. No es consejo médico.
           </Typography>
         </Stack>

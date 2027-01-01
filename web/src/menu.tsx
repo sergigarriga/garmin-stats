@@ -92,7 +92,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
                   {planBadge}
                 </Box>
               </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25, overflowWrap: 'anywhere' }}>{me.email}</Typography>
+              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 0.25, overflowWrap: 'anywhere' }}>{me.email}</Typography>
             </Box>
           </Box>
         )}

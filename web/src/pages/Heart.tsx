@@ -45,7 +45,7 @@ export default function Heart({ data }: { data: GarminData }) {
 
       <Below height={1900}>
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
-        <ChartCard help="rhr" title="FC en reposo" subtitle="Más baja suele indicar mejor forma y recuperación">
+        <ChartCard help="rhr" title="FC en reposo" subtitle="Más baja, mejor">
           <LineChart height={280} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[timeAxis(dates)]} yAxis={[{ ...yClean }]}
             series={[
@@ -54,7 +54,7 @@ export default function Heart({ data }: { data: GarminData }) {
             ]}
           />
         </ChartCard>
-        <ChartCard help="hrv" title="HRV nocturna" subtitle="Banda gris: tu rango normal según Garmin">
+        <ChartCard help="hrv" title="HRV nocturna" subtitle="Banda gris: tu rango normal">
           <LineChart height={280} sx={chartSx}
             grid={{ horizontal: true }}
             xAxis={[timeAxis(dates)]} yAxis={[{ ...yClean }]}
@@ -66,13 +66,13 @@ export default function Heart({ data }: { data: GarminData }) {
             hideLegend
           />
         </ChartCard>
-        <ChartCard help="stress" title="Estrés medio diario" subtitle="0-100, calculado con tu pulso. Menos de 25 = descanso">
+        <ChartCard help="stress" title="Estrés medio diario" subtitle="De 0 a 100. Menos de 25, descanso">
           <LineChart height={280} sx={chartSx} grid={{ horizontal: true }} hideLegend
             xAxis={[timeAxis(dates)]} yAxis={[{ ...yClean, min: 0 }]}
             series={[{ data: rolling(rows.map((r) => r.stress), win), label: `Media ${win} días`, color: cat('stress'), showMark: false, curve: 'monotoneX', area: true, connectNulls: false, valueFormatter: (v) => int(v) }]}
           />
         </ChartCard>
-        <ChartCard help="bodyBattery" title="Body Battery" subtitle="Máximo (al levantarte) y mínimo (al acostarte)">
+        <ChartCard help="bodyBattery" title="Body Battery">
           <LineChart height={280} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[timeAxis(dates)]} yAxis={[{ ...yClean, min: 0, max: 100 }]}
             series={[
@@ -83,8 +83,7 @@ export default function Heart({ data }: { data: GarminData }) {
         </ChartCard>
       </Box>
 
-      <SectionTitle>Qué dicen tus datos</SectionTitle>
-      {data.ai && <Box sx={{ mt: -1, mb: 2 }}><AiBadge at={data.ai.generatedAt} /></Box>}
+      <SectionTitle aside={data.ai && <AiBadge at={data.ai.generatedAt} />}>Qué dicen tus datos</SectionTitle>
       <InsightList items={data.ai?.heart?.length ? data.ai.heart : data.insights.corazon} color={cat('heart')} />
       </Below>
     </Box>
