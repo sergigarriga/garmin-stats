@@ -131,7 +131,7 @@ BG = '<div class="bg" aria-hidden="true">' + "<i></i>" * 14 + "</div>"
 BASE_CSS = """
 /* --d: lo que se ha subido o bajado la letra en los ajustes del iPhone (allí el texto normal mide 17); 0 en lo demás */
 :root{--d:0px}@supports (font:-apple-system-body){@media (pointer:coarse) and (hover:none){html{font:-apple-system-body}:root{--d:clamp(-3px,1rem - 17px,16px)}}}
-@font-face{font-family:"Google Sans Flex";font-weight:400 600;font-display:swap;src:url(/fonts/google-sans-flex-latin.woff2) format("woff2")}
+@font-face{font-family:Outfit;font-weight:200 600;font-display:swap;src:url(/fonts/outfit-latin.woff2) format("woff2")}
 :root{--bg:#F6F4EE;--card:#FFFFFF;--text:#1F1F1F;--muted:#5B5F5C;--line:#E6E2D8;--brand:#5A6B32;--logo:#5A6B32;--motif:#5A6B32;--mo:.09;
  --note:#EEF1E4;--btn:#FFFFFF;--btnText:#1F1F1F;--btnLine:#747775;--shadow:0 1px 2px rgba(70,84,42,.06),0 12px 40px rgba(70,84,42,.10);
  --wm:url("data:image/svg+xml,""" + _WM_TILE + """")}
@@ -140,10 +140,10 @@ BASE_CSS = """
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
 body{margin:0;background:var(--bg);color:var(--text);overscroll-behavior:none;-webkit-tap-highlight-color:transparent;
- font:calc(16px + var(--d))/1.5 "Google Sans Flex","Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
+ font:calc(16px + var(--d))/1.5 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 a{color:var(--brand);text-underline-offset:.18em}
 a:focus-visible{outline:3px solid var(--brand);outline-offset:3px;border-radius:6px}
-.wm{display:inline-flex;color:var(--logo)}.wm svg{display:block;width:auto;height:100%}
+b{font-weight:500}.wm{display:inline-flex;color:var(--logo)}.wm svg{display:block;width:auto;height:100%}
 .bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;-webkit-user-select:none;user-select:none;
  --h:clamp(54px,16vw,116px);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--h)*.34);opacity:var(--mo)}
 .bg i{flex:none;display:block;height:var(--h);background:var(--motif);opacity:var(--o,1);
@@ -157,14 +157,14 @@ html,body{min-height:100%}
 body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden;touch-action:manipulation;
  padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 main{position:relative;z-index:1;flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:8px 0 20px}
-.card{width:100%;max-width:408px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
- padding:clamp(28px,7vw,40px) clamp(22px,6vw,36px) clamp(24px,6vw,32px);text-align:center}
+.card{width:100%;max-width:408px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+ padding:clamp(32px,8vw,44px) clamp(24px,6vw,36px) clamp(24px,6vw,32px);text-align:center}
 .card .wm{height:clamp(44px,13vw,56px);margin:0 auto 22px}
-h1{font-size:calc(clamp(24px,6.6vw,28px) + var(--d));line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h1{font-size:calc(clamp(28px,7.6vw,32px) + var(--d));line-height:1.15;font-weight:300;letter-spacing:-.025em;margin:0 0 12px;text-wrap:balance}
 .lead{color:var(--muted);font-size:calc(16px + var(--d));line-height:1.5;margin:0 0 24px;text-wrap:pretty}
 .msg{background:var(--note);border-radius:12px;padding:12px 16px;margin:0 0 16px;font-size:calc(14px + var(--d));line-height:1.45;overflow-wrap:anywhere}
-.btn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:8px 24px;border-radius:14px;width:100%;
- background:var(--btn);color:var(--btnText);border:1px solid var(--btnLine);text-decoration:none;font-weight:500;font-size:calc(16px + var(--d));
+.btn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:8px 24px;border-radius:12px;width:100%;
+ background:var(--btn);color:var(--btnText);border:1px solid var(--btnLine);text-decoration:none;font-weight:400;font-size:calc(16px + var(--d));
  transition:box-shadow .2s,transform .2s}
 .btn svg{flex:none}
 .btn:hover{box-shadow:0 1px 3px rgba(0,0,0,.14),0 6px 16px rgba(0,0,0,.10)}.btn:active{transform:scale(.985)}
@@ -195,7 +195,7 @@ def landing(message: str = "", button_href: str = "/auth/login?go=1", button_tex
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Runch">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/icons/icon-192-v2.png" type="image/png">
-<link rel="preload" href="/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>{CSS}</style></head><body>{BG}
 <main>
  <section class="card">
@@ -349,13 +349,13 @@ LEGAL_CSS = BASE_CSS + """
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:hidden}
 .bg{position:absolute;inset:0 0 auto;height:calc(var(--h)*3.2);--h:clamp(64px,10vw,104px);justify-content:flex-start;padding-top:calc(var(--h)*.2);
  -webkit-mask:radial-gradient(75% 100% at 100% 0,#000 25%,transparent);mask:radial-gradient(75% 100% at 100% 0,#000 25%,transparent)}
-header{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:22px 20px 0}
+header{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:22px 36px 0}
 header a{display:inline-flex;border-radius:8px}header .wm{height:32px}
 main{position:relative;z-index:1;max-width:760px;margin:18px auto 28px;padding:32px 36px;background:var(--card);border:1px solid var(--line);
- border-radius:20px;box-shadow:var(--shadow);overflow-wrap:break-word}
-@media (max-width:820px){main{margin:16px 12px 24px;padding:24px 20px;border-radius:16px}}
-h1{font-size:calc(clamp(28px,6vw,32px) + var(--d));line-height:1.15;font-weight:600;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
-h2{font-size:calc(20px + var(--d));line-height:1.3;font-weight:600;letter-spacing:-.01em;margin:32px 0 8px}
+ border-radius:18px;box-shadow:var(--shadow);overflow-wrap:break-word}
+@media (max-width:820px){main{margin:16px 12px 24px;padding:28px 24px}}
+h1{font-size:calc(clamp(32px,6vw,40px) + var(--d));line-height:1.12;font-weight:300;letter-spacing:-.025em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:calc(22px + var(--d));line-height:1.28;font-weight:300;letter-spacing:-.015em;margin:40px 0 10px}
 p{margin:0 0 12px}.upd{color:var(--muted);font-size:calc(14px + var(--d))}ul{padding-left:20px;margin:0 0 12px}li{margin:6px 0}
 code{font-size:calc(14px + var(--d));background:var(--note);border-radius:6px;padding:1px 6px}
 footer{position:relative;z-index:1;text-align:center;color:var(--muted);font-size:calc(13px + var(--d));padding:0 16px 28px}
@@ -381,7 +381,7 @@ def legal(kind: str, base: str = ""):
 <meta name="description" content="{desc}">{canonical}
 <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)">
 <title>{title} · Runch</title><link rel="icon" href="/icons/icon-192-v2.png" type="image/png">
-<link rel="preload" href="/fonts/google-sans-flex-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>{LEGAL_CSS}</style></head><body>{BG}
 <header><a href="/" aria-label="Runch, inicio"><span class="wm">{LOGO}</span></a></header>
 <main>{body}</main>

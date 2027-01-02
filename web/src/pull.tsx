@@ -64,7 +64,7 @@ export function PullToRefresh({ onRefresh, busy }: { onRefresh: () => void; busy
       top: 'calc(env(safe-area-inset-top) + 8px)', transform: `translate(-50%, ${y}px)`,
       transition: pull ? 'none' : 'transform 200ms ease',
       height: 40, minWidth: 40, px: ready || (busy && !pull) ? 1.75 : 0, borderRadius: R.control, display: 'flex', gap: 1, alignItems: 'center', justifyContent: 'center',
-      whiteSpace: 'nowrap', fontSize: 14, fontWeight: 500,
+      whiteSpace: 'nowrap', fontSize: 14, fontWeight: 400,
       bgcolor: 'background.paper', boxShadow: '0 2px 10px rgba(0,0,0,.18)', color: ready || busy ? 'primary.main' : 'text.secondary' }}>
       {busy && !pull
         ? <CircularProgress size={20} thickness={5} />

@@ -6,12 +6,13 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import AddAPhotoRounded from '@mui/icons-material/AddAPhotoRounded';
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
 import { call } from '../api';
 import { dec1, int } from '../format';
 import { useResolvedMode } from '../theme';
 import { CARD_SX, IconBubble, press } from '../ui';
-import { ABOVE_COVER, Cover } from '../useful';
+import { Cover } from '../useful';
 import { waitFor } from '../early';
 
 // ------------------------------------------------------------------ tipos (los manda /api/food)
@@ -110,16 +111,16 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
   if (!on || !v?.prefs.enabled) {
     // Sin el módulo activado: invitación amable en vez de un hueco vacío
     return (
-      <Card sx={{ ...CARD_SX, position: 'relative', mt, display: 'flex', gap: 2, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap' }}>
+      <Card sx={{ ...CARD_SX, position: 'relative', mt, display: 'flex', gap: 2, alignItems: 'center' }}>
         <Cover label="Apuntar comida con una foto" onClick={() => go('comida')} />
         <IconBubble color={COL.intake[mode]}><RestaurantRounded /></IconBubble>
-        <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="subtitle1">Apunta lo que comes con una foto</Typography>
           <Typography variant="body2" color="textSecondary">
             Calorías y proteína frente a lo que gastas.
           </Typography>
         </Box>
-        <Button variant="outlined" sx={{ ...ABOVE_COVER, flexShrink: 0, ml: { xs: 7, sm: 0 } }} onClick={() => go('comida')}>Probar</Button>
+        <ChevronRightRounded sx={{ color: 'text.secondary', flexShrink: 0 }} />
       </Card>
     );
   }
@@ -130,14 +131,14 @@ export function FoodTodayCard({ go, mt = 2 }: { go: (k: string) => void; mt?: nu
     <Card sx={{ ...CARD_SX, mt, display: 'flex', gap: 2, alignItems: { xs: 'flex-start', sm: 'center' }, flexWrap: 'wrap' }}>
       <IconBubble color={COL.intake[mode]}><RestaurantRounded /></IconBubble>
       <Box sx={{ flex: { xs: '1 1 calc(100% - 56px)', sm: 1 }, minWidth: 0, cursor: 'pointer' }} {...press(() => go('comida'))}>
-        <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>Comida de hoy</Typography>
+        <Typography variant="body2" color="textSecondary">Comida de hoy</Typography>
         <Typography>
           {!t.entries ? 'Aún no has apuntado nada hoy. Haz una foto de tu próxima comida y listo.'
             : hide ? `Proteína ${g1(t.protein)} · hidratos ${g1(t.carbs)} · grasa ${g1(t.fat)}`
               : `Comido ${kc(t.intakeKcal)}${t.burnedKcal != null ? ` · gastado ${kc(t.burnedKcal)} (previsto)` : ''} · proteína ${g1(t.protein)}`}
         </Typography>
       </Box>
-      <Button variant="contained" disableElevation startIcon={<AddAPhotoRounded />} onClick={addNow} sx={{ ml: { xs: 7, sm: 0 } }}>Añadir</Button>
+      <Button variant="contained" disableElevation startIcon={<AddAPhotoRounded />} onClick={addNow} sx={{ width: { xs: '100%', sm: 'auto' } }}>Añadir</Button>
     </Card>
   );
 }

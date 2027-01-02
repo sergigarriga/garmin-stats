@@ -6,7 +6,7 @@ import { clockFromNoon, hmShort, int } from './format';
 type VarKey = 'bed' | 'sleepH' | 'sleepScore' | 'bbMax' | 'sleepStress' | 'hrv' | 'rhr' | 'load' | 'stress' | 'steps';
 
 const VARS: Record<VarKey, { name: string; fmt: (v: number) => string; low: string; high: string; cat: Category }> = {
-  bed: { name: 'la hora de acostarte', fmt: clockFromNoon, low: 'Antes de las', high: 'Después de las', cat: 'sleep' },
+  bed: { name: 'la hora de acostarte', fmt: clockFromNoon, low: 'Antes de las', high: 'Desde las', cat: 'sleep' },
   sleepH: { name: 'las horas de sueño', fmt: (v) => hmShort(v), low: 'Menos de', high: 'Más de', cat: 'sleep' },
   sleepScore: { name: 'tu puntuación de sueño', fmt: (v) => `${int(v)} puntos`, low: 'Menos de', high: 'Más de', cat: 'sleep' },
   bbMax: { name: 'tu Body Battery', fmt: (v) => `${int(v)}`, low: 'Menos de', high: 'Más de', cat: 'energy' },

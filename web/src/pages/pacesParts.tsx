@@ -3,23 +3,23 @@ import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { alpha } from '@mui/material/styles';
-import { R, useResolvedMode, textOn, fs, room } from '../theme';
+import { R, fs, room } from '../theme';
+import { Figure } from '../figures';
 
 export const online = window.location.protocol.startsWith('http');
 export const DIALOG = { paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 440 } } };
 
-/** Una zona: su número en un cuadro de color, el nombre (y para qué sirve) y su rango. */
+/** Una zona: punto de color, número, nombre (y para qué sirve) y su rango en cifra fina. Van en una lista con filos. */
 export function ZoneRow({ n, color, name, sub, value, unit, end }: { n: number; color: string; name: string; sub?: string; value: string; unit: string; end?: ReactNode }) {
-  const mode = useResolvedMode();
   return (
-    <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.5, p: 1, pr: 1.5, borderRadius: R.box, bgcolor: alpha(color, mode === 'dark' ? 0.14 : 0.08) }}>
-      <Box sx={{ width: fs(32), height: fs(32), borderRadius: '8px', bgcolor: color, color: textOn(color), display: 'grid', placeItems: 'center', fontWeight: 600, fontSize: 13, flexShrink: 0 }}>Z{n}</Box>
+    <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5, py: 1.5, '& + &': { borderTop: '1px solid var(--hair)' } }}>
+      <Box aria-hidden sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: color, flexShrink: 0 }} />
+      <Typography variant="body2" color="textSecondary" sx={{ width: fs(20), flexShrink: 0 }}>Z{n}</Typography>
       <Box sx={{ flex: room(56, 6), minWidth: 'min-content' }}>
         <Typography sx={{ lineHeight: 1.25 }}>{name}</Typography>
         {sub && <Typography variant="caption" color="textSecondary" sx={{ display: 'block', lineHeight: 1.3 }}>{sub}</Typography>}
       </Box>
-      <Typography sx={{ ml: 'auto', fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{value}<Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}> {unit}</Box></Typography>
+      <Figure value={value} unit={unit} size={18} sx={{ ml: 'auto', whiteSpace: 'nowrap' }} />
       {end}
     </Stack>
   );

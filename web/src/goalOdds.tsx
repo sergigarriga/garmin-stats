@@ -1,34 +1,16 @@
-// "Tus opciones": probabilidad real de llegar al tiempo objetivo, con un medidor y su evolución día a día.
+// "Tus opciones": probabilidad real de llegar al tiempo objetivo, con su evolución día a día.
 // El cálculo está en src/garmin_stats/odds.py (VDOT actual + mejora esperada según cumples el plan ± incertidumbre).
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
 import { toDate, type GarminData } from './data';
 import { dateFmt, dec1, duration } from './format';
-import { CATEGORY, useResolvedMode } from './theme';
+import { CATEGORY, useResolvedMode, room } from './theme';
+import { Dots, Label, TONE } from './figures';
 import { CARD_SX, press } from './ui';
 
 // Mismos colores que la tarjeta de Preparación: así las dos se leen igual.
 const COLORS = { low: CATEGORY.heart, mid: CATEGORY.stress, high: CATEGORY.activity };
-
-function Gauge({ pct, color }: { pct: number; color: string }) {
-  // Semicírculo: el arco de fondo y el de valor comparten radio; la aguja es el final del arco.
-  const r = 52, cx = 64, cy = 62, len = Math.PI * r;
-  const p = Math.max(0, Math.min(100, pct)) / 100;
-  const arc = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
-  return (
-    <Box sx={{ position: 'relative', width: 128, height: 76, flexShrink: 0 }}>
-      <svg width="128" height="76" viewBox="0 0 128 76" aria-hidden>
-        <path d={arc} fill="none" stroke="currentColor" strokeOpacity={0.1} strokeWidth={9} strokeLinecap="round" />
-        <path d={arc} fill="none" stroke={color} strokeWidth={9} strokeLinecap="round" strokeDasharray={`${len * p} ${len}`} />
-      </svg>
-      <Box sx={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center' }}>
-        <Typography component="span" sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{pct}</Typography>
-        <Typography component="span" sx={{ fontSize: 14, color: 'text.secondary', ml: 0.25 }}>%</Typography>
-      </Box>
-    </Box>
-  );
-}
 
 function Spark({ hist, color }: { hist: { d: string; pct: number }[]; color: string }) {
   if (hist.length < 2) return null;
@@ -38,8 +20,8 @@ function Spark({ hist, color }: { hist: { d: string; pct: number }[]; color: str
   const mid = (lo + hi) / 2, span = Math.max(hi - lo, 10);
   const pts = hist.map((x, i) => `${(i / (hist.length - 1)) * w},${pad + (h - 2 * pad) * (1 - (x.pct - (mid - span / 2)) / span)}`).join(' ');
   return (
-    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden style={{ display: 'block', marginTop: 10, opacity: 0.7 }}>
-      <polyline points={pts} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden style={{ display: 'block', marginTop: 20 }}>
+      <polyline points={pts} fill="none" stroke={color} strokeWidth={1.75} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -56,26 +38,26 @@ export function GoalOddsCard({ data, go }: { data: GarminData; go: (k: string) =
   const verdict = o.pct >= 65 ? 'Vas bien encaminado' : o.pct >= 35 ? 'Posible, pero hay que cumplir' : 'Ahora mismo, difícil';
   const raceDay = dateFmt(toDate(o.raceDate), { day: 'numeric', month: 'short' }).replace('.', '');
   return (
-    <Card {...press(() => go('plan'))} sx={{ ...CARD_SX, mb: 2, cursor: 'pointer' }}>
-      <Typography variant="overline" color="textSecondary" sx={{ display: 'block' }}>
-        Tus opciones · {o.goal} en {o.goalTime}
-      </Typography>
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', mt: 1 }}>
-        <Gauge pct={o.pct} color={color} />
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: { xs: 20, sm: 24 }, fontWeight: 600, color, lineHeight: 1.2 }}>{verdict}</Typography>
-          <Typography sx={{ mt: 0.5, fontVariantNumeric: 'tabular-nums', '& b': { fontWeight: 500 } }}>
+    <Card {...press(() => go('plan'))} sx={{ ...CARD_SX, mb: 3, cursor: 'pointer' }}>
+      <Label component="h2" note={`${o.goal} en ${o.goalTime}`}>Tus opciones</Label>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 2.5, rowGap: 1.5, mt: 2.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 0.75 }}>
+          <Dots label={`${o.pct} por ciento`}>{o.pct}</Dots>
+          <Typography component="span" color="textSecondary" sx={{ mb: '-3px' }}>%</Typography>
+        </Box>
+        <Box sx={{ flex: room(150, 12), minWidth: 0 }}>
+          <Typography sx={{ color, lineHeight: 1.3 }}>{verdict}</Typography>
+          <Typography color="textSecondary" sx={{ lineHeight: 1.4, '& b': { fontWeight: 400, color: 'text.primary' } }}>
             Previsión el {raceDay}: <b>{duration(o.predictedS)}</b>
-          </Typography>
-          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', fontVariantNumeric: 'tabular-nums' }}>
-            Hoy: {duration(o.nowS)} · faltan {o.daysLeft} días
-            {delta != null && delta !== 0 ? <Box component="span" sx={{ display: 'block', fontWeight: 500, color: delta > 0 ? COLORS.high[mode] : COLORS.low[mode] }}>
-              {delta > 0 ? '▲' : '▼'} {Math.abs(delta)} en 7 días</Box> : null}
           </Typography>
         </Box>
       </Box>
       <Spark hist={hist} color={color} />
-      <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5, '& b': { color: 'text.primary', fontWeight: 500 } }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mt: 1 }}>
+        <Typography variant="caption" color="textSecondary">Hoy, {duration(o.nowS)}. Faltan {o.daysLeft} días</Typography>
+        {delta != null && delta !== 0 && <Typography variant="caption" sx={{ color: delta > 0 ? TONE.good : TONE.watch }}>{delta > 0 ? '▲' : '▼'} {Math.abs(delta)} en 7 días</Typography>}
+      </Box>
+      <Typography variant="body2" color="textSecondary" sx={{ mt: 2, pt: 2, borderTop: '1px solid var(--hair)', textWrap: 'pretty', '& b': { color: 'text.primary', fontWeight: 400 } }}>
         {o.needVdot == null || o.gain == null ? <>{o.adherence != null ? `Cumples el ${o.adherence} % del plan.` : 'Cumplir el plan es lo que más lo mueve.'}</> : <>
         Necesitas nivel <b>{dec1(o.needVdot)}</b> y tienes <b>{dec1(o.vdot)}</b>.
         {o.gain > 0 ? <> Si sigues {o.adherence != null ? `cumpliendo el ${o.adherence} % del plan` : 'el plan'}, ganarías unos <b>{dec1(o.gain)}</b>.</>

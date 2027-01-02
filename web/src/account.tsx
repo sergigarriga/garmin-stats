@@ -33,7 +33,7 @@ const DIALOG_SX = { paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(10
 // ------------------------------------------------------------------ clave de Garmin
 export function GarminKeySteps() {
   const steps = [
-    <>Abre <Link href={GARMIN_KEY_URL} target="_blank" rel="noopener" sx={{ color: BRAND_INK, fontWeight: 600 }}>Garmin Connect → Clave de API personal <OpenInNewRounded sx={{ fontSize: 14, verticalAlign: '-2px' }} /></Link> e inicia sesión (mejor desde el ordenador).</>,
+    <>Abre <Link href={GARMIN_KEY_URL} target="_blank" rel="noopener" sx={{ color: BRAND_INK, fontWeight: 400 }}>Garmin Connect → Clave de API personal <OpenInNewRounded sx={{ fontSize: 14, verticalAlign: '-2px' }} /></Link> e inicia sesión (mejor desde el ordenador).</>,
     <>Pulsa <b>Crear clave</b>, acepta las condiciones de Garmin y elige que caduque en <b>1 año</b>.</>,
     <>Copia la clave: Garmin solo la enseña <b>una vez</b>. Pégala aquí abajo.</>,
   ];
@@ -41,8 +41,8 @@ export function GarminKeySteps() {
     <Stack component="ol" spacing={1.5} sx={{ m: 0, p: 0, listStyle: 'none' }}>
       {steps.map((s, i) => (
         <Stack key={i} component="li" direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-          <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
-            bgcolor: BRAND, color: '#FFFFFF' }}>{i + 1}</Box>
+          <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 400,
+            border: '1px solid var(--hair)', color: 'text.secondary' }}>{i + 1}</Box>
           <Typography variant="body2" sx={{ pt: 0.25 }}>{s}</Typography>
         </Stack>
       ))}
@@ -63,7 +63,7 @@ export function GarminKeyForm({ consent = true, onDone, submitLabel = 'Conectar 
   const paste = async () => { try { const t = (await navigator.clipboard.readText()).trim(); if (t) setKey(t); } catch { /* sin permiso */ } };
   return (
     <Stack spacing={1.5}>
-      <TextField label="Tu clave de Garmin" value={key} onChange={(e) => setKey(e.target.value)} fullWidth multiline minRows={2}
+      <TextField label="Tu clave" value={key} onChange={(e) => setKey(e.target.value)} fullWidth multiline minRows={2}
         placeholder="Pega aquí la clave que te ha dado Garmin"
         autoComplete="off" spellCheck={false} slotProps={{ htmlInput: { style: { fontFamily: 'monospace', fontSize: 16 } } }} />
       {canPaste && !key && (
@@ -86,8 +86,8 @@ export function GarminKeyForm({ consent = true, onDone, submitLabel = 'Conectar 
 export function GarminKeyDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
   return (
     <Dialog open={open} onClose={onClose} slotProps={DIALOG_SX}>
-      <DialogTitle sx={{ pr: 6 }}>Cambiar la clave de Garmin
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ position: 'absolute', right: 12, top: 12 }}><CloseRounded /></IconButton>
+      <DialogTitle sx={{ pr: 9 }}>Cambiar la clave de Garmin
+        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ position: 'absolute', right: 'var(--edge)', top: 22 }}><CloseRounded /></IconButton>
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2.5}>
@@ -177,14 +177,14 @@ function UsagePanel({ open, view }: { open: boolean; view: 'top' | 'people' }) {
   };
   const mobilePct = (u: UsageUser) => { const t = (u.dev.m ?? 0) + (u.dev.d ?? 0); return t ? Math.round(((u.dev.m ?? 0) / t) * 100) : null; };
   return (
-    <Stack spacing={1.5}>
-      <Typography variant="caption" color="textSecondary">
+    <Stack>
+      <Typography variant="caption" color="textSecondary" sx={{ mb: 2 }}>
         Últimos 30 días. Solo recuentos (aperturas, páginas, acciones y minutos con la app a la vista); nunca lo que escriben ni sus datos.
       </Typography>
       {list.map((u) => (
-        <Box key={u.email} sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
+        <Box key={u.email} sx={{ py: 2.5, borderTop: '1px solid var(--hair)' }}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
+            <Typography sx={{ fontWeight: 400, overflowWrap: 'anywhere' }}>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
             <Typography variant="caption" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>
               {u.lastSeen ? `Visto ${relative(new Date(u.lastSeen * 1000), new Date())}` : 'Aún sin registro'}
             </Typography>
@@ -254,10 +254,10 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
 
   return (
     <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 600 } } }}>
-      <DialogTitle sx={{ pr: 6 }}>Administración
-        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ position: 'absolute', right: 12, top: 12 }}><CloseRounded /></IconButton>
+      <DialogTitle sx={{ pr: 9 }}>Administración
+        <IconButton onClick={onClose} aria-label="Cerrar" sx={{ position: 'absolute', right: 'var(--edge)', top: 22 }}><CloseRounded /></IconButton>
       </DialogTitle>
-      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} sx={{ px: 2, minHeight: 40, '& .MuiTab-root': { minHeight: 40, minWidth: 0, px: 1.5, textTransform: 'none' } }}>
+      <Tabs value={tab} onChange={(_, v: number) => setTab(v)} sx={{ px: 'var(--edge)', mb: 2.5, minHeight: 44, flexShrink: 0, '& .MuiTab-root': { minHeight: 44, minWidth: 0, px: 0, mr: 3 } }}>
         <Tab label="Invitar" />
         <Tab label="Qué gusta más" />
         <Tab label="Personas" />
@@ -266,12 +266,12 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
         {tab > 0 ? <UsagePanel open={open} view={tab === 1 ? 'top' : 'people'} /> : (
         <Stack spacing={2.5}>
           {!list ? <CircularProgress size={24} /> : (
-            <Stack spacing={1.5}>
+            <Stack sx={{ mt: -2.5 }}>
               {list.map((u) => (
-                <Box key={u.email} sx={{ p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
+                <Box key={u.email} sx={{ py: 2.5, borderTop: '1px solid var(--hair)' }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+                    <Box sx={{ flex: `1 1 ${fs(128)}`, minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 400, overflowWrap: 'anywhere' }}>{u.name || u.email.split('@')[0]}{u.role === 'owner' ? ' (tú)' : ''}</Typography>
                       <Typography variant="caption" color="textSecondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>{u.email}</Typography>
                     </Box>
                     <Chip size="small" label={`${STATUS[u.status]?.label ?? u.status}${u.source === 'google' && u.status === 'active' ? ' · Google' : ''}`} color={STATUS[u.status]?.color ?? 'default'} />
@@ -305,12 +305,12 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
 
           {waitlist.length > 0 && (
             <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>Lista de espera ({waitlist.length})</Typography>
-              <Stack spacing={1}>
+              <Typography variant="overline" color="textSecondary" component="h3" sx={{ display: 'block', mb: 1.5 }}>Lista de espera ({waitlist.length})</Typography>
+              <Stack>
                 {waitlist.map((w) => (
-                  <Stack key={w.email} direction="row" spacing={1} sx={{ alignItems: 'center', p: 1.5, borderRadius: R.box, border: 1, borderColor: 'divider' }}>
+                  <Stack key={w.email} direction="row" spacing={1} sx={{ alignItems: 'center', py: 1.5, borderTop: '1px solid var(--hair)' }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{w.name || w.email.split('@')[0]}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 400, overflowWrap: 'anywhere' }}>{w.name || w.email.split('@')[0]}</Typography>
                       <Typography variant="caption" color="textSecondary" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
                         {w.email}{w.requestedAt ? ` · ${relative(new Date(w.requestedAt * 1000), new Date())}` : ''}
                       </Typography>
@@ -327,7 +327,7 @@ export function AdminDialog({ open, onClose }: { open: boolean; onClose: () => v
           )}
 
           <Box>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Invitar a alguien</Typography>
+            <Typography variant="overline" color="textSecondary" component="h3" sx={{ display: 'block', mb: 1.5 }}>Invitar a alguien</Typography>
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <TextField size="small" label="Nombre" value={name} onChange={(e) => setName(e.target.value)} sx={{ flex: 1 }} />
               <TextField size="small" label="Email de Google" type="email" value={email} onChange={(e) => setEmail(e.target.value)} sx={{ flex: 2 }} />

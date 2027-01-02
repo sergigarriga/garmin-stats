@@ -1,9 +1,8 @@
 import Card from '@mui/material/Card';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import { LineChart } from '../later';
 import { useCat } from '../theme';
 import { CARD_SX } from '../ui';
+import { Label } from '../figures';
 import { chartSx } from '../cards';
 
 const minutes = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
@@ -16,11 +15,8 @@ export default function TodayCurve({ bb, hr, asOf }: { bb?: [string, number][]; 
   const xs = [...new Set([...(bb ?? []), ...(hr ?? [])].map((p) => minutes(p[0])))].sort((a, b) => a - b);
   const pick = (s?: [string, number][]) => { const m = new Map((s ?? []).map((p) => [minutes(p[0]), p[1]])); return xs.map((x) => m.get(x) ?? null); };
   return (
-    <Card sx={{ ...CARD_SX, mt: 2 }}>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
-        <Typography variant="subtitle1">Tu día, hora a hora</Typography>
-        {asOf && <Typography variant="caption" color="textSecondary">hasta las {asOf}</Typography>}
-      </Stack>
+    <Card sx={{ ...CARD_SX, mt: 3 }}>
+      <Label component="h2" note={asOf && `hasta las ${asOf}`}>Tu día, hora a hora</Label>
       <LineChart height={190} sx={chartSx} grid={{ horizontal: true }} margin={{ left: 0, right: 0, top: 16, bottom: 0 }}
         xAxis={[{ data: xs, scaleType: 'linear', min: 0, max: Math.max(24 * 60, xs[xs.length - 1] ?? 0), disableLine: true, disableTicks: true,
           tickInterval: [0, 360, 720, 1080, 1440], valueFormatter: (v: number) => hhmm(v) }]}

@@ -12,14 +12,14 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '../later';
-import DirectionsBikeRounded from '@mui/icons-material/DirectionsBikeRounded';
 import { call } from '../api';
 import { isoLocal, refreshData, toDate, type Bike, type GarminData } from '../data';
 import { dateShort, dec1, int, monthShort } from '../format';
 import { cols, POWER_ZONES, SPORTS, useResolvedMode } from '../theme';
 import { Seg } from '../liquid';
 import { bandAxis, yClean } from '../charts';
-import { CARD_SX, IconBubble, InfoTip, press } from '../ui';
+import { CARD_SX, InfoTip, press } from '../ui';
+import { Figure, Hero, Label } from '../figures';
 import { chartSx } from '../cards';
 import { DIALOG, ZoneRow, online } from './pacesParts';
 
@@ -42,7 +42,7 @@ function FtpDialog({ open, onClose, hasTest }: { open: boolean; onClose: () => v
   };
   return (
     <Dialog open={open} onClose={onClose} fullWidth slotProps={DIALOG}>
-      <DialogTitle sx={{ pb: 1 }}>Tu FTP en bici</DialogTitle>
+      <DialogTitle>Tu FTP en bici</DialogTitle>
       <DialogContent>
         <Seg fullWidth size="small" value={kind} onChange={(_, v) => v && setKind(v)}
           sx={{ mb: 2 }}>
@@ -93,55 +93,47 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
   const max = Math.max(1, ...(b?.curve ?? []).map((c) => c.w));
   return (
     <>
-      <Card sx={{ ...CARD_SX, mb: 2 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-            <IconBubble color={color} size={48}><DirectionsBikeRounded /></IconBubble>
-            <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="caption" color="textSecondary">Tu potencia umbral (FTP)</Typography><InfoTip k="ftp" /></Stack>
-              {f ? (
-                <>
-                  <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{int(f.w)}<Box component="span" sx={{ fontSize: 16, color: 'text.secondary', fontWeight: 400 }}> W{b?.wkg ? ` · ${b.wkg.toFixed(1).replace('.', ',')} W/kg` : ''}</Box></Typography>
-                  <Typography variant="body2" color="textSecondary">{sourceText(f)}</Typography>
-                </>
-              ) : <Typography variant="body2" color="textSecondary">{b ? 'Tus salidas no llevan vatios. Con un rodillo o un potenciómetro, haz el test y tendrás tus zonas; mientras tanto, guíate por el pulso.' : 'Con el test de 20 minutos salen tus zonas de potencia y el coach puede programarte bici por vatios.'}</Typography>}
-            </Box>
-          </Stack>
-          <Button variant={f?.source === 'test' && !f.stale ? 'outlined' : 'contained'} disableElevation onClick={() => setOpen(true)} disabled={!online}
-            sx={{ alignSelf: { xs: 'flex-start', sm: 'center' }, flexShrink: 0 }}>{f?.source === 'test' ? 'Repetir el test' : 'Poner mi test'}</Button>
-        </Stack>
-        {f?.stale && <Alert severity="info" sx={{ mt: 2 }}>{f.source === 'watch'
-          ? 'Garmin lleva más de un año sin cambiar este número: puede que ya no sea el tuyo. Un test de 20 minutos lo aclara.'
-          : 'Tu test tiene más de 4 meses: repítelo para que las zonas sean las de ahora.'}</Alert>}
-        {!!f?.others.length && <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>Otras pistas: {f.others.map((o) => `${o.label.replace(/^(Tu|FTP)/, (t) => (t === 'Tu' ? 'tu' : t))} → ${o.w} W`).join(' · ')}.</Typography>}
-      </Card>
+      {f ? (
+        <>
+          <Hero value={f.w} note={<>vatios, tu potencia<br />umbral (FTP) <InfoTip k="ftp" /></>} />
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>{b?.wkg ? `${b.wkg.toFixed(1).replace('.', ',')} W/kg. ` : ''}{sourceText(f)}</Typography>
+        </>
+      ) : <Typography color="textSecondary" sx={{ maxWidth: 560, textWrap: 'pretty' }}>{b ? 'Tus salidas no llevan vatios. Con un rodillo o un potenciómetro, haz el test y tendrás tus zonas; mientras tanto, guíate por el pulso.' : 'Con el test de 20 minutos salen tus zonas de potencia y el coach puede programarte bici por vatios.'}</Typography>}
+      {f?.stale && <Alert severity="info" sx={{ mt: 2 }}>{f.source === 'watch'
+        ? 'Garmin lleva más de un año sin cambiar este número: puede que ya no sea el tuyo. Un test de 20 minutos lo aclara.'
+        : 'Tu test tiene más de 4 meses: repítelo para que las zonas sean las de ahora.'}</Alert>}
+      <Box sx={{ mt: 3, mb: 5 }}>
+        <Button variant={f?.source === 'test' && !f.stale ? 'outlined' : 'contained'} size="large" disableElevation onClick={() => setOpen(true)} disabled={!online}
+          sx={{ width: { xs: '100%', sm: 'auto' } }}>{f?.source === 'test' ? 'Repetir el test' : 'Poner mi test'}</Button>
+        {!!f?.others.length && <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5, textAlign: { xs: 'center', sm: 'left' } }}>Según {f.others.map((o) => `${o.label.replace(/^(Tu|FTP)/, (t) => (t === 'Tu' ? 'tu' : t))}: ${o.w} W`).join(' · ')}</Typography>}
+      </Box>
 
       {b && (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
           {b.zones.length > 0 && (
             <Card sx={CARD_SX}>
-              <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Zonas de potencia</Typography>
-              <Stack spacing={1}>
+              <Label component="h2">Zonas de potencia</Label>
+              <Box sx={{ mb: -1.5 }}>
                 {b.zones.map((z) => <ZoneRow key={z.zone} n={z.zone} color={POWER_ZONES[mode][z.zone - 1]} name={z.name} sub={z.use}
                   value={z.lo === 0 ? `hasta ${z.hi}` : z.hi ? `${z.lo}–${z.hi}` : `más de ${z.lo}`} unit="W" />)}
-              </Stack>
+              </Box>
             </Card>
           )}
           <Stack spacing={2}>
             {b.curve.length > 0 && (
               <Card sx={CARD_SX}>
-                <Typography variant="subtitle1">Tus mejores vatios</Typography>
-                <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>Barra clara: tu mejor marca. Barra fuerte: últimos 90 días.</Typography>
-                <Stack spacing={1.5}>
+                <Label component="h2">Tus mejores vatios</Label>
+                <Typography variant="body2" color="textSecondary" sx={{ mt: 1, mb: 2.5 }}>Barra clara: tu mejor marca. Barra fuerte: últimos 90 días.</Typography>
+                <Stack spacing={2.5}>
                   {b.curve.map((c) => (
                     <Box key={c.s} {...press(() => go(`act-${c.id}`))} sx={{ cursor: 'pointer' }}>
                       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5, gap: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 500 }}>{c.label}</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 400 }}>{c.label}</Typography>
                         <Typography variant="body2" color="textSecondary" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                          {c.w90 ? <><Box component="b" sx={{ color: 'text.primary' }}>{c.w90} W</Box> · </> : null}{c.w90 === c.w ? 'tu mejor marca' : `récord ${c.w} W (${monthShort(toDate(c.d))})`}
+                          {c.w90 ? <><Box component="b" sx={{ color: 'text.primary', fontWeight: 400 }}>{c.w90} W</Box> · </> : null}{c.w90 === c.w ? 'tu mejor marca' : `récord ${c.w} W (${monthShort(toDate(c.d))})`}
                         </Typography>
                       </Stack>
-                      <Box sx={{ position: 'relative', height: 8, borderRadius: 999, bgcolor: 'action.hover', overflow: 'hidden' }}>
+                      <Box sx={{ position: 'relative', height: 4, borderRadius: 999, bgcolor: 'var(--block-off)', overflow: 'hidden' }}>
                         <Box sx={{ position: 'absolute', inset: 0, width: `${(c.w / max) * 100}%`, borderRadius: 999, bgcolor: color, opacity: 0.3 }} />
                         {c.w90 ? <Box sx={{ position: 'absolute', inset: 0, width: `${(c.w90 / max) * 100}%`, borderRadius: 999, bgcolor: color }} /> : null}
                       </Box>
@@ -154,12 +146,12 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
               <Card sx={CARD_SX}>
                 <Box sx={{ display: 'grid', gridTemplateColumns: cols(2), gap: 2 }}>
                   {b.longest && <Box {...press(() => go(`act-${b.longest!.id}`))} sx={{ cursor: 'pointer' }}>
-                    <Typography variant="caption" color="textSecondary">Salida más larga</Typography>
-                    <Typography sx={{ fontWeight: 600 }}>{dec1(b.longest.km)} km</Typography>
+                    <Typography variant="body2" color="textSecondary">Salida más larga</Typography>
+                    <Figure value={dec1(b.longest.km)} unit="km" sx={{ my: 0.5 }} />
                     <Typography variant="caption" color="textSecondary">{monthShort(toDate(b.longest.d))}</Typography></Box>}
                   {b.fastest && <Box {...press(() => go(`act-${b.fastest!.id}`))} sx={{ cursor: 'pointer' }}>
-                    <Typography variant="caption" color="textSecondary">Más rápida (20 km o más)</Typography>
-                    <Typography sx={{ fontWeight: 600 }}>{dec1(b.fastest.kmh)} km/h</Typography>
+                    <Typography variant="body2" color="textSecondary">Más rápida (20 km o más)</Typography>
+                    <Figure value={dec1(b.fastest.kmh)} unit="km/h" sx={{ my: 0.5 }} />
                     <Typography variant="caption" color="textSecondary">{dec1(b.fastest.km)} km · {monthShort(toDate(b.fastest.d))}</Typography></Box>}
                 </Box>
               </Card>
@@ -167,16 +159,16 @@ export default function PacesBike({ data, go }: { data: GarminData; go: (k: stri
           </Stack>
           <Card sx={{ ...CARD_SX, gridColumn: { md: '1 / -1' } }}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
-              <Typography variant="subtitle1">Kilómetros por semana</Typography>
-              <Typography variant="caption" color="textSecondary">{b.totals.sessions90 ? `90 días: ${b.totals.sessions90} ${b.totals.sessions90 === 1 ? 'salida' : 'salidas'} · ${int(b.totals.km90)} km · ${int(b.totals.h90)} h` : 'Sin salidas en los últimos 90 días'}</Typography>
+              <Label component="h2">Kilómetros por semana</Label>
+              <Typography variant="body2" color="textSecondary">{b.totals.sessions90 ? `90 días: ${b.totals.sessions90} ${b.totals.sessions90 === 1 ? 'salida' : 'salidas'} · ${int(b.totals.km90)} km · ${int(b.totals.h90)} h` : 'Sin salidas en los últimos 90 días'}</Typography>
             </Stack>
-            {b.weeks.some((w) => w.km) && <BarChart height={200} sx={chartSx} grid={{ horizontal: true }} borderRadius={5} hideLegend
+            {b.weeks.some((w) => w.km) && <BarChart height={200} sx={chartSx} grid={{ horizontal: true }} borderRadius={4} hideLegend
               xAxis={[bandAxis(b.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean, width: 44 }]}
               series={[{ data: b.weeks.map((w) => w.km), label: 'Km', color, valueFormatter: (v) => `${dec1(v)} km` }]} />}
             <Box sx={{ mt: 1 }}>
               {b.sessions.slice(-6).reverse().map((s, i) => (
                 <Stack key={s.id} direction="row" spacing={1.5} {...press(() => go(`act-${s.id}`))}
-                  sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontSize: 14, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                  sx={{ py: 1.5, borderTop: i ? '1px solid var(--hair)' : 0, cursor: 'pointer', alignItems: 'baseline', fontSize: 14, color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
                   <Box sx={{ width: 52, flexShrink: 0 }}>{dateShort(toDate(s.d))}</Box>
                   <Box sx={{ flex: 1, minWidth: 0, color: 'text.primary' }}>{s.km ? `${dec1(s.km)} km` : `${int(s.min)} min`}{s.indoor ? <Box component="span" sx={{ color: 'text.secondary' }}> · rodillo</Box> : null}</Box>
                   <Box sx={{ whiteSpace: 'nowrap' }}>{s.kmh ? `${dec1(s.kmh)} km/h` : ''}</Box>

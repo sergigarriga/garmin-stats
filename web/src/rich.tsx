@@ -13,6 +13,6 @@ export function Rich({ children }: { children: string }): ReactNode {
   return parts.map((p, i) => {
     if (i % 2 === 0) return p;
     const own = p.startsWith('**');
-    return <Box key={i} component="b" sx={{ fontWeight: own ? 600 : 500, color: 'text.primary' }}>{own ? p.slice(2, -2) : p}</Box>;
+    return <Box key={i} component="b" sx={{ fontWeight: own ? 500 : 400, color: 'text.primary' }}>{own ? p.slice(2, -2) : p}</Box>;
   });
 }

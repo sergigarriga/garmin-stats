@@ -33,7 +33,7 @@ export function ActivityRow({ a, first, onOpen }: { a: Activity; first: boolean;
   const cat = useCat();
   return (
     <Stack direction="row" spacing={1.5} {...press(onOpen)}
-      sx={{ alignItems: 'center', py: 1.5, cursor: 'pointer', borderTop: first ? 0 : 1, borderColor: 'divider', minWidth: 0 }}>
+      sx={{ alignItems: 'center', py: 1.75, cursor: 'pointer', borderTop: first ? 0 : '1px solid var(--hair)', minWidth: 0 }}>
       <IconBubble color={SPORTS[a.group]?.[mode] ?? cat('training')} size={36}><SportIcon group={a.group} /></IconBubble>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ lineHeight: 1.35 }}>{a.name ?? a.group}</Typography>

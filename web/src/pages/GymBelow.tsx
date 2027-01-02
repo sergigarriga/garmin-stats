@@ -10,13 +10,13 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { alpha } from '@mui/material/styles';
 import { BarChart, SparkLineChart } from '../later';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
 import { toDate, type GarminData } from '../data';
 import { dateShort, dec1, int } from '../format';
 import { useCat, useResolvedMode } from '../theme';
 import { bandAxis, yClean } from '../charts';
+import { Figure, Label } from '../figures';
 import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
 import { chartSx, TABLE_SX } from '../cards';
 import { kg } from './Gym';
@@ -34,6 +34,7 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
   const cat = useCat();
   const mode = useResolvedMode();
   const small = useMediaQuery('(max-width:599px)');
+  const wide = useMediaQuery('(min-width:900px)');  // al lado de la lista de músculos: igual de alta
   const color = cat('training');
   const muscles = g.muscles.filter((m) => g.weeks.some((w) => w.muscles[m.key]));
   const maxAvg = Math.max(12, ...g.muscleAvg4w.map((m) => m.sets));
@@ -41,33 +42,32 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
   const recent = data.activities.filter((a) => a.type === 'strength_training').slice(-6).reverse();
   return (
     <>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1.4fr' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1.4fr' } }}>
         <Card data-new="gym" sx={{ ...CARD_SX }}>
-          <Typography variant="subtitle1">Series por músculo</Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>Media semanal del último mes</Typography>
+          <Label component="h2" note="media del último mes" sx={{ mb: 2.5 }}>Series por músculo</Label>
           {g.muscleAvg4w.length ? (
-            <Stack spacing={1.5}>
+            <Stack spacing={2.5}>
               {g.muscleAvg4w.map((m) => {
                 const c = (MUSCLE_COLOR[m.muscle] ?? MUSCLE_COLOR.fullbody)[mode === 'dark' ? 1 : 0];
                 return (
                   <Box key={m.muscle}>
-                    <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
                       <Typography variant="body2">{m.label}</Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{dec1(m.sets)}</Typography>
+                      <Typography variant="body2">{dec1(m.sets)}</Typography>
                     </Stack>
-                    <Box sx={{ height: 8, borderRadius: 999, bgcolor: alpha(c, 0.15), overflow: 'hidden' }}>
-                      <Box sx={{ height: '100%', width: `${Math.min(100, (m.sets / maxAvg) * 100)}%`, bgcolor: c, borderRadius: 999 }} />
+                    <Box sx={{ height: 4, borderRadius: 999, bgcolor: 'var(--block-off)', overflow: 'hidden' }}>
+                      <Box className="gs-grow-x" sx={{ height: '100%', width: `${Math.min(100, (m.sets / maxAvg) * 100)}%`, bgcolor: c, borderRadius: 999 }} />
                     </Box>
                   </Box>
                 );
               })}
-              <Typography variant="caption" color="textSecondary">Para ganar fuerza: 6-12 series por músculo y semana.</Typography>
+              <Typography variant="body2" color="textSecondary">Para ganar fuerza: 6-12 series por músculo y semana.</Typography>
             </Stack>
           ) : <Typography color="textSecondary">Sin series en las últimas 4 semanas.</Typography>}
         </Card>
         <Card sx={{ ...CARD_SX }}>
-          <Typography variant="subtitle1">Series por semana</Typography>
-          <BarChart height={260} sx={chartSx} grid={{ horizontal: true }} borderRadius={4}
+          <Label component="h2" sx={{ mb: 1 }}>Series por semana</Label>
+          <BarChart height={wide ? 460 : 260} sx={chartSx} grid={{ horizontal: true }} borderRadius={4}
             xAxis={[bandAxis(g.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean, width: 32 }]}
             slotProps={{ legend: { position: { vertical: 'bottom', horizontal: 'start' } } }}
             series={muscles.map((m) => ({
@@ -78,7 +78,7 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
       </Box>
 
       <SectionTitle>Récords por ejercicio</SectionTitle>
-      <Card>
+      <Box sx={{ borderTop: '1px solid var(--hair)' }}>
         <TableContainer>
           <Table size="small" sx={TABLE_SX}>
             <TableHead>
@@ -94,11 +94,11 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
               {g.records.map((r) => (
                 <TableRow key={r.ex} hover sx={{ cursor: r.best ? 'pointer' : 'default' }} onClick={() => r.best && go(`act-${r.best.id}`)}>
                   <TableCell>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>{r.ex}</Typography>
+                    <Typography>{r.ex}</Typography>
                     <Typography variant="caption" color="textSecondary">{r.label}{small && r.best ? ` · ${r.best.reps} × ${kg(r.best.kg)} kg` : ''}</Typography>
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-                    {r.best ? <><b>{kg(r.best.e1rm)} kg</b><Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>{day(r.best.d)}</Typography></>
+                    {r.best ? <><Figure value={kg(r.best.e1rm)} unit="kg" size={20} /><Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>{day(r.best.d)}</Typography></>
                       : <Typography variant="body2" color="textSecondary">{r.maxReps ? `máx ${r.maxReps} rep.` : '–'}</Typography>}
                   </TableCell>
                   {!small && <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{r.best ? `${r.best.reps} × ${kg(r.best.kg)} kg` : r.maxKg ? `${r.maxKg.reps} × ${kg(r.maxKg.kg)} kg` : '–'}</TableCell>}
@@ -113,19 +113,19 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
             </TableBody>
           </Table>
         </TableContainer>
-        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', px: { xs: 2, sm: 3 }, py: 1.5, borderTop: 1, borderColor: 'divider' }}>
+        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', py: 1.5 }}>
           1RM: el peso que podrías levantar una sola vez.
         </Typography>
-      </Card>
+      </Box>
 
       <SectionTitle>Últimas sesiones</SectionTitle>
-      <Card sx={{ py: 0.5 }}>
+      <Box sx={{ borderTop: '1px solid var(--hair)', borderBottom: '1px solid var(--hair)' }}>
         {recent.map((a, i) => {
           const sets = (a.sets ?? []).filter((s) => s.ex !== 'Calentamiento');
           const exs = [...new Set(sets.map((s) => s.ex))];
           const tonnage = sets.reduce((t, s) => t + (s.kg ?? 0) * s.reps, 0);
           return (
-            <Box key={a.id} {...press(() => go(`act-${a.id}`))} sx={{ mx: { xs: 2, sm: 3 }, py: 1.5, cursor: 'pointer', display: 'flex', gap: 1.5, alignItems: 'center', borderTop: i ? 1 : 0, borderColor: 'divider' }}>
+            <Box key={a.id} {...press(() => go(`act-${a.id}`))} sx={{ py: 1.75, cursor: 'pointer', display: 'flex', gap: 1.5, alignItems: 'center', borderTop: i ? '1px solid var(--hair)' : 0 }}>
               <IconBubble color={color} size={36}><FitnessCenterRounded /></IconBubble>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography sx={{ lineHeight: 1.35 }}>{a.name ?? 'Fuerza'} · {dateShort(new Date(a.start))}</Typography>
@@ -136,7 +136,7 @@ export default function GymBelow({ data, g, go }: { data: GarminData; g: NonNull
             </Box>
           );
         })}
-      </Card>
+      </Box>
     </>
   );
 }

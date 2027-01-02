@@ -1,3 +1,6 @@
+import { createElement } from 'react';
+import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
+import RadioButtonUncheckedRounded from '@mui/icons-material/RadioButtonUncheckedRounded';
 import { createTheme, useColorScheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import type {} from '@mui/x-charts/themeAugmentation';
@@ -45,19 +48,22 @@ export const SPORTS: Record<string, { light: string; dark: string }> = {
 };
 
 /**
- * Radios de toda la app: redondeado, sin pasarse. Lo de dentro siempre algo menos que lo de fuera.
- * `card` tarjetas · `box` cajas dentro de tarjetas, avisos y campos · `control` botones, opciones y cuadros de icono ·
- * `seg` carril de un selector (deja 4 px a `control`) · `tag` etiquetas pequeñas · `dialog` diálogos y barra inferior.
- * Las barras de progreso, los puntos y las fotos de perfil van redondos del todo (999 o 50 %).
- * Espacios: rejilla de 4 px. 16 entre tarjetas, 32 antes de un título de sección y 12 entre el título y su tarjeta.
+ * Aspecto: letra Outfit fina, cifras grandes y delgadas (la principal de cada pantalla, de puntos: figures.tsx), bordes de un
+ * pelo, esquinas suaves y mucho aire. Los colores son los de siempre: olivo, crema y uno por categoría.
  *
- * Un tamaño por función, y nada más (el peso y el gris marcan el resto):
- * 28/600 título de página (32 en ordenador) · 20/600 título de sección · 16/600 título de tarjeta · 16 y 14 texto ·
- * 13 gris notas y rótulos · 12 ejes de gráficas. Cifras: 36 la principal de la pantalla, 28 la de una tarjeta, 24 y 20 las demás.
+ * Esquinas: suaves, sin píldoras, y lo de dentro siempre algo menos que lo de fuera. `card` tarjetas · `box` cajas dentro de tarjetas,
+ * avisos y campos · `control` botones y opciones · `seg` carril de un selector y `chip` su ficha (4 px menos) · `tag` etiquetas ·
+ * `dialog` ventanas y barra de abajo. Solo van redondos los botones de un icono, los puntos y las barras finas.
+ * Espacios: 24 al borde de la pantalla, entre tarjetas y por dentro; 12 entre casillas pequeñas; 48 entre secciones (ui.tsx).
+ *
+ * Un tamaño por función, y nada más (el gris y el tamaño marcan el orden; la negrita, no):
+ * 32/300 titular de página (40 en ordenador), que dice la conclusión · 24/300 título de ventana · 16/400 título de tarjeta y texto ·
+ * 14 texto de apoyo · 13 gris notas · 12 en mayúsculas espaciadas, rótulos de sección · 12 ejes de gráficas.
+ * Cifras, siempre finas (300): 68 de puntos la principal, 40, 26 y 20 las demás.
  * El color solo dice algo: verde o rojo = bien u ojo; el de la categoría, en su icono y su gráfica, no en el texto.
  * Gris: `color="textSecondary"` en Typography. `color="text.secondary"` no hace nada en MUI 9 (sale en negro).
  */
-export const R = { card: '16px', box: '12px', control: '10px', seg: '14px', tag: '6px', dialog: '20px' } as const;
+export const R = { card: '18px', box: '12px', control: '12px', seg: '13px', chip: '9px', tag: '7px', dialog: '22px' } as const;
 
 /**
  * Tamaño de letra que sigue el ajuste del iPhone (index.html pone en `<html>` 16 px + lo que se haya subido o bajado).
@@ -77,19 +83,19 @@ const buttonIcon = (size?: string) => {
 };
 
 /** Color del carril de los selectores (pestañas y rangos). */
-export const TRACK = 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)';
+export const TRACK = 'var(--track)';
 /** Ficha elegida dentro del carril: blanca en claro y un gris más claro que la tarjeta en oscuro (si no, no se ve). */
 export const SEG_CHIP = 'var(--seg-chip)';
 /** Selector con carril: las opciones van juntas y la elegida es una ficha. Se usa con el componente `Seg` (liquid.tsx). */
 export const SEG_SX = {
-  p: 0.5, gap: 0.5, flexWrap: 'nowrap', borderRadius: R.seg, bgcolor: TRACK,
-  '& .MuiToggleButton-root': { border: '0 !important', bgcolor: 'transparent', minHeight: '0 !important', fontSize: fsMax(14, 5.1),
+  p: 0.5, gap: 0.5, flexWrap: 'nowrap', borderRadius: R.seg, bgcolor: TRACK, boxShadow: 'inset 0 0 0 1px var(--hair)',
+  '& .MuiToggleButton-root': { border: '0 !important', bgcolor: 'transparent', backgroundImage: 'none', color: 'text.secondary', minHeight: '0 !important', fontSize: fsMax(14, 5.1),
     '&::after': { content: '""', position: 'absolute', inset: '-4px 0' } },  // el borde del carril también cuenta como botón
-  '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'transparent !important' },
+  '& .MuiToggleButton-root.Mui-selected': { bgcolor: 'transparent !important', color: 'text.primary' },
   // La ficha la coloca `Seg` (liquid.tsx): se estira hacia la opción nueva
   position: 'relative', isolation: 'isolate',
   '&::before': { content: '""', position: 'absolute', zIndex: -1, top: 4, bottom: 4, left: 'var(--seg-l, 4px)', right: 'var(--seg-r, 50%)', opacity: 'var(--seg-o, 0)',
-    borderRadius: R.control, bgcolor: SEG_CHIP, boxShadow: '0 1px 4px rgba(0,0,0,.12)' },
+    borderRadius: R.chip, bgcolor: SEG_CHIP, boxShadow: 'var(--chip-edge)' },
   '&[data-dir="r"]::before': { transition: 'left 500ms cubic-bezier(.3, 1.3, .5, 1), right 260ms cubic-bezier(.2, .9, .3, 1)' },
   '&[data-dir="l"]::before': { transition: 'left 260ms cubic-bezier(.2, .9, .3, 1), right 500ms cubic-bezier(.3, 1.3, .5, 1)' },
 } as const;
@@ -119,7 +125,7 @@ export function useCat() {
 /** `n` columnas iguales; con la letra muy grande, las que quepan (la segunda cuenta es 0 con el tamaño normal). */
 export const cols = (n: number) => `repeat(auto-fill, minmax(max(${(100 / (n + 1)).toFixed(3)}% + 1px, min(100%, (1rem - 16px) * 16)), 1fr))`;
 
-const font = '"Google Sans Flex Variable", "Google Sans", Roboto, system-ui, -apple-system, sans-serif';
+const font = 'Outfit, system-ui, -apple-system, Roboto, sans-serif';
 
 const CHART_MARGIN = { top: 12, right: 8, bottom: 0, left: 0 };
 const LEGEND = { legend: { position: { horizontal: 'start' as const } } };
@@ -164,37 +170,48 @@ export const makeTheme = () => createTheme({
   typography: {
     fontFamily: font,
     ...{ pxToRem: fs },  // los tamaños propios de MUI (no está en sus tipos)
-    h3: { fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.15 },
-    h4: { fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1.2 },
-    h5: { fontWeight: 600, letterSpacing: '-0.01em', lineHeight: 1.25 },
-    h6: { fontWeight: 600, fontSize: fs(20), letterSpacing: '-0.01em', lineHeight: 1.3 },
-    subtitle1: { fontWeight: 600, lineHeight: 1.35 },
-    subtitle2: { fontWeight: 500, lineHeight: 1.4 },
+    h3: { fontWeight: 300, letterSpacing: '-0.025em', lineHeight: 1.15 },
+    h4: { fontWeight: 300, letterSpacing: '-0.025em', lineHeight: 1.18 },
+    h5: { fontWeight: 300, letterSpacing: '-0.02em', lineHeight: 1.25 },
+    h6: { fontWeight: 300, fontSize: fs(22), letterSpacing: '-0.015em', lineHeight: 1.28 },
+    subtitle1: { fontWeight: 400, lineHeight: 1.4 },
+    subtitle2: { fontWeight: 400, lineHeight: 1.4 },
     body1: { lineHeight: 1.5 },
     body2: { lineHeight: 1.45 },
     caption: { display: 'inline-block', fontSize: fs(13), lineHeight: 1.4, letterSpacing: 0 },
-    overline: { display: 'inline-block', fontSize: fs(13), fontWeight: 500, lineHeight: 1.4, letterSpacing: 0, textTransform: 'none' },
-    button: { textTransform: 'none', fontWeight: 500, letterSpacing: 0 },
+    // Rótulo: mayúsculas pequeñas y espaciadas
+    // (con la letra del iPhone muy grande crece menos que el texto, como los pies de foto de iOS)
+    overline: { display: 'inline-block', fontSize: fsMax(12, 5.4), fontWeight: 400, lineHeight: 1.5, letterSpacing: '0.14em', textTransform: 'uppercase' },
+    button: { textTransform: 'none', fontWeight: 400, letterSpacing: '0.005em' },
   },
   // Todo lo que se abre o se mueve arranca rápido y frena suave
   transitions: { easing: { easeInOut: 'cubic-bezier(.22, 1, .36, 1)', easeOut: 'cubic-bezier(.22, 1, .36, 1)' } },
   components: {
     MuiCssBaseline: { styleOverrides: {
-      'b, strong': { fontWeight: 600 },
+      'b, strong': { fontWeight: 500 },
       // Con el teclado, marco bien visible en lo que está elegido (los campos ya tienen el suyo)
       ':is(button, a, summary, [role="button"], [tabindex="0"], .MuiButtonBase-root):focus-visible': {
         outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: 2 },
       '.MuiChartsSurface-root:has(> [tabindex="0"]:focus-visible)': {  // una gráfica: se recorre con las flechas
         outline: '2px solid var(--mui-palette-primary-main)', outlineOffset: 2, borderRadius: 8 },
-      // `--glass-edge`: luz en el borde de las piezas de cristal (arriba fuerte, alrededor suave)
-      ':root': { '--seg-chip': '#FFFFFF',
-        '--glass-edge': 'inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.45), inset 0 -10px 16px -12px rgba(255,255,255,.7), 0 0 0 0.5px rgba(0,0,0,.08)' },
-      '[data-mui-color-scheme="dark"]': { '--seg-chip': '#3A3C3F',
-        '--glass-edge': 'inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -10px 16px -12px rgba(255,255,255,.10), 0 0 0 0.5px rgba(0,0,0,.5)' },
+      // `--card`: la superficie de una tarjeta (deja pasar la luz del fondo) · `--hair`: borde de un pelo · `--glow`: la luz de arriba ·
+      // `--glass-edge`: luz en el borde de las piezas de cristal · `--good`/`--watch`: bien u ojo
+      ':root': { '--window': '#F8F6F1', '--seg-chip': '#FFFFFF', '--nav-on': 'rgba(31,31,31,.06)', '--hair': 'rgba(31,31,31,.10)', '--track': 'rgba(31,31,31,.045)', '--block-off': 'rgba(31,31,31,.05)',
+        '--chip-edge': '0 0 0 1px rgba(31,31,31,.07), 0 2px 6px rgba(31,31,31,.07)',
+        '--card': 'linear-gradient(175deg, #FFFFFF, rgba(255,255,255,.66))', '--good': '#146C2E', '--watch': '#BF4522',
+        '--glow': 'radial-gradient(85% 300px at 26% 210px, rgba(255,255,255,.95), rgba(255,255,255,0) 100%)',
+        '--glass-edge': 'inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.45), 0 0 0 1px rgba(31,31,31,.08)' },
+      '[data-mui-color-scheme="dark"]': { '--window': '#161718', '--seg-chip': '#2C2D2F', '--nav-on': 'rgba(0,0,0,.34)', '--hair': 'rgba(255,255,255,.13)', '--track': 'rgba(255,255,255,.045)', '--block-off': 'rgba(255,255,255,.06)',
+        '--chip-edge': 'inset 0 1px 0 rgba(255,255,255,.18), 0 0 0 1px rgba(255,255,255,.10)',
+        '--card': 'linear-gradient(175deg, rgba(255,255,255,.085), rgba(255,255,255,.035))', '--good': '#6DD58C', '--watch': '#F08A66',
+        '--glow': 'radial-gradient(85% 320px at 26% 220px, rgba(160,172,128,.20), rgba(160,172,128,0) 100%)',
+        '--glass-edge': 'inset 0 1px 0 rgba(255,255,255,.20), inset 0 0 0 1px rgba(255,255,255,.10), 0 0 0 1px rgba(0,0,0,.4)' },
     } },
     // Los títulos de tarjeta son títulos de verdad para un lector de pantalla (y sin saltarse niveles); lo demás, texto.
     MuiTypography: { defaultProps: { variantMapping: { h5: 'h2', h6: 'h2', subtitle1: 'h2', subtitle2: 'p' } } },
     MuiCircularProgress: { defaultProps: { 'aria-label': 'Cargando' } },
+    // Casillas redondas: un círculo vacío que se llena
+    MuiCheckbox: { defaultProps: { icon: createElement(RadioButtonUncheckedRounded), checkedIcon: createElement(CheckCircleRounded) } },
     MuiLinearProgress: { defaultProps: { 'aria-label': 'Progreso' } },
     // Separación con `gap`: así lo que salta de línea o va tras un campo oculto no queda sangrado
     MuiStack: { defaultProps: { useFlexGap: true } },
@@ -204,21 +221,29 @@ export const makeTheme = () => createTheme({
       styleOverrides: {
         root: {
           borderRadius: R.card,
-          border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 7%, transparent)',
+          backgroundColor: 'transparent', backgroundImage: 'var(--card)',
+          border: '1px solid var(--hair)',
           transition: 'transform .22s cubic-bezier(.22, 1, .36, 1), box-shadow .22s ease, border-color .2s ease',
         },
       },
     },
+    // La principal, lisa en olivo; las demás, con borde de un pelo y letra del color del texto
     MuiButton: {
+      defaultProps: { disableElevation: true },
       styleOverrides: {
         startIcon: ({ ownerState }) => buttonIcon(ownerState.size),
         endIcon: ({ ownerState }) => buttonIcon(ownerState.size),
-        sizeLarge: { fontSize: fs(16) },
+        sizeLarge: { fontSize: fs(16), minHeight: 54, paddingInline: 24 },
+        sizeMedium: { minHeight: 44, paddingInline: 20 },
+        sizeSmall: { fontSize: fs(14), paddingInline: 14 },
+        outlined: { borderColor: 'var(--hair)', backgroundImage: 'var(--card)', '&:hover': { borderColor: 'color-mix(in srgb, var(--mui-palette-text-primary) 35%, transparent)' } },
+        text: { paddingInline: 12 },
         root: {
           borderRadius: R.control,
           transition: 'transform .18s cubic-bezier(.22, 1, .36, 1), background-color .18s ease, border-color .18s ease, box-shadow .18s ease',
+          '&.MuiButton-outlinedPrimary:not(.Mui-disabled)': { color: 'var(--mui-palette-text-primary)' },
           '&:active': { transform: 'scale(0.97)' },
-          [TOUCH]: { minHeight: 36, ...zone(`${OUT} 0`) },
+          [TOUCH]: { minHeight: 36, ...zone(`${OUT} 0`), '&.MuiButton-sizeMedium': { minHeight: 44 }, '&.MuiButton-sizeLarge': { minHeight: 54 } },
         },
       },
     },
@@ -236,7 +261,7 @@ export const makeTheme = () => createTheme({
         root: {
           alignItems: 'center',
           borderRadius: R.box,
-          border: '1px solid color-mix(in srgb, currentColor 16%, transparent)',
+          border: '1px solid var(--hair)', backgroundColor: 'transparent', backgroundImage: 'var(--card)', color: 'var(--mui-palette-text-primary)',
         },
         action: {
           paddingTop: 0,
@@ -251,23 +276,44 @@ export const makeTheme = () => createTheme({
     MuiDialog: {
       styleOverrides: {
         paper: ({ theme }) => ({
-          borderRadius: R.dialog,
-          '&:not(.MuiDialog-paperFullScreen)': { animation: 'gsPop 420ms cubic-bezier(.3, 1.25, .5, 1)' },
+          borderRadius: R.dialog, backgroundColor: 'var(--window)',
+          // Cerrar: círculo gris pequeño, como en iOS (la zona de toque sigue siendo de 48 px)
+          '& .MuiIconButton-root[aria-label="Cerrar"]': { width: 34, height: 34, flexShrink: 0, backgroundColor: 'var(--hair)', color: 'var(--mui-palette-text-secondary)', '& svg': { fontSize: 19 } },
+          '&.MuiDialog-paperFullScreen': { borderRadius: 0 },
+          '&:not(.MuiDialog-paperFullScreen)': { animation: 'gsPop 420ms cubic-bezier(.3, 1.25, .5, 1)',
+            '@media (max-width: 599px)': { margin: 16, width: 'calc(100% - 32px)', maxHeight: 'calc(100% - 32px)' } },
           ...theme.applyStyles('dark', {
             border: '1px solid rgba(255,255,255,0.08)',
           }),
         }),
       },
     },
+    MuiDialogTitle: { styleOverrides: { root: { padding: '24px var(--edge) 16px', fontSize: fsMax(24, 8) } } },
+    MuiDialogContent: { styleOverrides: { root: { padding: '0 var(--edge) var(--edge)' } } },
+    MuiDialogActions: { styleOverrides: { root: { padding: '12px var(--edge) var(--edge)' } } },
+    // Interruptor como el de iOS
+    MuiSwitch: {
+      styleOverrides: {
+        root: {
+          width: 50, height: 30, padding: 0, flexShrink: 0,
+          '& .MuiSwitch-switchBase': { padding: 0, margin: 2, '&:hover': { backgroundColor: 'transparent' },
+            '&.Mui-checked': { transform: 'translateX(20px)', color: 'var(--mui-palette-primary-contrastText)',
+              '& + .MuiSwitch-track': { opacity: 1, backgroundColor: 'var(--mui-palette-primary-main)' } } },
+          '& .MuiSwitch-thumb': { width: 26, height: 26, boxShadow: '0 1px 4px rgba(0,0,0,.25)' },
+          '& .MuiSwitch-track': { borderRadius: 999, opacity: 1, backgroundColor: 'color-mix(in srgb, var(--mui-palette-text-primary) 34%, transparent)' },
+          '&.MuiSwitch-sizeSmall': { width: 42, height: 26, '& .MuiSwitch-thumb': { width: 22, height: 22 }, '& .MuiSwitch-switchBase': { padding: 0, '&.Mui-checked': { transform: 'translateX(16px)' } } },
+        },
+      },
+    },
     MuiAppBar: { defaultProps: { elevation: 0, color: 'transparent' } },
     MuiTab: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 500, fontSize: fs(14), minHeight: 48, borderRadius: R.control },
+        root: { textTransform: 'none', fontWeight: 400, fontSize: fs(14), minHeight: 48, borderRadius: R.control },
       },
     },
     MuiToggleButton: {
       styleOverrides: {
-        root: { textTransform: 'none', fontWeight: 500, fontSize: fs(14), lineHeight: 1.45, paddingInline: 12, paddingBlock: 6, [TOUCH]: { paddingBlock: 10, minHeight: 44 } },
+        root: { textTransform: 'none', fontWeight: 400, fontSize: fs(14), lineHeight: 1.45, paddingInline: 14, paddingBlock: 6, [TOUCH]: { paddingBlock: 10, minHeight: 44 } },
       },
     },
     // Opciones sueltas (lo normal). Para el selector con carril, añadir SEG_SX.
@@ -276,19 +322,22 @@ export const makeTheme = () => createTheme({
         root: {
           gap: 8, flexWrap: 'wrap',
           '& .MuiToggleButton-root': {
-            borderRadius: `${R.control} !important`, border: '1px solid var(--mui-palette-divider) !important', marginLeft: '0 !important',
-            color: 'var(--mui-palette-text-secondary)', backgroundColor: 'var(--mui-palette-background-paper)', whiteSpace: 'nowrap',
+            borderRadius: `${R.control} !important`, border: '1px solid var(--hair) !important', marginLeft: '0 !important',
+            color: 'var(--mui-palette-text-primary)', backgroundColor: 'transparent', backgroundImage: 'var(--card)', whiteSpace: 'nowrap',
           },
           '& .MuiToggleButton-root.Mui-selected': {
-            color: 'var(--mui-palette-primary-main)', borderColor: 'var(--mui-palette-primary-main) !important',
-            backgroundColor: 'color-mix(in srgb, var(--mui-palette-primary-main) 12%, var(--mui-palette-background-paper)) !important',
+            color: 'var(--mui-palette-primary-contrastText)', borderColor: 'transparent !important', backgroundImage: 'none',
+            backgroundColor: 'var(--mui-palette-primary-main) !important',
           },
         },
       },
     },
     // Los iconos crecen con la letra, con tope para que quepan en sus cuadritos
     MuiSvgIcon: { styleOverrides: { fontSizeSmall: { fontSize: `min(${fs(20)}, 26px)` }, fontSizeMedium: { fontSize: `min(${fs(24)}, 32px)` } } },
-    MuiChip: { styleOverrides: { sizeSmall: { minHeight: 24 }, root: { height: 'auto', minHeight: 32, fontWeight: 500, borderRadius: 8, '&.MuiChip-clickable': { position: 'relative', [TOUCH]: zone(`${OUT} 0`) } } } },
+    MuiChip: { styleOverrides: { sizeSmall: { minHeight: 24 }, root: { height: 'auto', minHeight: 32, fontSize: fs(14), fontWeight: 400, borderRadius: R.tag,
+      '&.MuiChip-outlined.MuiChip-colorDefault': { borderColor: 'var(--hair)', backgroundImage: 'var(--card)' },
+      '&.MuiChip-clickable:not(.MuiChip-sizeSmall)': { minHeight: 40, paddingInline: 4, borderRadius: R.control },
+      '&.MuiChip-clickable': { position: 'relative', [TOUCH]: zone(`${OUT} 0`) } } } },
     // Etiqueta de un campo relleno: centrada sobre el borde también con la letra grande
     MuiInputLabel: { styleOverrides: { root: { '&.MuiInputLabel-outlined.MuiInputLabel-shrink': { transform: 'translate(14px, calc(-9px - (1rem - 16px) * .54)) scale(.75)' } } } },
     MuiOutlinedInput: { styleOverrides: { root: { borderRadius: R.box,
@@ -333,7 +382,7 @@ export const makeTheme = () => createTheme({
     MuiSnackbarContent: {
       styleOverrides: {
         root: ({ theme }) => ({
-          borderRadius: R.box, backgroundColor: '#303030', color: '#F2F2F2', fontWeight: 500, boxShadow: 'none',
+          borderRadius: R.box, backgroundColor: '#303030', color: '#F2F2F2', fontWeight: 400, boxShadow: 'none',
           ...theme.applyStyles('dark', { backgroundColor: '#E3E3E3', color: '#1F1F1F' }),
         }),
       },

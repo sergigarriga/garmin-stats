@@ -1,6 +1,5 @@
 // Tu día y Semana, lo que queda por debajo de la primera pantalla.
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
 import Favorite from '@mui/icons-material/Favorite';
 import MonitorHeart from '@mui/icons-material/MonitorHeart';
 import SelfImprovement from '@mui/icons-material/SelfImprovement';
@@ -10,7 +9,7 @@ import FitnessCenter from '@mui/icons-material/FitnessCenter';
 import { mean, type Activity, type GarminData, type Day } from '../data';
 import { dateShort, int, dec1 } from '../format';
 import { cols, useCat } from '../theme';
-import { CARD_SX, SectionTitle } from '../ui';
+import { SectionTitle } from '../ui';
 import { MetricCard } from '../cards';
 import { ActivityRow } from './sport';
 import { WeekCard } from './WeekCard';
@@ -52,7 +51,7 @@ export function DayBelow({ data, go }: { data: GarminData; go: (tab: string) => 
       )}
 
       <SectionTitle>Tus métricas</SectionTitle>
-      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), lg: 'repeat(3, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 3 }, gridTemplateColumns: { xs: cols(2), lg: 'repeat(3, 1fr)' } }}>
         <MetricCard icon={<Favorite />} color={cat('heart')} label="FC en reposo" help="rhr" value={latest?.rhr != null ? int(latest.rhr) : '—'} unit={latest?.rhr != null ? 'lpm' : undefined}
           delta={(() => { const v = vs30(days, latest, (d) => d.rhr); return v != null ? { value: v, unit: 'lpm', goodWhen: 'down' as const } : undefined; })()}
           spark={series(days, (d) => d.rhr)} onClick={() => go('corazon')} />
@@ -62,13 +61,13 @@ export function DayBelow({ data, go }: { data: GarminData; go: (tab: string) => 
         <MetricCard icon={<SelfImprovement />} color={cat('stress')} label="Estrés medio" help="stress" value={latest?.stress != null ? int(latest.stress) : '—'} unit={latest?.stress != null ? '/ 100' : undefined}
           delta={(() => { const v = vs30(days, latest, (d) => d.stress); return v != null ? { value: v, goodWhen: 'down' as const } : undefined; })()}
           spark={series(days, (d) => d.stress)} onClick={() => go('corazon')} />
-        <MetricCard icon={<Bolt />} color={cat('activity')} label="Intensidad · 7 días" help="intensity" value={int(imWeek)} unit="/ 150"
-          caption={imWeek >= 150 ? 'Objetivo semanal cumplido' : `Te faltan ${int(150 - imWeek)} min para el objetivo de la OMS`}
+        <MetricCard icon={<Bolt />} color={cat('activity')} label="Intensidad" help="intensity" value={int(imWeek)} unit="/ 150 min"
+          caption={imWeek >= 150 ? '7 días, objetivo cumplido' : `Te faltan ${int(150 - imWeek)} min para el objetivo de la OMS`}
           spark={days.slice(-30).map((d) => (d.imMod ?? 0) + 2 * (d.imVig ?? 0))} onClick={() => go('actividad')} />
         <MetricCard icon={<Speed />} color={cat('training')} label="VO2max" help="vo2max" value={dec1(vo2?.vo2)} unit="ml/kg/min"
           caption={vo2 ? `Última estimación del reloj · ${dateShort(new Date(vo2.start))}` : undefined}
           spark={data.activities.filter((a) => a.vo2 != null && isRun(a)).slice(-30).map((a) => a.vo2!)} onClick={() => go('entreno')} />
-        <MetricCard icon={<FitnessCenter />} color={cat('training')} label="Forma física (CTL)" help="ctl" value={int(loadDay?.ctl)}
+        <MetricCard icon={<FitnessCenter />} color={cat('training')} label="Forma física" help="ctl" value={int(loadDay?.ctl)}
           caption={loadDay?.acwr != null ? `Carga 7 d / 28 d: ${dec1(loadDay.acwr)}` : 'Sin carga reciente'}
           spark={series(days, (d) => d.ctl, 90)} onClick={() => go('entreno')} />
       </Box>
@@ -88,9 +87,9 @@ export function WeekBelow({ data, go }: { data: GarminData; go: (tab: string) =>
       <WeekCard data={data} />
 
       <SectionTitle>Actividades recientes</SectionTitle>
-      <Card sx={{ ...CARD_SX, py: { xs: 0.5, sm: 1 } }}>
+      <Box sx={{ borderTop: '1px solid var(--hair)' }}>
         {recent.map((a, i) => <ActivityRow key={a.id} a={a} first={!i} onOpen={() => go(`act-${a.id}`)} />)}
-      </Card>
+      </Box>
     </>
   );
 }

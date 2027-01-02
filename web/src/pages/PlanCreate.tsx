@@ -1,5 +1,4 @@
 // El formulario para crear el plan (también en la bienvenida).
-import LocalFireDepartmentRounded from '@mui/icons-material/LocalFireDepartmentRounded';
 import { useState } from 'react';
 import { haptic } from '../haptics';
 import Alert from '@mui/material/Alert';
@@ -15,9 +14,8 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Typography from '@mui/material/Typography';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import { isoLocal, type CoachView } from '../data';
-import { useCat } from '../theme';
 import { Seg } from '../liquid';
-import { CARD_SX, IconBubble } from '../ui';
+import { CARD_SX } from '../ui';
 import { TRI_GOALS, online, api, settle } from './PlanPage';
 
 export const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -52,7 +50,6 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
     setGoalTime('');
     if (k === 'tri') setInclude((v) => v.filter((x) => x !== 'Natación' && x !== 'Bici'));
   };
-  const cat = useCat();
   const submit = async () => {
     setBusy(true); setErr(null);
     const rules = [include.length ? `Incluir en la semana: ${include.join(', ')}.` : '', avoid.length ? `Evitar: ${avoid.join(', ')}.` : '']
@@ -63,16 +60,11 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
   };
   return (
     <Card sx={{ ...CARD_SX, maxWidth: 720 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2.5 }}>
-        <IconBubble color={cat('energy')} size={44}><AutoAwesomeRounded /></IconBubble>
+      <Typography variant="h6" sx={{ fontSize: 24 }}>Crea tu plan con IA</Typography>
+      <Typography color="textSecondary" sx={{ mt: 0.5, mb: 3 }}>Parte de tu forma real y se reajusta cada lunes.</Typography>
+      <Stack spacing={3}>
         <Box>
-          <Typography variant="h6">Crea tu plan con IA</Typography>
-          <Typography variant="body2" color="textSecondary">Parte de tu forma real y se reajusta cada lunes.</Typography>
-        </Box>
-      </Stack>
-      <Stack spacing={2.5}>
-        <Box>
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>Objetivo</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Objetivo</Typography>
           <Seg fullWidth value={tri ? 'tri' : 'run'} onChange={(_, v) => pickKind(v)} size="small" data-new="tri-plan"
             sx={{ mb: 1.5 }}>
             <ToggleButton value="run">Carrera a pie</ToggleButton>
@@ -88,62 +80,60 @@ export function CreateForm({ onDone, onSubmit, submitLabel, onSkip }: {
           <TextField label="Fecha de la carrera" type="date" value={date} onChange={(e) => setDate(e.target.value)} fullWidth
             error={!dateOk} helperText={dateOk ? undefined : 'Elige una fecha entre 2 y 30 semanas desde hoy.'}
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: dateMin, max: dateMax } }} />
-          <TextField label="Tiempo objetivo (opcional)" placeholder={tri?.time ?? '1:45:00'} helperText={tri ? 'Total, con las transiciones' : undefined} value={goalTime} onChange={(e) => setGoalTime(e.target.value)} fullWidth />
+          <TextField label="Tiempo objetivo" placeholder={tri?.time ?? '1:45:00'} helperText={tri ? 'Opcional. Total, con las transiciones' : 'Opcional'} value={goalTime} onChange={(e) => setGoalTime(e.target.value)} fullWidth />
         </Stack>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <Box sx={{ flex: 1 }}>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Días por semana</Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Días por semana</Typography>
             <ToggleButtonGroup exclusive value={days} onChange={(_, v) => v && setDays(v)} size="small"
               sx={{ '& .MuiToggleButton-root': { minWidth: 44 } }}>
               {(tri ? [4, 5, 6, 7] : [3, 4, 5, 6]).map((d) => <ToggleButton key={d} value={d}>{d}</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
-          <TextField select label={tri ? 'Día de la sesión más larga' : 'Día de la tirada larga'} value={longDay} onChange={(e) => setLongDay(e.target.value)} sx={{ flex: 1 }}>
+          <TextField select label={tri ? 'Día de la sesión larga' : 'Día de la tirada larga'} value={longDay} onChange={(e) => setLongDay(e.target.value)} sx={{ flex: 1 }}>
             {DAYS.map((d) => <MenuItem key={d} value={d}>{d[0].toUpperCase() + d.slice(1)}</MenuItem>)}
           </TextField>
         </Stack>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <Box sx={{ flex: 1 }}>
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Días de gimnasio</Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Días de gimnasio</Typography>
             <ToggleButtonGroup exclusive value={gymDays} onChange={(_, v) => v !== null && setGymDays(v)} size="small"
               sx={{ '& .MuiToggleButton-root': { minWidth: 44 } }}>
               {[0, 1, 2, 3, 4].map((d) => <ToggleButton key={d} value={d}>{d}</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
-          <TextField label="Objetivo de físico (opcional)" placeholder="Ganar definición, más fuerza…" value={bodyGoal}
+          <TextField label="Objetivo físico" helperText="Opcional" placeholder="Ganar definición, más fuerza…" value={bodyGoal}
             onChange={(e) => setBodyGoal(e.target.value)} sx={{ flex: 1 }} />
         </Stack>
         <Box>
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>Nivel</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Nivel</Typography>
           <ToggleButtonGroup exclusive value={ambition} onChange={(_, v) => v && setAmbition(v)} size="small">
             <ToggleButton value="realista">Realista</ToggleButton>
-            <ToggleButton value="exigente"><LocalFireDepartmentRounded sx={{ fontSize: 16, mr: 0.5 }} />Exigente: quiero un reto</ToggleButton>
+            <ToggleButton value="exigente">Exigente</ToggleButton>
           </ToggleButtonGroup>
         </Box>
         <Box>
-          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Reglas a tu medida</Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>Puedes combinar varias.</Typography>
-          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 1 }}>Quiero incluir</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Quiero incluir (puedes elegir varias)</Typography>
           <ToggleButtonGroup value={include} onChange={(_, v) => setInclude(v)} size="small"
-            sx={{ mb: 2 }}>
+            sx={{ mb: 3 }}>
             {['Natación', 'Bici', 'Cinta', 'Gimnasio (fuerza)', 'Yoga o movilidad', 'Caminar'].filter((o) => !tri || (o !== 'Natación' && o !== 'Bici')).map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
           </ToggleButtonGroup>
-          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 1 }}>Quiero evitar</Typography>
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Quiero evitar</Typography>
           <ToggleButtonGroup value={avoid} onChange={(_, v) => setAvoid(v)} size="small">
             {['Cuestas', 'Series', 'Correr días seguidos', 'Madrugar'].map((o) => <ToggleButton key={o} value={o}>{o}</ToggleButton>)}
           </ToggleButtonGroup>
         </Box>
-        <TextField label="Otras reglas o molestias (opcional)" placeholder={tri ? 'Ej.: piscina solo lunes y jueves, rodillo entre semana, bici larga el sábado…' : 'Ej.: nado 2 días, sin cuestas hasta junio, no puedo los martes…'} value={notes}
+        <TextField label="Otras reglas" helperText="Opcional. También molestias o lesiones" placeholder={tri ? 'Ej.: piscina solo lunes y jueves, rodillo entre semana, bici larga el sábado…' : 'Ej.: nado 2 días, sin cuestas hasta junio, no puedo los martes…'} value={notes}
           onChange={(e) => setNotes(e.target.value)} multiline minRows={2} />
         {err && <Alert severity="error">{err}</Alert>}
         {!online && <Alert severity="info">Para crear el plan abre la web desde http://localhost:8765.</Alert>}
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 1 }}>
           <Button variant="contained" size="large" disabled={busy || !online || !dateOk} onClick={submit}
-            sx={{ px: 3, boxShadow: 'none' }}
+            sx={{ flex: '1 1 200px' }}
             startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <AutoAwesomeRounded />}>
             {busy ? (onSubmit ? 'Guardando…' : 'Diseñando tu plan… (1-3 min)') : (submitLabel ?? 'Crear plan')}
           </Button>
-          {onSkip && <Button onClick={onSkip} disabled={busy}>Ahora no</Button>}
+          {onSkip && <Button onClick={onSkip} disabled={busy} sx={{ flex: '1 1 auto' }}>Ahora no</Button>}
         </Stack>
       </Stack>
     </Card>

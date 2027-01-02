@@ -5,13 +5,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import IconButton from '@mui/material/IconButton';
-import LinearProgress from '@mui/material/LinearProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { alpha } from '@mui/material/styles';
 import { BarChart, LineChart } from '../later';
 import AddAPhotoRounded from '@mui/icons-material/AddAPhotoRounded';
 import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
@@ -19,12 +16,12 @@ import ReplayRounded from '@mui/icons-material/ReplayRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
-import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import BoltRounded from '@mui/icons-material/BoltRounded';
 import { isoLocal, toDate, type GarminData, type Range } from '../data';
 import { dateLong, dec1, int } from '../format';
 import { bandAxis, timeAxis, yClean } from '../charts';
-import { CATEGORY, R, useResolvedMode } from '../theme';
+import { CATEGORY, useResolvedMode } from '../theme';
+import { Figure, Hero } from '../figures';
 import { CARD_SX, IconBubble, PageHeader, SectionTitle, press } from '../ui';
 import { ChartCard, RangeToggle, chartSx } from '../cards';
 import { ShoppingEntryCard } from './ShoppingEntry';
@@ -59,22 +56,29 @@ export function defaultMeal(d = new Date()): Meal {
 function MacroBar({ label, grams, kcalShare, color, extra }: { label: string; grams?: number | null; kcalShare?: number | null; color: string; extra?: ReactNode }) {
   return (
     <Box>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
-        <Typography variant="body2" sx={{ fontWeight: 500 }}>{label}</Typography>
-        <Typography variant="body2" color="textSecondary">{g1(grams)}{kcalShare != null ? ` · ${Math.round(kcalShare)} %` : ''}</Typography>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', mb: 1 }}>
+        <Typography>{label}</Typography>
+        <Typography variant="body2" color="textSecondary"><Box component="span" sx={{ color: 'text.primary', fontSize: 16 }}>{g1(grams)}</Box>{kcalShare != null ? ` · ${Math.round(kcalShare)} %` : ''}</Typography>
       </Stack>
-      <LinearProgress variant="determinate" value={Math.min(100, kcalShare ?? 0)}
-        sx={{ mt: 0.5, height: 8, borderRadius: 999, bgcolor: alpha(color, 0.15), '& .MuiLinearProgress-bar': { borderRadius: 999, bgcolor: color } }} />
+      <Line value={kcalShare ?? 0} color={color} />
       {extra}
     </Box>
   );
 }
+/** Línea fina que se llena (0-100). */
+const Line = ({ value, color }: { value: number; color: string }) => (
+  <Box aria-hidden sx={{ height: 4, borderRadius: 999, bgcolor: 'var(--block-off)', overflow: 'hidden' }}>
+    <Box className="gs-grow-x" sx={{ width: `${Math.min(100, value)}%`, height: '100%', borderRadius: 999, bgcolor: color }} />
+  </Box>
+);
 
 /** Reparto de las kcal entre proteína, hidratos y grasa (4/4/9). */
 function shares(t: { protein?: number | null; carbs?: number | null; fat?: number | null }) {
   const p = (t.protein ?? 0) * 4, c = (t.carbs ?? 0) * 4, f = (t.fat ?? 0) * 9, sum = p + c + f;
   return sum ? { protein: (p / sum) * 100, carbs: (c / sum) * 100, fat: (f / sum) * 100 } : { protein: null, carbs: null, fat: null };
 }
+
+const ROUND = { width: 44, height: 44, border: '1px solid var(--hair)', bgcolor: 'var(--seg-chip)' };
 
 function TodayCard({ v, mode, day, shift }: { v: FoodView; mode: Mode; day: DayRow; shift: (n: number) => void }) {
   const hide = v.prefs.hideCalories;
@@ -85,74 +89,55 @@ function TodayCard({ v, mode, day, shift }: { v: FoodView; mode: Mode; day: DayR
   const pct = burned ? Math.min(100, (intake / burned) * 100) : 0;
   const prot = v.protein;
   const gkg = prot && day.protein ? day.protein / prot.weightKg : null;
+  const diff = burned != null && day.entries ? intake - burned : null;
   return (
-    <Card sx={{ ...CARD_SX, minWidth: 0 }}>
-      <Stack direction="row" sx={{ alignItems: 'center', mr: -1, my: -0.5 }}>
-        <Typography variant="subtitle1" aria-live="polite" sx={{ flex: 1, minWidth: 0 }}>{isToday ? 'Hoy' : dateLong(toDate(day.d)).replace(/^\w/, (c) => c.toUpperCase())}</Typography>
-        <IconButton aria-label="Día anterior" onClick={() => shift(-1)}><ChevronLeftRounded /></IconButton>
-        <IconButton aria-label="Día siguiente" onClick={() => shift(1)} disabled={isToday}><ChevronRightRounded /></IconButton>
+    <Box sx={{ minWidth: 0 }}>
+      <Stack direction="row" sx={{ alignItems: 'center', mb: 2 }}>
+        <Typography variant="overline" component="h2" color="textSecondary" aria-live="polite" sx={{ flex: 1, minWidth: 0 }}>{isToday ? 'Hoy' : dateLong(toDate(day.d))}</Typography>
+        <IconButton aria-label="Día anterior" onClick={() => shift(-1)} sx={ROUND}><ChevronLeftRounded /></IconButton>
+        <IconButton aria-label="Día siguiente" onClick={() => shift(1)} disabled={isToday} sx={{ ...ROUND, ml: 1 }}><ChevronRightRounded /></IconButton>
       </Stack>
-      {!hide && (
-        <Box sx={{ mt: 1.5 }}>
-          <Stack direction="row" sx={{ flexWrap: 'wrap', columnGap: 3, rowGap: 1 }}>
-            <Box>
-              <Typography variant="caption" color="textSecondary">Comido</Typography>
-              <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{int(intake)}<Box component="span" sx={{ fontSize: 14, fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
-            </Box>
-            <Box>
-              <Typography variant="caption" color="textSecondary">{isToday ? 'Gasto previsto' : 'Gastado'}</Typography>
-              <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{burned != null ? int(burned) : '–'}<Box component="span" sx={{ fontSize: 14, fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
-            </Box>
-            {burned != null && day.entries > 0 && (
-              <Box>
-                <Typography variant="caption" color="textSecondary">Diferencia</Typography>
-                <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{intake - burned > 0 ? '+' : ''}{int(intake - burned)}<Box component="span" sx={{ fontSize: 14, fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>kcal</Box></Typography>
-              </Box>
-            )}
-          </Stack>
-          {burned != null && (
-            <LinearProgress variant="determinate" value={pct} sx={{ mt: 1.5, height: 10, borderRadius: 999, bgcolor: alpha(COL.burned[mode], 0.18),
-              '& .MuiLinearProgress-bar': { borderRadius: 999, bgcolor: COL.intake[mode] } }} />
-          )}
-          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
-            {burned == null ? 'Sin calorías gastadas del reloj este día.'
-              : isToday ? `Reposo de todo el día (${int(v.month.bmrKcal)} kcal) + actividad hasta ahora (${int(v.today.burnedActiveKcal)} kcal).`
-                : 'Reposo + actividad, según tu reloj.'}
+      {hide ? <Hero value={Math.round(day.protein ?? 0)} note="gramos de proteína" /> : (
+        <>
+          <Hero value={int(intake)} note={<>kcal{burned != null ? `, de ${int(burned)}` : ''}<br />{burned == null ? 'sin gasto del reloj' : isToday ? 'que gastarás hoy' : 'que gastaste'}</>} />
+          {burned != null && <Box sx={{ mt: 2.5 }}><Line value={pct} color={COL.intake[mode]} /></Box>}
+          {diff != null && <Typography sx={{ mt: 2 }}>{diff > 0 ? `${int(diff)} kcal por encima` : `${int(-diff)} kcal por debajo`} de lo que {isToday ? 'gastarás' : 'gastaste'}.</Typography>}
+          <Typography variant="body2" color="textSecondary" sx={{ mt: diff != null ? 0.5 : 2, textWrap: 'pretty' }}>
+            {burned == null ? '' : isToday ? `Reposo de todo el día (${int(v.month.bmrKcal)} kcal) y actividad hasta ahora (${int(v.today.burnedActiveKcal)} kcal).` : 'Reposo y actividad, según tu reloj.'}
             {isToday && v.goal?.targetKcal ? ` Tu referencia: unas ${int(v.goal.targetKcal)} kcal.` : ''}
           </Typography>
-        </Box>
+        </>
       )}
-      {!day.entries ? <Typography color="textSecondary" sx={{ mt: 2 }}>Nada apuntado.</Typography> : <Stack spacing={1.5} sx={{ mt: 2 }}>
+      {!!day.entries && <Stack spacing={2.5} sx={{ mt: 4 }}>
         <MacroBar label="Proteína" grams={day.protein} kcalShare={hide ? null : sh.protein} color={COL.protein[mode]}
-          extra={gkg != null && prot ? <Typography variant="caption" color="textSecondary">{dec1(Math.round(gkg * 10) / 10)} g por kg de peso (referencia si entrenas: {dec1(prot.refGPerKg[0])}-{dec1(prot.refGPerKg[1])} g/kg, unos {prot.refG[0]}-{prot.refG[1]} g)</Typography> : undefined} />
+          extra={gkg != null && prot ? <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>{dec1(Math.round(gkg * 10) / 10)} g por kg de peso. Si entrenas, de {dec1(prot.refGPerKg[0])} a {dec1(prot.refGPerKg[1])} ({prot.refG[0]}-{prot.refG[1]} g).</Typography> : undefined} />
         <MacroBar label="Hidratos" grams={day.carbs} kcalShare={hide ? null : sh.carbs} color={COL.carbs[mode]} />
         <MacroBar label="Grasa" grams={day.fat} kcalShare={hide ? null : sh.fat} color={COL.fat[mode]} />
         <Typography variant="body2" color="textSecondary">Fibra: {g1(day.fiber)}</Typography>
       </Stack>}
-    </Card>
+    </Box>
   );
 }
 
 function EntryCard({ e, hide, onOpen }: { e: FoodEntry; hide: boolean; onOpen: () => void }) {
   const names = e.items.map((i) => i.name).join(', ');
   return (
-    <Card {...press(onOpen)} sx={{ ...CARD_SX, py: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
+    <Box {...press(onOpen)} sx={{ py: 2, cursor: 'pointer', borderBottom: '1px solid var(--hair)' }}>
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="caption" color="textSecondary">{MEAL_LABEL[e.meal]} · {e.time}{e.fav ? ' · ★' : ''}</Typography>
           <Typography variant="subtitle1" sx={{ lineHeight: 1.3, ...CLAMP2 }}>{e.title || names || 'Sin alimentos'}</Typography>
           {e.title && names && <Typography variant="body2" color="textSecondary" sx={CLAMP2}>{names}</Typography>}
-          <Typography variant="body2" sx={{ mt: 0.5 }}>
-            {!hide && e.totals.kcal != null && <b>{int(e.totals.kcal)} kcal · </b>}
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>
             P {dec1(e.totals.protein)} g · H {dec1(e.totals.carbs)} g · G {dec1(e.totals.fat)} g
           </Typography>
         </Box>
-        {e.source === 'ai' && e.confidence && (
-          <Chip size="small" icon={<AutoAwesomeRounded />} label={e.confidence === 'alta' ? 'Fiable' : e.confidence === 'media' ? 'Aprox.' : 'Dudosa'}
-            variant="outlined" sx={{ flexShrink: 0 }} />
-        )}
+        <Box sx={{ flexShrink: 0, textAlign: 'right' }}>
+          {!hide && e.totals.kcal != null && <Figure value={int(e.totals.kcal)} unit="kcal" size={22} />}
+          {e.source === 'ai' && e.confidence && <Typography variant="caption" color="textSecondary" component="div" sx={{ mt: 0.25 }}>{e.confidence === 'alta' ? 'fiable' : e.confidence === 'media' ? 'aproximado' : 'dudoso'}</Typography>}
+        </Box>
       </Stack>
-    </Card>
+    </Box>
   );
 }
 
@@ -170,7 +155,6 @@ function Intro({ onEnable }: { onEnable: () => Promise<void> }) {
   return (
     <Card sx={{ ...CARD_SX, maxWidth: 640 }}>
       <IconBubble color={COL.intake[mode]} size={48}><RestaurantRounded /></IconBubble>
-      <Typography variant="h5" sx={{ mt: 2 }}>Tu comida, con una foto</Typography>
       <Stack component="ul" spacing={1} sx={{ pl: 2.5, my: 2, color: 'text.secondary' }}>
         {points.map((p) => <li key={p}><Typography>{p}</Typography></li>)}
       </Stack>
@@ -210,11 +194,11 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
   const dayEntries = useMemo(() => (v?.entries ?? []).filter((e) => e.date === day)
     .sort((a, b) => a.time.localeCompare(b.time) || MEAL_ORDER[a.meal] - MEAL_ORDER[b.meal]), [v, day]);
   if (error && !v) return <Alert severity="warning">{error}</Alert>;
-  if (!v) return <><PageHeader title="Comida" corner={<IconButton aria-label="Ajustes de Comida" disabled><TuneRounded /></IconButton>} /><Box sx={{ py: 6, minHeight: '100vh', display: 'grid', justifyItems: 'center', alignContent: 'start' }}><CircularProgress /></Box></>;
+  if (!v) return <><PageHeader label="Comida" title="Lo que comes hoy." corner={<IconButton aria-label="Ajustes de Comida" disabled><TuneRounded /></IconButton>} /><Box sx={{ py: 6, minHeight: '100vh', display: 'grid', justifyItems: 'center', alignContent: 'start' }}><CircularProgress /></Box></>;
   if (!v.prefs.enabled) {
     return (
       <Box>
-        <PageHeader title="Comida" />
+        <PageHeader label="Comida" title="Tu comida, con una foto." />
         <Intro onEnable={async () => { await act('prefs', { enabled: true }); }} />
         <Box sx={{ mt: 2, maxWidth: 640 }}><ShoppingEntryCard go={go} /></Box>
       </Box>
@@ -226,6 +210,9 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
   const dayRow = v.month.days?.find((r) => r.d === day) ?? { ...v.today, d: day, entries: 0, intakeKcal: null, burnedKcal: null, protein: null, carbs: null, fat: null, fiber: null };
   const shift = (n: number) => { const d = toDate(day); d.setDate(d.getDate() + n); const s = isoLocal(d); if (s <= isoLocal(new Date())) setDay(s); };
   const weights = v.weights ?? [];
+  const n = v.today.entries, goalK = v.goal?.targetKcal;
+  const title = !n ? 'Aún no has apuntado nada.' : hide || !goalK ? `${n} ${n === 1 ? 'comida apuntada' : 'comidas apuntadas'} hoy.`
+    : (v.today.intakeKcal ?? 0) < goalK * 0.9 ? `Te quedan unas ${int(Math.round((goalK - (v.today.intakeKcal ?? 0)) / 50) * 50)} kcal.` : (v.today.intakeKcal ?? 0) <= goalK * 1.1 ? 'Vas justo en tu referencia.' : 'Hoy has comido de más.';
   const avgLine = hide
     ? `Media de ${per.loggedDays} días apuntados: proteína ${g1(per.proteinAvg)}, hidratos ${g1(per.carbsAvg)}, grasa ${g1(per.fatAvg)}`
     : per.loggedDays
@@ -233,42 +220,42 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
       : '';
   return (
     <Box>
-      <PageHeader title="Comida"
+      <PageHeader label="Comida" title={title}
         corner={<IconButton aria-label="Ajustes de Comida" onClick={() => setSettings(true)}><TuneRounded /></IconButton>} />
-      <Stack direction="row" spacing={1} sx={{ mb: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+      <Stack direction="row" spacing={1} sx={{ mb: 5, alignItems: 'center', flexWrap: 'wrap' }}>
         <Button data-new="food" variant="contained" disableElevation size="large" startIcon={<AddAPhotoRounded />} data-t="comida-anadir" onClick={() => setAdd(true)}
-          sx={{ flex: { xs: '999 1 auto', sm: 'none' }, px: 3, py: 1.5, whiteSpace: 'nowrap' }}>Añadir comida</Button>
-        <Button variant="outlined" size="large" startIcon={<ReplayRounded />} data-t="comida-repetir" onClick={() => setRepeat(true)} sx={{ flex: { xs: '1 1 auto', sm: 'none' }, py: 1.5 }}>Repetir</Button>
+          sx={{ flex: { xs: '999 1 auto', sm: 'none' }, px: 3, whiteSpace: 'nowrap' }}>Añadir comida</Button>
+        <Button variant="outlined" size="large" startIcon={<ReplayRounded />} data-t="comida-repetir" onClick={() => setRepeat(true)} sx={{ flex: { xs: '1 1 auto', sm: 'none' } }}>Repetir</Button>
       </Stack>
       {v.fuel && (
-        <Stack direction="row" spacing={1.5} sx={{ p: 2, mb: 2, borderRadius: R.box, bgcolor: alpha(CATEGORY.energy[mode], mode === 'dark' ? 0.14 : 0.08) }}>
-          <BoltRounded sx={{ fontSize: 20, flexShrink: 0, color: CATEGORY.energy[mode] }} />
-          <Typography variant="body2">{v.fuel.text}</Typography>
-        </Stack>
+        <Card sx={{ ...CARD_SX, mb: 5, display: 'flex', gap: 1.5 }}>
+          <BoltRounded sx={{ fontSize: 22, flexShrink: 0, color: CATEGORY.energy[mode] }} />
+          <Typography sx={{ textWrap: 'pretty' }}>{v.fuel.text}</Typography>
+        </Card>
       )}
       {!v.hasBurned && !hide && (
         <Alert severity="info" sx={{ mb: 2 }}>Tu reloj aún no da las calorías gastadas: ves solo lo que comes.</Alert>
       )}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: dayEntries.length ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }, alignItems: 'start' }}>
+      <Box sx={{ display: 'grid', gap: 2, columnGap: 5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: dayEntries.length ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)' }, alignItems: 'start' }}>
         <TodayCard v={v} mode={mode} day={dayRow} shift={shift} />
         {dayEntries.length > 0 && (
-          <Stack spacing={1.5}>
+          <Box sx={{ borderTop: '1px solid var(--hair)', mt: 2 }}>
             {dayEntries.map((e) => <EntryCard key={e.id} e={e} hide={hide} onOpen={() => setEdit(e)} />)}
-          </Stack>
+          </Box>
         )}
       </Box>
 
-      <Box sx={{ mt: 2 }}><ShoppingEntryCard go={go} /></Box>
+      <Box sx={{ mt: 5 }}><ShoppingEntryCard go={go} /></Box>
 
-      <SectionTitle>Tendencia</SectionTitle>
+      <SectionTitle>Evolución</SectionTitle>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2, justifyContent: 'space-between', alignItems: { sm: 'center' } }}>
-        {avgLine && <Typography color="textSecondary">{avgLine}</Typography>}
+        {avgLine && <Typography>{avgLine}</Typography>}
         <RangeToggle value={range} onChange={setRange} exclude={['90d', '1y', 'all']} />
       </Stack>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: weights.length > 1 ? 'minmax(0, 2fr) minmax(0, 1fr)' : 'minmax(0, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: weights.length > 1 ? 'minmax(0, 2fr) minmax(0, 1fr)' : 'minmax(0, 1fr)' } }}>
         {hide ? (
           <ChartCard title="Macros por día" subtitle="Gramos">
-            <BarChart height={280} sx={chartSx} grid={{ horizontal: true }} borderRadius={6}
+            <BarChart height={280} sx={chartSx} grid={{ horizontal: true }} borderRadius={4}
               xAxis={[bandAxis(rows.map((r) => r.d))]} yAxis={[{ ...yClean }]}
               series={[{ data: rows.map((r) => r.protein ?? null), label: 'Proteína', color: COL.protein[mode], stack: 'm', valueFormatter: (x) => g1(x) },
                 { data: rows.map((r) => r.carbs ?? null), label: 'Hidratos', color: COL.carbs[mode], stack: 'm', valueFormatter: (x) => g1(x) },
@@ -276,7 +263,7 @@ export default function Food({ data, go }: { data: GarminData; go: (k: string) =
           </ChartCard>
         ) : (
           <ChartCard title="Comido frente a gastado" subtitle={'kcal al día'}>
-            <BarChart height={280} sx={chartSx} grid={{ horizontal: true }} borderRadius={6}
+            <BarChart height={280} sx={chartSx} grid={{ horizontal: true }} borderRadius={4}
               xAxis={[bandAxis(rows.map((r) => r.d))]} yAxis={[{ ...yClean }]}
               series={[{ data: rows.map((r) => r.intakeKcal ?? null), label: 'Comido', color: COL.intake[mode], valueFormatter: (x) => kc(x) },
                 ...(v.hasBurned ? [{ data: rows.map((r) => r.burnedKcal ?? null), label: 'Gastado', color: COL.burned[mode], valueFormatter: (x: number | null) => kc(x) }] : [])]} />

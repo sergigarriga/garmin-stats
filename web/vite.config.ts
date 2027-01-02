@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { PAGE_FILES } from './src/pageFiles.ts';
+import { thinIcons } from './tools/iconos.ts';
 
 // La app se parte en archivos (site/assets/*): al abrirla baja solo la primera pantalla y el resto llega por detrás.
 // El nombre de cada archivo cambia con su contenido, así que el navegador los guarda para siempre.
@@ -34,6 +35,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   define: { __NEWS_DATE__: JSON.stringify(newsDate()) },
   plugins: [
+    thinIcons(),
     react(),
     ...(mode === 'archivo' ? [viteSingleFile()] : []),
     // Logo que se ve mientras carga, archivos de cada página (para pedirlos sin esperar a que la app arranque) y versión de

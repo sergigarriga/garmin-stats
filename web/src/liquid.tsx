@@ -23,9 +23,9 @@ export const slot = (index: number, count: number) => ({
 
 /** Barra flotante de cristal: deja ver el color de lo que pasa por detrás, con el borde iluminado. */
 export const GLASS = {
-  bgcolor: 'color-mix(in srgb, var(--mui-palette-background-paper) 68%, transparent)',
+  bgcolor: 'color-mix(in srgb, var(--mui-palette-background-paper) 72%, transparent)',
   backdropFilter: 'blur(22px) saturate(190%)', WebkitBackdropFilter: 'blur(22px) saturate(190%)',
-  boxShadow: 'var(--glass-edge), 0 8px 32px rgba(0,0,0,.14)',
+  boxShadow: 'var(--glass-edge), 0 10px 36px rgba(0,0,0,.12)',
   '@media (prefers-reduced-transparency: reduce)': { bgcolor: 'background.paper', backdropFilter: 'none', WebkitBackdropFilter: 'none' },
 } as const;
 

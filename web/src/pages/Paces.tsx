@@ -6,16 +6,16 @@ import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '../later';
-import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import PoolRounded from '@mui/icons-material/PoolRounded';
 import FlagRounded from '@mui/icons-material/FlagRounded';
 import { mmss, toDate, type GarminData, type PaceZone } from '../data';
 import { dateShort, dec1, duration, int, monthShort } from '../format';
-import { cols, ZONES, useCat, useResolvedMode, room } from '../theme';
+import { ZONES, useCat, useResolvedMode, room } from '../theme';
 import { bandAxis, yClean } from '../charts';
 import { CARD_SX, IconBubble, InfoTip, PageHeader, SectionTitle, press } from '../ui';
 import { PillTabs, chartSx } from '../cards';
-import { KeyFacts, pacesFacts } from '../highlights';
+import { KeyFacts, bikeHead, pacesFacts, pacesHead, swimHead } from '../highlights';
+import { Figure, Hero, Label, Stats } from '../figures';
 import { ZoneRow, online } from './pacesParts';
 import { after } from '../early';
 import { SportIcon } from './sport';
@@ -32,9 +32,9 @@ const lc = (t: string) => (/^[A-ZÁÉÍÓÚ][a-záéíóúñ]/.test(t) ? t[0].to
 function ZoneRows({ zones, unit }: { zones: PaceZone[]; unit: string }) {
   const mode = useResolvedMode();
   return (
-    <Stack spacing={1}>
+    <Box>
       {zones.map((z) => <ZoneRow key={z.zone} n={z.zone} color={ZONES[mode][z.zone - 1]} name={z.name} value={`${mmss(z.fast)}–${mmss(z.slow)}`} unit={unit} />)}
-    </Stack>
+    </Box>
   );
 }
 
@@ -47,19 +47,18 @@ function HrZones({ data }: { data: GarminData }) {
   if (zones.length !== 5) return null;
   return (
     <>
-      <SectionTitle help="zones">Zonas de pulso</SectionTitle>
+      <SectionTitle help="zones" aside={maxHr ? <Typography variant="body2" color="textSecondary">máximo, {maxHr} lpm</Typography> : undefined}>Zonas de pulso</SectionTitle>
       <Card sx={{ ...CARD_SX }}>
-        {maxHr ? <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>Pulso máximo: {maxHr} lpm</Typography> : null}
         {chk && <Alert severity="warning" sx={{ mb: 1.5 }}>
           Tu máximo puede estar bajo: en el último año has pasado de {chk.max + 4} lpm en {chk.n} sesiones (varias, cerca de {chk.seen}). Si es así, un rodaje suave te sale como intenso y la carga, alta.
           Compruébalo con una banda de pecho y cámbialo en Garmin Connect, en las zonas de frecuencia cardiaca de tu perfil.
         </Alert>}
-        <Stack spacing={1}>
+        <Box sx={{ my: -1.5 }}>
           {zones.map((lo, i) => {
             const hi = i < 4 ? zones[i + 1] - 1 : maxHr;
             return <ZoneRow key={i} n={i + 1} color={ZONES[mode][i]} name={['Muy suave', 'Suave', 'Moderado', 'Umbral', 'Máximo'][i]} value={`${lo}${hi ? `–${hi}` : '+'}`} unit="lpm" />;
           })}
-        </Stack>
+        </Box>
       </Card>
     </>
   );
@@ -86,79 +85,60 @@ export default function Paces({ data, go }: { data: GarminData; go: (k: string) 
   const p = data.paces;
   const sw = data.swim;
   const swimColor = cat('recovery');
+  const head = cur === 'run' ? pacesHead(data) : cur === 'swim' ? swimHead(data) : cur === 'bike' ? bikeHead(data) : { label: 'Ritmos · triatlón', title: 'Así saldría tu triatlón hoy.', note: undefined };
 
   return (
     <Box>
-      <PageHeader title="Ritmos y zonas" />
-      <PillTabs label="Deporte" value={cur} onChange={setTab} items={tabs} sx={{ mb: 2.5 }} />
+      <PageHeader label={head.label} title={head.title} subtitle={head.note} />
+      <PillTabs label="Deporte" value={cur} onChange={setTab} items={tabs} sx={{ mb: 4 }} />
       {cur === 'tri' && <PacesTri data={data} go={go} />}
       {cur === 'bike' && <><PacesBike data={data} go={go} /><HrZones data={data} /></>}
       {cur === 'run' && <>
-      <KeyFacts facts={pacesFacts(data)} />
       {p ? (
         <>
-          <Card data-new="paces" sx={{ ...CARD_SX, mb: 2 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-              <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-                <IconBubble color={cat('training')} size={48}><SpeedRounded /></IconBubble>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="caption" color="textSecondary">Tu nivel (VDOT)</Typography>
-                  <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{dec1(p.vdot)}</Typography>
-                  <Typography variant="body2" color="textSecondary">Según {lc(p.sourceLabel)}{p.sourceDate ? ` · ${dateShort(toDate(p.sourceDate))}` : ''}</Typography>
-                </Box>
-              </Stack>
-              <Button variant={p.source === 'race' ? 'outlined' : 'contained'} disableElevation startIcon={<FlagRounded />} onClick={() => setRaceOpen(true)}
-                disabled={!online} sx={{ alignSelf: { xs: 'flex-start', sm: 'center' }, flexShrink: 0 }}>
-                {p.source === 'race' ? 'Cambiar mi marca' : 'Poner una marca reciente'}
-              </Button>
-            </Stack>
-            {p.stale && <Alert severity="info" sx={{ mt: 2 }}>Tu marca tiene más de 6 meses: pon una más reciente.</Alert>}
+          <Hero value={dec1(p.vdot)} sx={{ mb: 4 }} note={<>tu nivel (VDOT)<br />según {lc(p.sourceLabel)}{p.sourceDate ? ` · ${dateShort(toDate(p.sourceDate))}` : ''}</>} />
+          <KeyFacts facts={pacesFacts(data)} sx={{ mb: 4 }} />
+          <Box data-new="paces" sx={{ mb: 5 }}>
+            {p.stale && <Alert severity="info" sx={{ mb: 2 }}>Tu marca tiene más de 6 meses: pon una más reciente.</Alert>}
+            <Button variant={p.source === 'race' ? 'outlined' : 'contained'} size="large" disableElevation startIcon={<FlagRounded />} onClick={() => setRaceOpen(true)} disabled={!online} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+              {p.source === 'race' ? 'Cambiar mi marca' : 'Poner una marca reciente'}
+            </Button>
             {p.others.length > 0 && (
-              <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>
+              <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5, textAlign: { xs: 'center', sm: 'left' } }}>
                 Según {p.others.map((o) => `${lc(o.label).replace(/ \(.*\)$/, '')}: ${dec1(o.vdot)}`).join(' · ')}
               </Typography>
             )}
-          </Card>
+          </Box>
 
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1.3fr 1fr' } }}>
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1.3fr 1fr' } }}>
             <Card sx={{ ...CARD_SX }}>
-              <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Tus ritmos de entreno</Typography>
-              <Stack divider={<Box sx={{ borderTop: 1, borderColor: 'divider' }} />}>
+              <Label component="h2" sx={{ mb: 1 }}>Tus ritmos de entreno</Label>
+              <Stack divider={<Box sx={{ borderTop: '1px solid var(--hair)' }} />} sx={{ mb: -1.5 }}>
                 {p.list.map((r) => (
-                  <Stack key={r.key} direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, alignItems: 'center', py: 1 }}>
+                  <Stack key={r.key} direction="row" sx={{ flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, alignItems: 'center', py: 1.5 }}>
                     <Box sx={{ flex: room(100, 8), minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 500 }}>{r.label}</Typography>
+                      <Typography sx={{ fontWeight: 400 }}>{r.label}</Typography>
                       <Typography variant="caption" color="textSecondary">{r.use}</Typography>
                     </Box>
-                    <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontSize: 16 }}>
-                      {r.key === 'easy' ? `${mmss(p.easyRange[0])}–${mmss(p.easyRange[1])}` : mmss(r.sec)}
-                      <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400, fontSize: 14 }}> /km</Box>
-                    </Typography>
+                    <Figure size={20} unit="/km" sx={{ whiteSpace: 'nowrap' }} value={r.key === 'easy' ? `${mmss(p.easyRange[0])}–${mmss(p.easyRange[1])}` : mmss(r.sec)} />
                   </Stack>
                 ))}
               </Stack>
             </Card>
             <Stack spacing={2}>
               <Card sx={{ ...CARD_SX }}>
-                <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Zonas de ritmo</Typography>
+                <Label component="h2" sx={{ mb: 1 }}>Zonas de ritmo</Label>
                 <ZoneRows zones={p.zones} unit="/km" />
               </Card>
               <Card sx={{ ...CARD_SX }}>
-                <Typography variant="subtitle1" sx={{ mb: 1 }}>Lo que puedes correr hoy</Typography>
-                <Box sx={{ display: 'grid', gridTemplateColumns: cols(2), gap: 1.5 }}>
-                  {p.races.map((r) => (
-                    <Box key={r.distance}>
-                      <Typography variant="caption" color="textSecondary">{r.distance}</Typography>
-                      <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{duration(r.time)}</Typography>
-                    </Box>
-                  ))}
-                </Box>
+                <Label component="h2" sx={{ mb: 2 }}>Lo que puedes correr hoy</Label>
+                <Stats n={2} wide={2} items={p.races.map((r) => ({ label: r.distance, value: duration(r.time) }))} />
               </Card>
             </Stack>
           </Box>
         </>
       ) : (
-        <Card data-new="paces" sx={{ ...CARD_SX, mb: 2 }}>
+        <Card data-new="paces" sx={{ ...CARD_SX, mb: 3 }}>
           <Typography sx={{ mb: 2 }}>Aún no hay datos para calcular tus ritmos. Pon una marca reciente (una carrera o un test a tope).</Typography>
           <Button variant="contained" disableElevation startIcon={<FlagRounded />} onClick={() => setRaceOpen(true)} disabled={!online}>Poner una marca</Button>
         </Card>
@@ -170,40 +150,29 @@ export default function Paces({ data, go }: { data: GarminData; go: (k: string) 
       {cur === 'swim' && <>
       {sw?.css ? (
         <>
-          <Card sx={{ ...CARD_SX, mb: 2 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-              <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flex: 1, minWidth: 0 }}>
-                <IconBubble color={swimColor} size={48}><PoolRounded /></IconBubble>
-                <Box sx={{ minWidth: 0 }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="caption" color="textSecondary">Tu ritmo umbral (CSS)</Typography><InfoTip k="css" /></Stack>
-                  <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{mmss(sw.css)}<Box component="span" sx={{ fontSize: 16, color: 'text.secondary', fontWeight: 400 }}> /100 m</Box></Typography>
-                  <Typography variant="body2" color="textSecondary">
-                    {sw.cssSource === 'test' && sw.test ? `Test del ${dateShort(toDate(sw.test.date))}: 400 m en ${mmss(sw.test.t400_s)} y 200 m en ${mmss(sw.test.t200_s)}`
-                      : sw.cssSource === 'splits' && sw.from ? `Con tus parciales: ${int(sw.from.m)} m en ${mmss(sw.from.s)} dentro del nado del ${dateShort(toDate(sw.from.d))}. El test lo afina.`
-                      : `Estimado con tu mejor nado (${sw.best ? `${int(sw.best.m)} m el ${dateShort(toDate(sw.best.d))}` : '–'}). Haz el test para afinarlo.`}
-                  </Typography>
-                </Box>
-              </Stack>
-              <Button variant={sw.cssSource === 'test' ? 'outlined' : 'contained'} disableElevation onClick={() => setSwimOpen(true)} disabled={!online}
-                sx={{ alignSelf: { xs: 'flex-start', sm: 'center' }, flexShrink: 0 }}>
-                {sw.cssSource === 'test' ? 'Repetir el test' : 'Hacer el test (400 + 200 m)'}
-              </Button>
-            </Stack>
-          </Card>
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: sw.bests?.length ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr) minmax(0, 1.3fr)' }, alignItems: 'start' }}>
+          <Hero value={mmss(sw.css)} note={<>cada 100 m, tu ritmo<br />umbral (CSS) <InfoTip k="css" /></>} />
+          <Typography variant="body2" color="textSecondary" sx={{ mt: 2, maxWidth: 560, textWrap: 'pretty' }}>
+            {sw.cssSource === 'test' && sw.test ? `Test del ${dateShort(toDate(sw.test.date))}: 400 m en ${mmss(sw.test.t400_s)} y 200 m en ${mmss(sw.test.t200_s)}`
+              : sw.cssSource === 'splits' && sw.from ? `Con tus parciales: ${int(sw.from.m)} m en ${mmss(sw.from.s)} dentro del nado del ${dateShort(toDate(sw.from.d))}.`
+              : `Estimado con tu mejor nado (${sw.best ? `${int(sw.best.m)} m el ${dateShort(toDate(sw.best.d))}` : '–'}).`}
+          </Typography>
+          <Button variant={sw.cssSource === 'test' ? 'outlined' : 'contained'} size="large" disableElevation onClick={() => setSwimOpen(true)} disabled={!online} sx={{ mt: 3, mb: 5, width: { xs: '100%', sm: 'auto' } }}>
+            {sw.cssSource === 'test' ? 'Repetir el test' : 'Hacer el test (400 + 200 m)'}
+          </Button>
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: sw.bests?.length ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr) minmax(0, 1.3fr)' }, alignItems: 'start' }}>
             <Card sx={{ ...CARD_SX }}>
-              <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Zonas de natación</Typography>
+              <Label component="h2">Zonas de natación</Label>
               <ZoneRows zones={sw.zones} unit="/100 m" />
             </Card>
             {!!sw.bests?.length && (
               <Card sx={{ ...CARD_SX }}>
-                <Typography variant="subtitle1" sx={{ mb: 1 }}>Tus mejores tiempos</Typography>
+                <Label component="h2" sx={{ mb: 0.5 }}>Tus mejores tiempos</Label>
                 {sw.bests.map((x, i) => (
                   <Stack key={x.m} direction="row" spacing={1.5} {...press(() => go(`act-${x.id}`))}
-                    sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
-                    <Typography sx={{ width: 64, flexShrink: 0, fontWeight: 500 }}>{int(x.m)} m</Typography>
+                    sx={{ py: 1.5, borderTop: i ? '1px solid var(--hair)' : 0, cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
+                    <Typography sx={{ width: 64, flexShrink: 0, fontWeight: 400 }}>{int(x.m)} m</Typography>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography component="span" sx={{ fontWeight: 600 }}>{mmss(x.s)}</Typography>
+                      <Typography component="span" sx={{ fontWeight: 400 }}>{mmss(x.s)}</Typography>
                       <Typography component="span" variant="caption" color="textSecondary"> · {mmss(x.s / (x.m / 100))} /100 m · {monthShort(toDate(x.d))}</Typography>
                     </Box>
                     <Typography variant="caption" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>{x.s90 ? (x.s90 <= x.s ? 'reciente' : `90 días: ${mmss(x.s90)}`) : ''}</Typography>
@@ -213,10 +182,10 @@ export default function Paces({ data, go }: { data: GarminData; go: (k: string) 
             )}
             <Card sx={{ ...CARD_SX, gridColumn: sw.bests?.length ? { md: '1 / -1' } : undefined }}>
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', gap: 1, flexWrap: 'wrap' }}>
-                <Typography variant="subtitle1">Metros por semana</Typography>
-                <Typography variant="caption" color="textSecondary">{sw.totals.sessions} sesiones · {dec1(sw.totals.km)} km en total</Typography>
+                <Label component="h2">Metros por semana</Label>
+                <Typography variant="body2" color="textSecondary">{sw.totals.sessions} sesiones · {dec1(sw.totals.km)} km en total</Typography>
               </Stack>
-              {sw.weeks.some((w) => w.m) && <BarChart height={200} sx={chartSx} grid={{ horizontal: true }} borderRadius={5} hideLegend
+              {sw.weeks.some((w) => w.m) && <BarChart height={200} sx={chartSx} grid={{ horizontal: true }} borderRadius={4} hideLegend
                 xAxis={[bandAxis(sw.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean, width: 44 }]}
                 series={[{ data: sw.weeks.map((w) => w.m), label: 'Metros', color: swimColor, valueFormatter: (v) => `${int(v)} m` }]} />}
               <Stack spacing={0.5} sx={{ mt: 1 }}>

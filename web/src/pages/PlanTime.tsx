@@ -16,16 +16,15 @@ import ToggleButton from '@mui/material/ToggleButton';
 import { Tip as Tooltip } from '../later';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
-import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
-import ScheduleRounded from '@mui/icons-material/ScheduleRounded';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import LocationOnRounded from '@mui/icons-material/LocationOnRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import { call } from '../api';
 import { isoLocal, refreshData, toDate, type Availability, type CoachView, type Place, type WeatherBlock } from '../data';
-import { R, useCat, useResolvedMode, fs, fsMax } from '../theme';
+import { R, useResolvedMode, fs, fsMax } from '../theme';
+import { Label } from '../figures';
 import { Seg } from '../liquid';
-import { CARD_SX, IconBubble } from '../ui';
+import { CARD_SX } from '../ui';
 import { minLabel, minShort } from './planTags';
 import { WX_COLOR, WeatherIcon } from './weather';
 
@@ -51,16 +50,16 @@ export function availFor(a: Availability | null | undefined, iso: string): numbe
 function Tile({ top, bottom, short, selected, marked, onClick }: { top: ReactNode; bottom: string; short?: string; selected: boolean; marked?: boolean; onClick: () => void }) {
   return (
     <ButtonBase onClick={onClick} aria-pressed={selected} sx={{
-      flexDirection: 'column', gap: 0.25, py: 1, px: 0.5, minWidth: 0, borderRadius: R.box, border: 1,
-      borderColor: selected ? 'primary.main' : 'divider',
-      bgcolor: selected ? 'color-mix(in srgb, var(--mui-palette-primary-main) 14%, transparent)' : 'transparent',
-      color: selected ? 'primary.main' : 'text.primary', position: 'relative' }}>
-      <Typography variant="caption" sx={{ fontWeight: 600, lineHeight: 1.1, color: selected ? 'primary.main' : 'text.secondary', textTransform: 'capitalize' }}>{top}</Typography>
-      <Typography sx={{ fontSize: short ? { xs: fsMax(13, 3.7), sm: 13 } : 13, fontWeight: 600, lineHeight: 1.2, whiteSpace: 'nowrap' }} aria-label={short ? bottom : undefined}>
+      flexDirection: 'column', gap: 0.5, py: 1.25, px: 0.5, minWidth: 0, borderRadius: R.control, border: '1px solid',
+      borderColor: selected ? 'primary.main' : 'var(--hair)',
+      bgcolor: selected ? 'primary.main' : 'transparent',
+      color: selected ? 'primary.contrastText' : 'text.primary', position: 'relative' }}>
+      <Typography variant="caption" sx={{ fontWeight: 400, lineHeight: 1.1, color: selected ? 'inherit' : 'text.secondary', textTransform: 'capitalize' }}>{top}</Typography>
+      <Typography sx={{ fontSize: short ? { xs: fsMax(13, 3.7), sm: 13 } : 13, fontWeight: 400, lineHeight: 1.2, whiteSpace: 'nowrap' }} aria-label={short ? bottom : undefined}>
         {short ? <><Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>{short}</Box>
           <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{bottom}</Box></> : bottom}
       </Typography>
-      {marked && <Box sx={{ position: 'absolute', top: 5, right: 6, width: 6, height: 6, borderRadius: '50%', bgcolor: 'primary.main' }} />}
+      {marked && <Box sx={{ position: 'absolute', top: 5, right: 6, width: 6, height: 6, borderRadius: '50%', bgcolor: selected ? 'primary.contrastText' : 'primary.main' }} />}
     </ButtonBase>
   );
 }
@@ -71,7 +70,6 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
 }) {
   const empty: Availability = { weekly: Object.fromEntries([...Array(7)].map((_, i) => [String(i), null])), days: {} };
   const [draft, setDraft] = useState<Availability>(value ?? empty);
-  const cat = useCat();
   const [mode, setMode] = useState<'week' | 'days'>('week');
   const todayIso = isoLocal(new Date());
   const [sel, setSel] = useState<string[]>([String(weekday(todayIso))]);
@@ -121,13 +119,8 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
 
   return (
     <Card data-new="availability" sx={{ ...CARD_SX }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
-        <IconBubble color={cat('energy')}><ScheduleRounded /></IconBubble>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle1">Tiempo para entrenar</Typography>
-        </Box>
-      </Stack>
-      <Seg size="small" value={mode} onChange={(_, v) => v && pickMode(v)} sx={{ mb: 1.5 }}>
+      <Label component="h2" sx={{ mb: 2.5 }}>Tiempo para entrenar</Label>
+      <Seg fullWidth size="small" value={mode} onChange={(_, v) => v && pickMode(v)} sx={{ mb: 2.5, maxWidth: 420, '& .MuiToggleButton-root': { px: 1, fontSize: fsMax(14, 4.6) } }}>
         <ToggleButton value="week">Cada semana</ToggleButton>
         <ToggleButton value="days">Próximos días</ToggleButton>
       </Seg>
@@ -149,7 +142,7 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
           ))}
         </Box>
       )}
-      <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1.5, mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mt: 2, mb: 1.5 }}>
         {sel.length ? (mode === 'week' ? 'Elige el tiempo para los días marcados.' : 'Cambia solo esas fechas; el punto marca los días que no son como siempre.')
           : 'Marca uno o varios días.'}
       </Typography>
@@ -226,13 +219,8 @@ export function WeatherCard({ value, lastRun, onSaved }: {
 
   return (
     <Card data-new="weather" sx={{ ...CARD_SX }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
-        <IconBubble color={WX_COLOR.sun[mode]}><WbSunnyRounded /></IconBubble>
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle1">El tiempo que hará</Typography>
-          {!loc && <Typography variant="caption" color="textSecondary">Elige tu ciudad y el coach tendrá en cuenta el calor, la lluvia y el viento.</Typography>}
-        </Box>
-      </Stack>
+      <Label component="h2" sx={{ mb: 2 }}>El tiempo que hará</Label>
+      {!loc && <Typography color="textSecondary" sx={{ mb: 2 }}>Elige tu ciudad y el coach tendrá en cuenta el calor, la lluvia y el viento.</Typography>}
 
       {loc && !editing && (
         <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2 }}>
@@ -278,11 +266,11 @@ export function WeatherCard({ value, lastRun, onSaved }: {
               return (
                 <Tooltip key={d.date} title={`${d.text}${d.windows[0] ? ` · mejor franja ${d.windows[0].from}-${d.windows[0].to}` : ''}`}>
                   <Box sx={{ py: 1, borderRadius: R.box, minWidth: 0, bgcolor: bad ? (t) => alpha(t.palette.warning.main, 0.08) : 'transparent' }}>
-                    <Typography variant="caption" sx={{ display: 'block', fontSize: fsMax(13, 4.2), color: 'text.secondary', fontWeight: 600, textTransform: 'capitalize', lineHeight: 1.2 }}>
+                    <Typography variant="caption" sx={{ display: 'block', fontSize: fsMax(13, 4.2), color: 'text.secondary', fontWeight: 400, textTransform: 'capitalize', lineHeight: 1.2 }}>
                       {d.date === isoLocal(new Date()) ? 'hoy' : dateFmt(toDate(d.date), { weekday: 'short' }).replace('.', '')}
                     </Typography>
                     <Box sx={{ my: 0.5 }}><WeatherIcon code={d.code} size={22} /></Box>
-                    <Typography sx={{ fontSize: fsMax(13, 4.4), fontWeight: 600, lineHeight: 1.2 }}>{d.tmax ?? '–'}°</Typography>
+                    <Typography sx={{ fontSize: fsMax(13, 4.4), fontWeight: 400, lineHeight: 1.2 }}>{d.tmax ?? '–'}°</Typography>
                     <Typography sx={{ fontSize: fsMax(13, 4.4), color: 'text.secondary', lineHeight: 1.2 }}>{d.tmin ?? '–'}°</Typography>
                     <Typography sx={{ fontSize: fsMax(12, 3.8), color: (d.rainProb ?? 0) >= 50 ? WX_COLOR.rain[mode] : 'text.secondary', mt: 0.25, lineHeight: 1.2 }}>
                       {d.rainProb != null ? `${d.rainProb} %` : ''}

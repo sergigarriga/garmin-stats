@@ -14,7 +14,7 @@ import { call } from './api';
 import { isoLocal, sessionToday, type GarminData } from './data';
 import { hm, int } from './format';
 import { R, useCat } from './theme';
-import { IconBubble } from './ui';
+
 import { Useful } from './useful';
 
 export interface BriefText {
@@ -145,7 +145,7 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
   const Icon = b.tone === 'attention' ? ErrorOutlineRounded : b.tone === 'positive' ? CheckCircleRounded : WbSunnyRounded;
 
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby="brief-title" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 460, p: 3 } } }}>
+    <Dialog open={open} onClose={() => setOpen(false)} aria-labelledby="brief-title" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 460, p: 'var(--edge)' } } }}>
       {loading ? (
         <Stack spacing={2} sx={{ py: 4, alignItems: 'center' }}>
           <CircularProgress size={28} />
@@ -153,18 +153,18 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
         </Stack>
       ) : (
         <Stack spacing={2}>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-            <IconBubble color={color} size={44}><Icon /></IconBubble>
-            <Box>
-              <Typography variant="caption" color="textSecondary">{GREETING[b.slot]}{first ? `, ${first}` : ''}</Typography>
-              <Typography id="brief-title" variant="h6" component="h2" sx={{ lineHeight: 1.25, fontWeight: 600 }}>{b.title}</Typography>
+          <Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="overline" color="textSecondary" component="p" sx={{ flex: 1 }}>{GREETING[b.slot]}{first ? `, ${first}` : ''}</Typography>
+              <Box aria-hidden sx={{ display: 'flex', color, '& svg': { fontSize: '22px' } }}><Icon /></Box>
             </Box>
-          </Stack>
-          <Stack spacing={0.75}>{sentences(b.body).map((x, i) => <Typography key={i} sx={{ lineHeight: 1.5 }}>{x}</Typography>)}</Stack>
+            <Typography id="brief-title" component="h2" sx={{ mt: 1, fontSize: 28, fontWeight: 300, letterSpacing: '-0.02em', lineHeight: 1.18, textWrap: 'balance' }}>{b.title}</Typography>
+          </Box>
+          <Stack spacing={0.75}>{sentences(b.body).map((x, i) => <Typography key={i} color="textSecondary" sx={{ lineHeight: 1.5 }}>{x}</Typography>)}</Stack>
           {b.next_step && (
-            <Box sx={{ p: 1.5, borderRadius: R.box, bgcolor: `color-mix(in srgb, ${color} 12%, transparent)` }}>
-              <Typography variant="caption" color="textSecondary" sx={{ display: 'block', fontWeight: 500 }}>Para lo que queda de día</Typography>
-              <Typography variant="body2">{b.next_step}</Typography>
+            <Box sx={{ pt: 2, borderTop: '1px solid var(--hair)' }}>
+              <Typography variant="body2" color="textSecondary">Para lo que queda de día</Typography>
+              <Typography sx={{ mt: 0.5 }}>{b.next_step}</Typography>
             </Box>
           )}
           {!b.local && <Useful id="resumen" sx={{ mt: '8px !important', mb: '-8px !important' }} />}

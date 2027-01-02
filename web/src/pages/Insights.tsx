@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
+import useMediaQuery from '@mui/material/useMediaQuery';
 import { useIsOwner } from '../owner';
 import { call } from '../api';
 import Box from '@mui/material/Box';
@@ -16,12 +17,12 @@ import Favorite from '@mui/icons-material/Favorite';
 import SelfImprovement from '@mui/icons-material/SelfImprovement';
 import DirectionsWalk from '@mui/icons-material/DirectionsWalk';
 import DirectionsRun from '@mui/icons-material/DirectionsRun';
-import Watch from '@mui/icons-material/WatchOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import { sliceRange, toDate, type GarminData, type Range } from '../data';
 import { computeRelations, type RelationResult } from '../relations';
 import { dateFmt, dateShort, int, monthShort } from '../format';
-import { cols, R, CATEGORY, useResolvedMode, type Category, fs, room } from '../theme';
+import { CATEGORY, useResolvedMode, type Category, fs, room } from '../theme';
+import { Hero, Stats } from '../figures';
 import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
 import { AiBadge, InsightList, RangeToggle, chartSx } from '../cards';
 import { bandAxis } from '../charts';
@@ -42,8 +43,12 @@ function StrengthDots({ level, color }: { level: number; color: string }) {
   );
 }
 
+/** «Antes de las 00:54» no cabe bajo su barra en un móvil: la cifra, en la segunda línea. */
+const twoLines = (l: string) => (/^\D/.test(l) ? l.replace(/ (?=\d)| (?=\S+$)/, '\n') : l);
+
 function RelationCard({ r }: { r: RelationResult }) {
   const mode = useResolvedMode();
+  const small = useMediaQuery('(max-width:599px)');
   const color = CATEGORY[r.cat][mode];
   return (
     <Card sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', gap: 1.5, height: '100%' }}>
@@ -51,20 +56,21 @@ function RelationCard({ r }: { r: RelationResult }) {
         <IconBubble color={color} size={36}>{ICON[r.cat]}</IconBubble>
         <Tooltip title={`Basado en ${r.n} días. Correlación de Spearman ${r.rho.toFixed(2).replace('.', ',')}`}>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 500 }}>{STRENGTH_LABEL[r.strength]}</Typography>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 400 }}>{STRENGTH_LABEL[r.strength]}</Typography>
             <StrengthDots level={r.level} color={color} />
           </Stack>
         </Tooltip>
       </Stack>
       <Box>
-        <Typography variant="subtitle1">{r.headline}</Typography>
-        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25 }}>{r.context} · {r.n} días</Typography>
+        <Typography variant="h6" component="h3">{r.headline}</Typography>
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 0.75 }}>{r.context} · {`${r.n}\u00a0días`}</Typography>
       </Box>
       {r.groups.length >= 2 && (
         <Box sx={{ mx: -1 }}>
-          <BarChart height={150} sx={chartSx} hideLegend borderRadius={10}
-            margin={{ top: 22, bottom: 4, left: 8, right: 8 }}
+          <BarChart height={small ? 174 : 158} sx={chartSx} hideLegend borderRadius={4}
+            margin={{ top: 24, bottom: 4, left: 8, right: 8 }}
             xAxis={[{ data: r.groups.map((g) => g.label), scaleType: 'band', disableLine: true, disableTicks: true, categoryGapRatio: 0.35,
+              ...(small ? { height: 40, valueFormatter: twoLines } : {}),
               tickLabelInterval: () => true, tickLabelStyle: { fontSize: 12 } }]}
             yAxis={[{ disableLine: true, disableTicks: true, position: 'none', min: 0, max: Math.max(...r.groups.map((g) => g.mean)) * 1.22 }]}
             series={[{ data: r.groups.map((g) => g.mean), color, label: r.yName, barLabel: (item) => (item.value == null ? '' : r.fmtY(item.value).replace(' puntos', '')),
@@ -87,11 +93,7 @@ function Coverage({ data }: { data: GarminData }) {
     <Card sx={{ ...CARD_SX }}>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'center' } }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 260 }}>
-          <IconBubble color={color} size={48}><Watch /></IconBubble>
-          <Box>
-            <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{total ? Math.round((worn / total) * 100) : 0} %</Typography>
-            <Typography variant="body2" color="textSecondary">de los días con el reloj · {worn} de {total}</Typography>
-          </Box>
+          <Hero value={total ? Math.round((worn / total) * 100) : 0} size={76} note={<>% de los días con el reloj<br />{worn} de {total}</>} />
         </Stack>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Desde {dateShort(start)} {start.getFullYear()} · cada cuadro es un mes</Typography>
@@ -100,8 +102,8 @@ function Coverage({ data }: { data: GarminData }) {
               const pct = m.days ? m.worn / m.days : 0;
               return (
                 <Tooltip key={m.month} title={`${monthShort(toDate(`${m.month}-01`))}: ${m.worn} de ${m.days} días`}>
-                  <Box sx={{ width: fs(26), height: fs(26), borderRadius: '7px', bgcolor: pct === 0 ? alpha(color, 0.08) : alpha(color, 0.25 + 0.75 * pct),
-                    display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 600, color: pct > 0.6 ? '#fff' : 'text.secondary' }}>
+                  <Box sx={{ width: fs(28), height: fs(28), borderRadius: '6px', bgcolor: pct === 0 ? alpha(color, 0.08) : alpha(color, 0.25 + 0.75 * pct),
+                    display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 400, color: pct > 0.6 ? '#fff' : 'text.secondary' }}>
                     {monthShort(toDate(`${m.month}-01`)).slice(0, 1).toUpperCase()}
                   </Box>
                 </Tooltip>
@@ -111,7 +113,7 @@ function Coverage({ data }: { data: GarminData }) {
         </Box>
       </Stack>
       {data.ai?.data_note && (
-        <Stack direction="row" spacing={1.5} sx={{ mt: 2.5, pt: 2, borderTop: 1, borderColor: 'divider', alignItems: 'flex-start' }}>
+        <Stack direction="row" spacing={1.5} sx={{ mt: 3, pt: 2.5, borderTop: '1px solid var(--hair)', alignItems: 'flex-start' }}>
           <AutoAwesomeOutlined sx={{ fontSize: 18, color: 'primary.main', mt: 0.25 }} />
           <Typography>{data.ai.data_note}</Typography>
         </Stack>
@@ -138,49 +140,40 @@ function AiUsageCard({ data }: { data: GarminData }) {
   ];
   return (
     <Card sx={{ ...CARD_SX }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
-        <IconBubble color={color} size={36}><AutoAwesomeOutlined /></IconBubble>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 3 }}>
         <Box>
-          <Typography variant="subtitle1">Claude Sonnet 5.5</Typography>
+          <Typography variant="h6" component="h3">Claude Sonnet 5.5</Typography>
           <Typography variant="body2" color="textSecondary">
             Escribe los textos de la app{u.last ? ` · última vez ${dateShort(new Date(u.last))} a las ${dateFmt(new Date(u.last), { hour: '2-digit', minute: '2-digit' })}` : ''}
           </Typography>
         </Box>
       </Stack>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' }, overflowWrap: 'anywhere' }}>
-        {tiles.map((t) => (
-          <Box key={t.label} sx={{ p: 2, borderRadius: R.box, bgcolor: alpha(color, mode === 'dark' ? 0.1 : 0.06) }}>
-            <Typography variant="caption" color="textSecondary" sx={{ display: 'block', fontWeight: 500 }}>{t.label}</Typography>
-            <Typography sx={{ my: 0.5, fontSize: { xs: 20, sm: 24 }, fontWeight: 600, lineHeight: 1.2 }}>{t.value}</Typography>
-            <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>{t.sub}</Typography>
-          </Box>
-        ))}
-      </Box>
-      <Box sx={{ mt: 2 }}>
+      <Stats n={2} wide={4} items={tiles.map((t) => ({ label: t.label, value: t.value, note: t.sub }))} />
+      <Box sx={{ mt: 4 }}>
         <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ justifyContent: 'space-between', mb: 1 }}>
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>Presupuesto del mes</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 400 }}>Presupuesto del mes</Typography>
           <Typography variant="body2" color="textSecondary">{usd(month, 2)} de {usd(budget, 0)} · a partir de {usd(u.safeLimitUsd ?? 40, 0)} todo pasa a Haiku</Typography>
         </Stack>
-        <Box sx={{ height: 8, borderRadius: 999, bgcolor: alpha(color, 0.15), overflow: 'hidden' }}>
+        <Box sx={{ height: 4, borderRadius: 999, bgcolor: 'var(--block-off)', overflow: 'hidden' }}>
           <Box sx={{ width: `${Math.min(100, (month / budget) * 100)}%`, minWidth: month > 0 ? 6 : 0, height: '100%', bgcolor: color, borderRadius: 999 }} />
         </Box>
       </Box>
       {u.byKind?.length ? (
         <Box sx={{ mt: 2 }}>
           {u.byKind.map((k) => (
-            <Stack key={`${k.kind}-${k.model}`} direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'center', py: 1.5, borderTop: 1, borderColor: 'divider' }}>
+            <Stack key={`${k.kind}-${k.model}`} direction="row" spacing={2} sx={{ justifyContent: 'space-between', alignItems: 'center', py: 1.5, borderTop: '1px solid var(--hair)' }}>
               <Box sx={{ minWidth: 0 }}>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>{KIND[k.kind] ?? k.kind}</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 400 }}>{KIND[k.kind] ?? k.kind}</Typography>
                 <Typography variant="caption" color="textSecondary">{MODEL[k.model] ?? k.model} · {k.calls} {k.calls === 1 ? 'llamada' : 'llamadas'}</Typography>
               </Box>
-              <Typography variant="body2" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{usd(k.cost, 3)}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 400, whiteSpace: 'nowrap' }}>{usd(k.cost, 3)}</Typography>
             </Stack>
           ))}
         </Box>
       ) : null}
       {u.byDay.length > 1 && (
         <Box sx={{ mt: 2 }}>
-          <BarChart height={140} sx={chartSx} hideLegend borderRadius={6} grid={{ horizontal: true }}
+          <BarChart height={140} sx={chartSx} hideLegend borderRadius={4} grid={{ horizontal: true }}
             xAxis={[bandAxis(u.byDay.map((d) => d.day))]}
             yAxis={[{ disableLine: true, disableTicks: true, width: 56, valueFormatter: (v: number) => usd(v, 2) }]}
             series={[{ data: u.byDay.map((d) => d.cost), color, label: 'Gasto', valueFormatter: (v) => usd(v, 4) }]} />
@@ -209,21 +202,21 @@ function AiByUserCard() {
   const total = rows.reduce((t, r) => t + (r.totalCostUsd ?? 0), 0);
   return (
     <Card sx={{ ...CARD_SX }}>
-      <Typography variant="subtitle1">Coste de IA por persona</Typography>
+      <Typography variant="h6" component="h3">Coste de IA por persona</Typography>
       <Typography variant="body2" color="textSecondary">Este mes {usd(monthTotal)} · total {usd(total)}</Typography>
       <Box sx={{ mt: 2 }}>
         {sorted.map((r) => (
-          <Stack key={r.email} direction="row" spacing={2} sx={{ flexWrap: 'wrap', rowGap: 0.5, justifyContent: 'space-between', alignItems: 'center', py: 1.5, borderTop: 1, borderColor: 'divider', '&:last-child': { pb: 0 } }}>
+          <Stack key={r.email} direction="row" spacing={2} sx={{ flexWrap: 'wrap', rowGap: 0.5, justifyContent: 'space-between', alignItems: 'center', py: 1.5, borderTop: '1px solid var(--hair)', '&:last-child': { pb: 0 } }}>
             <Box sx={{ minWidth: 0, flex: room(100, 10) }}>
-              <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{r.name || r.email.split('@')[0]}{r.role === 'owner' ? ' (tú)' : ''}</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 400, overflowWrap: 'anywhere' }}>{r.name || r.email.split('@')[0]}{r.role === 'owner' ? ' (tú)' : ''}</Typography>
               <Typography variant="caption" color="textSecondary" sx={{ display: 'block' }}>
                 {AI_STATUS[r.status] ?? r.status} · {r.calls ?? 0} {(r.calls ?? 0) === 1 ? 'llamada' : 'llamadas'}
                 {r.lastAi ? ` · última ${dateFmt(new Date(r.lastAi), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}
               </Typography>
             </Box>
-            <Box sx={{ textAlign: 'right', flexShrink: 0, ml: 'auto' }}>
-              <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{usd(r.totalCostUsd)}</Typography>
-              <Typography variant="caption" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>este mes {usd(r.monthSpendUsd)} de {usd(r.budgetUsd, 0)}</Typography>
+            <Box sx={{ textAlign: 'right', ml: 'auto' }}>
+              <Typography variant="body2" sx={{ fontWeight: 400, whiteSpace: 'nowrap' }}>{usd(r.totalCostUsd)}</Typography>
+              <Typography variant="caption" color="textSecondary">este mes {usd(r.monthSpendUsd)} de {usd(r.budgetUsd, 0)}</Typography>
             </Box>
           </Stack>
         ))}
@@ -242,9 +235,9 @@ export default function Insights({ data }: { data: GarminData }) {
 
   return (
     <Box>
-      <PageHeader title="Análisis"
-        subtitle={lastDay ? `Datos hasta el ${dateShort(toDate(lastDay))}` : undefined}
-        action={<RangeToggle value={range} onChange={setRange} exclude={['7d', '30d']} />} />
+      <PageHeader label={`Análisis${lastDay ? ` · hasta el ${dateShort(toDate(lastDay))}` : ''}`} title={clear[0] ? `${clear[0].headline.replace(/\.$/, '')}.` : 'Aún faltan días para comparar.'}
+        subtitle={clear[0] ? 'Es lo que más se nota en tus datos.' : undefined} />
+      <Box sx={{ mb: 5, maxWidth: 480 }}><RangeToggle value={range} onChange={setRange} exclude={['7d', '30d']} /></Box>
 
       {data.ai?.analysis?.length ? (
         <>
@@ -256,7 +249,7 @@ export default function Insights({ data }: { data: GarminData }) {
       <Below ready={!data.partial} height={2600}>
       <SectionTitle help="relation">Lo que más te influye</SectionTitle>
       {clear.length ? (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1fr' } }}>
+        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1fr' } }}>
           {clear.map((r) => <RelationCard key={r.id} r={r} />)}
         </Box>
       ) : (
@@ -266,14 +259,14 @@ export default function Insights({ data }: { data: GarminData }) {
       {none.length > 0 && (
         <>
           <SectionTitle>Sin relación clara</SectionTitle>
-          <Card sx={{ ...CARD_SX, py: { xs: 0.5 } }}>
+          <Box sx={{ borderTop: '1px solid var(--hair)', borderBottom: '1px solid var(--hair)' }}>
             {none.map((r, i) => (
-              <Stack key={r.id} direction="row" spacing={2} sx={{ py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Stack key={r.id} direction="row" spacing={2} sx={{ py: 1.75, borderTop: i ? '1px solid var(--hair)' : 0, alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography sx={{ lineHeight: 1.35 }}>{r.context}</Typography>
-                <Typography variant="caption" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>{r.n} días</Typography>
+                <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>{r.n} días</Typography>
               </Stack>
             ))}
-          </Card>
+          </Box>
         </>
       )}
       <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>
@@ -284,7 +277,7 @@ export default function Insights({ data }: { data: GarminData }) {
       <Coverage data={data} />
 
       <SectionTitle help="aiUsage">Uso de la IA</SectionTitle>
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         <AiUsageCard data={data} />
         <AiByUserCard />
       </Stack>

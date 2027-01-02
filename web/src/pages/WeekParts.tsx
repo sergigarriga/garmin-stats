@@ -2,26 +2,25 @@
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Typography from '@mui/material/Typography';
-import { alpha, useTheme } from '@mui/material/styles';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import { Ring } from '../miniCharts';
-import LocalFireDepartmentRounded from '@mui/icons-material/LocalFireDepartmentRounded';
 import { isoLocal, streaks, type GarminData } from '../data';
 import { int } from '../format';
-import { cols, CATEGORY, useResolvedMode, fs } from '../theme';
+import { cols, CATEGORY, useResolvedMode } from '../theme';
+import { Figure, TONE } from '../figures';
 import { CARD_SX } from '../ui';
 
 // ------------------------------------------------------------------ objetivos y rachas
-function MiniRing({ value, max, color, center, sub }: { value: number; max: number; color: string; center: string; sub: string }) {
-  const narrow = useMediaQuery(useTheme().breakpoints.down('sm'));
-  const size = narrow ? 100 : 116;
-  return (
-    <Box sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <Ring size={size} value={value} max={max} color={color} track={alpha(color, 0.16)} thick={0.16} />
-      <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', textAlign: 'center', px: 2.5 }}>
-        <Typography sx={{ fontSize: center.length > 5 ? `min(${fs(16)}, 19px)` : center.length > 3 ? `min(${fs(20)}, 24px)` : `min(${fs(24)}, 28px)`, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{center}</Typography>
-        <Typography variant="caption" color="textSecondary" sx={{ lineHeight: 1.2, fontSize: `min(${fs(13)}, 14.5px)` }}>{sub}</Typography>
+/** Lo que llevas de un objetivo: un punto por noche, día o sesión; si son muchos, una línea que se llena. */
+function Pips({ value, max, color }: { value: number; max: number; color: string }) {
+  if (max > 7) return (
+    <Box aria-hidden sx={{ height: 14, display: 'flex', alignItems: 'center' }}>
+      <Box sx={{ width: '100%', height: 4, borderRadius: 999, bgcolor: 'var(--block-off)' }}>
+        <Box className="gs-grow-x" sx={{ width: `${Math.min(100, (value / max) * 100)}%`, height: '100%', borderRadius: 999, bgcolor: color }} />
       </Box>
+    </Box>
+  );
+  return (
+    <Box aria-hidden sx={{ display: 'flex', gap: '7px' }}>
+      {Array.from({ length: max }, (_, i) => <Box key={i} sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: i < value ? color : 'transparent', border: '1px solid', borderColor: i < value ? color : 'text.disabled' }} />)}
     </Box>
   );
 }
@@ -46,25 +45,17 @@ export function Goals({ data }: { data: GarminData }) {
     { key: 'train', label: 'Entrenos', value: acts.length, max: 3, cat: 'training' as const, sub: 'sesiones' },
   ];
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(2), lg: 'repeat(4, 1fr)' } }}>
+    <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 3 }, gridTemplateColumns: { xs: cols(2), lg: 'repeat(4, 1fr)' } }}>
       {goals.map((g) => {
         const color = CATEGORY[g.cat][mode];
         const done = g.value >= g.max;
-        const left = Math.max(0, g.max - g.value);
         return (
-          <Card key={g.key} sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 1.5 }}>
-            <MiniRing value={g.value} max={g.max} color={color} center={`${int(g.value)}/${int(g.max)}`} sub={g.sub} />
-            <Typography variant="subtitle2" sx={{ maxWidth: '100%', textWrap: 'balance', lineHeight: 1.3 }}>{g.label}</Typography>
-            <Typography variant="body2" sx={{ maxWidth: '100%', textWrap: 'balance', lineHeight: 1.3, color: done ? 'success.main' : 'text.secondary', fontWeight: done ? 500 : 400 }}>
-              {done ? '¡Conseguido!' : `Faltan ${int(left)} ${g.sub}`}
-            </Typography>
-            <Typography variant="caption" color="textSecondary" sx={{ mt: 'auto', maxWidth: '100%', textWrap: 'balance', lineHeight: 1.35 }}>
-              {g.streak ? (
-                <>
-                  <LocalFireDepartmentRounded sx={{ fontSize: 14, verticalAlign: '-3px', mr: 0.25, color: g.streak.current ? '#E8710A' : 'text.disabled' }} />
-                  Racha {g.streak.current} {data.partial ? '' : ` · mejor ${g.streak.best}`}
-                </>
-              ) : 'Meta semanal'}
+          <Card key={g.key} sx={{ ...CARD_SX, p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+            <Typography variant="body2" color="textSecondary" sx={{ lineHeight: 1.3 }}>{g.label}</Typography>
+            <Figure value={int(g.value)} unit={`de ${int(g.max)} ${g.sub}`} size={30} />
+            <Pips value={g.value} max={g.max} color={color} />
+            <Typography variant="caption" color="textSecondary" sx={{ mt: 'auto', lineHeight: 1.35, color: done ? TONE.good : 'text.secondary' }}>
+              {done ? 'Conseguido' : g.streak ? (g.streak.current ? `Racha de ${g.streak.current}` : data.partial ? 'Sin racha' : `Tu mejor racha: ${g.streak.best}`) : 'Meta semanal'}
             </Typography>
           </Card>
         );

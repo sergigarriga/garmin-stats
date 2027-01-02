@@ -59,15 +59,12 @@ export function GoogleHealthDisclosure() {
 /** Tarjeta para conectar Google Health (onboarding). */
 export function GoogleHealthConnect({ back, consent }: { back: string; consent: boolean }) {
   return (
-    <Card sx={{ borderRadius: R.card, p: 2.5, bgcolor: 'background.paper' }}>
+    <Card sx={{ p: 'var(--edge)' }}>
       <Stack spacing={2}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: R.box, display: 'grid', placeItems: 'center', flexShrink: 0,
-            bgcolor: 'color-mix(in srgb, #1A73E8 14%, transparent)', color: '#1A73E8' }}>
-            <FavoriteRounded />
-          </Box>
+          <Box aria-hidden sx={{ display: 'flex', flexShrink: 0, color: '#1A73E8' }}><FavoriteRounded /></Box>
           <Box>
-            <Typography sx={{ fontWeight: 600 }}>¿No tienes Garmin? Conecta Google Health</Typography>
+            <Typography sx={{ fontWeight: 400 }}>¿No tienes Garmin? Conecta Google Health</Typography>
             <Typography variant="body2" color="textSecondary">Apple Watch, Pixel Watch, Fitbit, Oura…</Typography>
           </Box>
         </Stack>
@@ -141,13 +138,13 @@ export function GoogleHealthDialog({ open, onClose, me, onChanged }: { open: boo
       : { t: 'Conectado', c: 'success.main' };
   return (
     <Dialog open={open} onClose={busy ? undefined : onClose} slotProps={DIALOG_SX}>
-      <DialogTitle sx={{ pr: 6 }}>Google Health
-        <IconButton onClick={onClose} aria-label="Cerrar" disabled={busy} sx={{ position: 'absolute', right: 12, top: 12 }}><CloseRounded /></IconButton>
+      <DialogTitle sx={{ pr: 9 }}>Google Health
+        <IconButton onClick={onClose} aria-label="Cerrar" disabled={busy} sx={{ position: 'absolute', right: 'var(--edge)', top: 22 }}><CloseRounded /></IconButton>
       </DialogTitle>
       <DialogContent>
         <Stack spacing={2.5}>
           <Box>
-            <Typography sx={{ fontWeight: 600, color: state.c }}>{state.t}</Typography>
+            <Typography sx={{ fontWeight: 400, color: state.c }}>{state.t}</Typography>
             {g?.connectedAt && (
               <Typography variant="body2" color="textSecondary">Desde {relative(new Date(g.connectedAt * 1000), new Date())}</Typography>
             )}
@@ -166,7 +163,7 @@ export function GoogleHealthDialog({ open, onClose, me, onChanged }: { open: boo
           ) : (
             <Card variant="outlined" sx={{ borderRadius: R.box, p: 2 }}>
               <Stack spacing={1.5}>
-                <Typography sx={{ fontWeight: 500 }}>¿Desconectar Google Health?</Typography>
+                <Typography sx={{ fontWeight: 400 }}>¿Desconectar Google Health?</Typography>
                 <Typography variant="body2" color="textSecondary">Runch deja de leer tus datos al momento y Google retira el permiso.</Typography>
                 <FormControlLabel control={<Checkbox checked={deleteData} onChange={(e) => setDeleteData(e.target.checked)} />}
                   label={<Typography variant="body2">Borrar también los datos ya descargados (tu plan, comidas y chat se quedan)</Typography>} />

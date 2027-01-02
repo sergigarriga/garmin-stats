@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Bedtime from '@mui/icons-material/Bedtime';
 import { BarChart, LineChart, ChartsReferenceLine } from '../later';
 import { Below } from '../early';
 import { lastWith, mean, rolling, sliceRange, toDate, weekly, type GarminData, type Range } from '../data';
-import { clockFromNoon, dateLong, hm, hmShort, int } from '../format';
+import { clockFromNoon, hm, hmShort, int } from '../format';
 import { cols, SLEEP_STAGES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
-import { KeyFacts, sleepFacts } from '../highlights';
-import { CARD_SX, IconBubble, PageHeader, SectionTitle } from '../ui';
-import { ChartCard, EmptyState, InsightList, RangeToggle, chartSx, AiBadge } from '../cards';
+import { KeyFacts, sleepFacts, sleepHead } from '../highlights';
+import { Dots, Figure } from '../figures';
+import { PageHeader, SectionTitle } from '../ui';
+import { ChartCard, EmptyState, InsightList, Trend, chartSx, AiBadge } from '../cards';
 
 const STAGES = [
   { key: 'deepH', label: 'Profundo' },
@@ -46,58 +46,63 @@ export default function Sleep({ data }: { data: GarminData }) {
   if (!nights.length) {
     return (
       <Box>
-        <PageHeader title="Sueño" subtitle="Todavía no hay noches registradas" />
+        <PageHeader label="Sueño" title="Aún sin noches." />
         <EmptyState icon={<Bedtime />} color={cat('sleep')} title="Aún no tenemos datos de tu sueño"
           body="Duerme con el reloj puesto y, al sincronizar por la mañana, aquí verás cuánto duermes, las fases y tu horario. Si tu reloj no mide el sueño, el resto de la app funciona igual." />
       </Box>
     );
   }
 
+  const head = sleepHead(data);
   return (
     <Box>
-      <PageHeader title="Sueño" subtitle={`${rows.length} noches · media ${hm(avg)} · ${Math.round(under7 * 100)} % por debajo de 7 h`}
-        action={<RangeToggle value={range} onChange={setRange} />} />
+      <PageHeader label={head.label} title={head.title} subtitle={head.note} />
       {night && (
-        <Card sx={{ ...CARD_SX, mb: 2 }}>
-          <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 2, md: 4 }} sx={{ alignItems: { md: 'center' } }}>
-            <Stack direction="row" spacing={2} sx={{ alignItems: 'center', minWidth: 260 }}>
-              <IconBubble color={cat('sleep')} size={48}><Bedtime /></IconBubble>
-              <Box>
-                <Typography variant="body2" color="textSecondary">Última noche · {dateLong(toDate(night.d))}</Typography>
-                <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{hm(night.sleepH)}</Typography>
-                <Typography variant="body2" color="textSecondary">
-                  {clockFromNoon(night.bed)} → {clockFromNoon(night.wake != null ? night.wake - 12 : undefined)}
-                  {night.sleepScore != null && ` · puntuación ${night.sleepScore}`}
-                </Typography>
+        <Box sx={{ mb: 5 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
+            <Box>
+              <Figure value={Math.floor((night.sleepH ?? 0) + 1 / 120)} unit="h" size={56} sx={{ display: 'inline-block', lineHeight: 1, mr: 1 }} />
+              <Figure value={String(Math.round((night.sleepH ?? 0) * 60) % 60).padStart(2, '0')} unit="min" size={56} sx={{ display: 'inline-block', lineHeight: 1 }} />
+              <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+                dormido, de {clockFromNoon(night.bed)} a {clockFromNoon(night.wake != null ? night.wake - 12 : undefined)}
+              </Typography>
+            </Box>
+            {night.sleepScore != null && (
+              <Box sx={{ textAlign: 'right' }}>
+                <Dots size={44} label={`Nota ${night.sleepScore} de 100`}>{night.sleepScore}</Dots>
+                <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>nota</Typography>
               </Box>
-            </Stack>
-            <Box sx={{ flex: 1 }}>
-              <Box sx={{ display: 'flex', height: 14, borderRadius: 999, overflow: 'hidden', gap: '2px' }}>
+            )}
+          </Stack>
+          {total > 0 && (
+            <>
+              <Box sx={{ display: 'flex', height: 34, gap: '4px', mt: 3 }}>
                 {STAGES.map((s) => {
                   const v = night[s.key] ?? 0;
-                  return v > 0 ? <Box key={s.key} sx={{ flex: v, bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} /> : null;
+                  return v > 0 ? <Box key={s.key} className="gs-grow-x" sx={{ flex: v, minWidth: 8, borderRadius: '6px', bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} /> : null;
                 })}
               </Box>
-              <Box sx={{ mt: 1.5, display: 'grid', gap: 1, gridTemplateColumns: { xs: cols(2), sm: 'repeat(4, auto)' }, justifyContent: { sm: 'start' }, columnGap: { sm: 3 } }}>
+              <Box sx={{ mt: 1.5, display: 'grid', gap: 1.5, gridTemplateColumns: cols(4) }}>
                 {STAGES.map((s) => (
-                  <Stack key={s.key} direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                    <Box sx={{ width: 10, height: 10, borderRadius: '50%', flexShrink: 0, bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} />
-                    <Typography variant="body2">
-                      {s.label} <Box component="span" sx={{ color: 'text.secondary' }}>
-                        {hmShort(night[s.key])} · {total ? Math.round(((night[s.key] ?? 0) / total) * 100) : 0} %
-                      </Box>
+                  <Box key={s.key}>
+                    <Typography sx={{ fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 }}>{hmShort(night[s.key])}</Typography>
+                    <Typography variant="caption" color="textSecondary" component="div" sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                      <Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: stageColor[s.key.replace('H', '') as keyof typeof stageColor] }} />
+                      {s.label}
                     </Typography>
-                  </Stack>
+                  </Box>
                 ))}
               </Box>
-            </Box>
-          </Stack>
-        </Card>
+            </>
+          )}
+        </Box>
       )}
-      <KeyFacts facts={sleepFacts(data).slice(1)} />
+      <KeyFacts facts={sleepFacts(data).slice(1)} sx={{ mb: 0 }} />
+
+      <Trend value={range} onChange={setRange} note={`${rows.length} noches, media de ${hm(avg)}. El ${Math.round(under7 * 100)} %, por debajo de 7 h.`} />
 
       <Below height={1600}>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '2fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '2fr 1fr' } }}>
         <ChartCard help="sleepStages" title="Duración y fases" subtitle={useWeeks ? 'Media por semana · línea: 7 h' : 'Línea: 7 h'}>
           <BarChart
             height={300} sx={chartSx} grid={{ horizontal: true }}
@@ -117,7 +122,7 @@ export default function Sleep({ data }: { data: GarminData }) {
             xAxis={[{ data: wd, scaleType: 'band', disableLine: true, disableTicks: true, categoryGapRatio: 0.35 }]}
             yAxis={[{ ...yClean, min: 0, valueFormatter: (v: number) => `${v} h` }]}
             series={[{ data: byWd, color: cat('sleep'), label: 'Horas', valueFormatter: (v: number | null) => hmShort(v) }]}
-            borderRadius={10}
+            borderRadius={4}
           />
         </ChartCard>
         <ChartCard help="schedule" title="Horario" subtitle="Media de 7 noches">

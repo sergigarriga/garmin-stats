@@ -4,14 +4,17 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Stack from '@mui/material/Stack';
+import ToggleButton from '@mui/material/ToggleButton';
 import Typography from '@mui/material/Typography';
 import { BarChart } from '../later';
 import { type GarminData, toDate, type Tri, type TriPrediction, type TriSport } from '../data';
 import { dateShort, dec1, duration, hmShort, int, pace, speedOf } from '../format';
-import { cols, R, SPORTS, useResolvedMode } from '../theme';
+import { cols, SPORTS, useResolvedMode } from '../theme';
+import { Figure, Hero, Label, THIN } from '../figures';
+import { Seg } from '../liquid';
 import { bandAxis, yClean } from '../charts';
 import { CARD_SX, InfoTip, SectionTitle, press } from '../ui';
-import { PillTabs, chartSx } from '../cards';
+import { chartSx } from '../cards';
 
 const SPORT: Record<TriSport, { label: string; group: string; verb: string }> = {
   swim: { label: 'Natación', group: 'Natación', verb: 'a nadar' }, bike: { label: 'Bici', group: 'Bici', verb: 'a la bici' },
@@ -34,40 +37,39 @@ function Prediction({ tri }: { tri: Tri }) {
     return { l, s, dist: l === 'swim' ? `${int(km * 1000)} m` : `${dec1(km).replace(',0', '')} km`, v: v ? `${v.v} ${v.u}` : '–' };
   });
   return (
-    <Card data-new="tri" sx={{ ...CARD_SX, mb: 2 }}>
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}><Typography variant="subtitle1">Lo que harías hoy</Typography><InfoTip k="triPrediction" /></Stack>
-      <PillTabs label="Distancia" value={p.key} onChange={setKey} items={tri.predictions.map((x) => ({ value: x.key, label: SHORT[x.key] }))} sx={{ mb: 2 }} />
+    <Box data-new="tri" sx={{ mb: 5 }}>
+      <Seg fullWidth size="small" value={p.key} onChange={(_, v) => v && setKey(v)} aria-label="Distancia" sx={{ mb: 4, maxWidth: 480 }}>
+        {tri.predictions.map((x) => <ToggleButton key={x.key} value={x.key}>{SHORT[x.key]}</ToggleButton>)}
+      </Seg>
       {p.total ? (
         <>
-          <Typography variant="caption" color="textSecondary">{p.name}</Typography>
-          <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>{duration(p.total)}</Typography>
-          <Typography variant="body2" color="textSecondary">Entre {hmShort(p.lo! / 3600)} y {hmShort(p.hi! / 3600)}, según el día y el recorrido</Typography>
-          <Box sx={{ display: 'flex', gap: '3px', mt: 2 }} aria-hidden>
+          <Hero value={duration(p.total)} note={<>entre {hmShort(p.lo! / 3600)} y {hmShort(p.hi! / 3600)},<br />según el día y el recorrido <InfoTip k="triPrediction" /></>} />
+          <Box sx={{ display: 'flex', gap: '4px', mt: 3.5 }} aria-hidden>
             {rows.map(({ l, s }, i) => [
-              i ? <Box key={`t${l}`} sx={{ flexGrow: p.trans / 2 / p.total!, flexBasis: 0, minWidth: 4, height: 16, borderRadius: 999, bgcolor: SPORTS.Otros[mode] }} /> : null,
-              <Box key={l} sx={{ flexGrow: (s ?? 0) / p.total!, flexBasis: 0, minWidth: 4, height: 16, borderRadius: 999, bgcolor: SPORTS[SPORT[l].group][mode] }} />,
+              i ? <Box key={`t${l}`} sx={{ flexGrow: p.trans / 2 / p.total!, flexBasis: 0, minWidth: 6, height: 34, borderRadius: '6px', bgcolor: SPORTS.Otros[mode] }} /> : null,
+              <Box key={l} className="gs-grow-x" sx={{ flexGrow: (s ?? 0) / p.total!, flexBasis: 0, minWidth: 8, height: 34, borderRadius: '6px', bgcolor: SPORTS[SPORT[l].group][mode] }} />,
             ])}
           </Box>
           <Box sx={{ mt: 1.5 }}>
             {[...rows.map((r) => ({ key: r.l as string, label: SPORT[r.l].label, color: SPORTS[SPORT[r.l].group][mode], dist: r.dist, v: r.l === 'bike' && p.bikeW ? `${r.v} · ${p.bikeW} W` : r.v, s: r.s })),
               { key: 'trans', label: 'Transiciones', color: SPORTS.Otros[mode], dist: '', v: 'T1 + T2', s: p.trans }].map((r, i) => (
-              <Stack key={r.key} direction="row" spacing={1.5} sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', alignItems: 'center', fontVariantNumeric: 'tabular-nums' }}>
+              <Stack key={r.key} direction="row" spacing={1.5} sx={{ py: 1.5, borderTop: i ? '1px solid var(--hair)' : 0, alignItems: 'center', fontVariantNumeric: 'tabular-nums' }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: r.color, flexShrink: 0 }} />
-                <Box sx={{ flex: 1, minWidth: 0 }}><Typography variant="body2" sx={{ fontWeight: 500 }}>{r.label}</Typography>
+                <Box sx={{ flex: 1, minWidth: 0 }}><Typography sx={{ lineHeight: 1.3 }}>{r.label}</Typography>
                   <Typography variant="caption" color="textSecondary">{[r.dist, r.v].filter(Boolean).join(' · ')}</Typography></Box>
-                <Typography sx={{ fontWeight: 600 }}>{duration(r.s)}</Typography>
+                <Figure value={duration(r.s)} size={20} />
               </Stack>
             ))}
           </Box>
           {p.short.length > 0 && (
-            <Typography variant="body2" sx={{ mt: 1.5, p: 1.5, borderRadius: R.box, bgcolor: 'action.hover' }}>
+            <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5, pt: 2, borderTop: '1px solid var(--hair)', textWrap: 'pretty', '& b': { color: 'text.primary' } }}>
               <b>Te falta fondo</b> para asegurar ese tiempo. En los últimos 2 meses, lo más largo ha sido {listEs(p.short.map((x) => (x.leg === 'swim'
                 ? `${int(x.have * 1000)} m nadando (lo ideal, ${int(x.need * 1000)})` : `${dec1(x.have).replace(',0', '')} km ${x.leg === 'bike' ? 'en bici' : 'corriendo'} (lo ideal, ${int(x.need)})`)))}.
             </Typography>
           )}
         </>
       ) : <Typography color="textSecondary">Para calcularlo falta {listEs(p.missing.map((m) => NEEDS[m]))}.</Typography>}
-    </Card>
+    </Box>
   );
 }
 
@@ -76,7 +78,7 @@ function Trend({ values, color }: { values: number[]; color: string }) {
   const hi = Math.max(1, ...values);
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${27 - (v / hi) * 24}`).join(' ');
   return <svg width="100%" height={30} viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden style={{ display: 'block', marginTop: 6 }}>
-    <polyline points={pts} fill="none" stroke={color} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" /></svg>;
+    <polyline points={pts} fill="none" stroke={color} strokeWidth={1.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" /></svg>;
 }
 
 export default function PacesTri({ data, go }: { data: GarminData; go: (k: string) => void }) {
@@ -94,20 +96,19 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
     <>
       <Prediction tri={tri} />
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' } }}>
         <Card sx={CARD_SX}>
-          <Typography variant="subtitle1">Cómo repartes el tiempo</Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>{dec1(b.hoursWeek4)} h por semana en el último mes</Typography>
+          <Label component="h2" note={`${dec1(b.hoursWeek4)} h por semana`} sx={{ mb: 2.5 }}>Cómo repartes el tiempo</Label>
           {b.share4 ? LEGS.map((l) => (
-            <Box key={l} sx={{ mb: 1.5 }}>
-              <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
-                <Typography variant="body2" sx={{ fontWeight: 500 }}>{SPORT[l].label}</Typography>
-                <Typography variant="body2" color="textSecondary"><Box component="b" sx={{ color: 'text.primary' }}>{b.share4![l]} %</Box> · lo habitual {USUAL[l][0]}-{USUAL[l][1]} %</Typography>
+            <Box key={l} sx={{ mb: 2.5 }}>
+              <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
+                <Typography variant="body2">{SPORT[l].label}</Typography>
+                <Typography variant="body2" color="textSecondary"><Box component="b" sx={{ color: 'text.primary', fontWeight: 400 }}>{b.share4![l]} %</Box> · lo habitual {USUAL[l][0]}-{USUAL[l][1]} %</Typography>
               </Stack>
-              <Box sx={{ position: 'relative', height: 10, borderRadius: 999, bgcolor: 'action.hover' }}>
+              <Box sx={{ position: 'relative', height: 4, borderRadius: 999, bgcolor: 'var(--block-off)' }}>
                 <Box sx={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: `${b.share4![l]}%`, borderRadius: 999, bgcolor: SPORTS[SPORT[l].group][mode] }} />
                 {/* marcas de lo habitual */}
-                {USUAL[l].map((x) => <Box key={x} sx={{ position: 'absolute', top: -3, bottom: -3, left: `${x}%`, width: 2, borderRadius: 1, bgcolor: 'text.primary', opacity: 0.45 }} />)}
+                {USUAL[l].map((x) => <Box key={x} sx={{ position: 'absolute', top: -4, bottom: -4, left: `${x}%`, width: '2px', borderRadius: '1px', bgcolor: 'text.primary', opacity: 0.45 }} />)}
               </Box>
             </Box>
           )) : <Typography variant="body2" color="textSecondary">Sin entrenos de las tres disciplinas en las últimas 4 semanas.</Typography>}
@@ -116,16 +117,15 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
         </Card>
 
         <Card sx={CARD_SX}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="subtitle1">Tu forma en cada disciplina</Typography><InfoTip k="ctlSport" /></Stack>
-          <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>Últimos 6 meses</Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: cols(2), gap: 2 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Typography variant="overline" component="h2" color="textSecondary">Tu forma, 6 meses</Typography><InfoTip k="ctlSport" /></Stack>
+          <Box sx={{ display: 'grid', gridTemplateColumns: cols(2), gap: 3, mt: 2 }}>
             {sports.map((k) => {
               const t = b.ctl[k].trend, before = t.length > 4 ? t[t.length - 5] : null, d = before != null ? b.ctl[k].now - before : 0;
               return (
                 <Box key={k} sx={{ minWidth: 0 }}>
-                  <Typography variant="caption" color="textSecondary">{SPORT[k].label}</Typography>
-                  <Typography sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.15 }}>{int(b.ctl[k].now)}
-                    <Box component="span" sx={{ fontSize: 13, fontWeight: 500, color: 'text.secondary', ml: 1 }}>{Math.abs(d) < 1 ? 'estable' : `${d > 0 ? '▲' : '▼'} ${int(Math.abs(d))} en 4 sem.`}</Box></Typography>
+                  <Typography variant="body2" color="textSecondary">{SPORT[k].label}</Typography>
+                  <Typography component="div" sx={{ ...THIN, fontSize: 26, lineHeight: 1.2, mt: 0.5 }}>{int(b.ctl[k].now)}
+                    <Box component="span" sx={{ fontSize: 13, fontWeight: 400, color: 'text.secondary', ml: 1 }}>{Math.abs(d) < 1 ? 'estable' : `${d > 0 ? '▲' : '▼'} ${int(Math.abs(d))} en 4 sem.`}</Box></Typography>
                   <Trend values={t} color={SPORTS[SPORT[k].group][mode]} />
                 </Box>
               );
@@ -134,7 +134,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
         </Card>
 
         <Card sx={{ ...CARD_SX, gridColumn: { md: '1 / -1' } }}>
-          <Typography variant="subtitle1" sx={{ mb: 1 }}>Horas por semana</Typography>
+          <Label component="h2" sx={{ mb: 1 }}>Horas por semana</Label>
           <BarChart height={240} sx={chartSx} grid={{ horizontal: true }} borderRadius={4}
             xAxis={[bandAxis(b.weeks.map((w) => w.start), { weekly: true })]} yAxis={[{ ...yClean, width: 32 }]}
             series={sports.map((k) => ({ data: b.weeks.map((w) => w[k].h), label: SPORT[k].label, stack: 'h', color: SPORTS[SPORT[k].group][mode],
@@ -145,16 +145,16 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
       {tri.races.length > 0 && (
         <>
           <SectionTitle>Tus carreras</SectionTitle>
-          <Card sx={{ ...CARD_SX, py: 1 }}>
+          <Card sx={{ ...CARD_SX, py: { xs: 1, sm: 1 } }}>
             {tri.races.map((r, i) => (
-              <Box key={r.id} {...press(() => go(`act-${r.id}`))} sx={{ py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer' }}>
+              <Box key={r.id} {...press(() => go(`act-${r.id}`))} sx={{ py: 2, borderTop: i ? '1px solid var(--hair)' : 0, cursor: 'pointer' }}>
                 <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1.5, alignItems: 'baseline' }}>
-                  <Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600 }}>{r.name ?? r.kind}</Typography>
+                  <Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 400 }}>{r.name ?? r.kind}</Typography>
                     <Typography variant="caption" color="textSecondary">{r.kind} · {dateShort(toDate(r.d))} {toDate(r.d).getFullYear()}</Typography></Box>
-                  <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{duration(r.total)}</Typography>
+                  <Figure value={duration(r.total)} size={22} />
                 </Stack>
                 <Box sx={{ display: 'flex', gap: '3px', mt: 1 }} aria-hidden>
-                  {r.legs.map((l, j) => <Box key={j} sx={{ flexGrow: l.s / r.total, flexBasis: 0, minWidth: 3, height: 8, borderRadius: 999,
+                  {r.legs.map((l, j) => <Box key={j} sx={{ flexGrow: l.s / r.total, flexBasis: 0, minWidth: 4, height: 14, borderRadius: '4px',
                     bgcolor: SPORTS[l.leg === 'transition' || l.leg === 'other' ? 'Otros' : SPORT[l.leg].group][mode] }} />)}
                 </Box>
                 <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1, fontVariantNumeric: 'tabular-nums' }}>
@@ -167,10 +167,10 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
       )}
 
       <SectionTitle help="transition">Transiciones entrenadas</SectionTitle>
-      <Card sx={{ ...CARD_SX, py: tri.bricks.length ? 1 : undefined }}>
+      <Card sx={{ ...CARD_SX, ...(tri.bricks.length ? { py: { xs: 1, sm: 1 } } : {}) }}>
         {tri.bricks.length ? tri.bricks.map((x, i) => (
           <Stack key={x.runId} direction="row" spacing={1.5} {...press(() => go(`act-${x.runId}`))}
-            sx={{ py: 1, borderTop: i ? 1 : 0, borderColor: 'divider', cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
+            sx={{ py: 1.5, borderTop: i ? '1px solid var(--hair)' : 0, cursor: 'pointer', alignItems: 'baseline', fontVariantNumeric: 'tabular-nums' }}>
             <Typography variant="body2" color="textSecondary" sx={{ width: 52, flexShrink: 0 }}>{dateShort(toDate(x.d))}</Typography>
             <Typography variant="body2" sx={{ flex: 1, minWidth: 0 }}>{x.bikeKm ? `${dec1(x.bikeKm)} km` : `${x.bikeMin} min`} de bici + {x.runKm ? `${dec1(x.runKm)} km` : `${x.runMin} min`} corriendo</Typography>
             {x.pace ? <Typography variant="body2" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>{pace(x.pace)}</Typography> : null}

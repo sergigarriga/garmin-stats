@@ -43,22 +43,21 @@ export function WelcomeTour({ me }: { me: Me | null }) {
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="xs" aria-labelledby="tour-title"
       slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
-      <Box sx={{ p: 3, pt: 4, textAlign: 'center' }}>
-        <Box sx={{ width: 72, height: 72, mx: 'auto', borderRadius: '50%', display: 'grid', placeItems: 'center', color: '#FFFFFF',
-          bgcolor: s.color, '& svg': { fontSize: 32 }, boxShadow: `0 10px 30px color-mix(in srgb, ${s.color} 35%, transparent)` }}>{s.icon}</Box>
-        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 2.5, fontWeight: 600 }}>
-          {i === 0 ? 'BIENVENIDA A RUNCH' : `${i + 1} DE ${SLIDES.length}`}
-        </Typography>
-        <Typography id="tour-title" component="h2" sx={{ fontSize: 24, fontWeight: 600, mt: 0.5 }}>{s.title}</Typography>
+      <Box sx={{ p: 'var(--edge)' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Typography variant="overline" color="textSecondary" component="p">{i === 0 ? 'Bienvenida a Runch' : `${i + 1} de ${SLIDES.length}`}</Typography>
+          <Box aria-hidden sx={{ display: 'flex', color: s.color, '& svg': { fontSize: 28 } }}>{s.icon}</Box>
+        </Box>
+        <Typography id="tour-title" component="h2" sx={{ fontSize: 28, fontWeight: 300, letterSpacing: '-0.02em', lineHeight: 1.18, mt: 2 }}>{s.title}</Typography>
         <Typography color="textSecondary" sx={{ mt: 1.5, minHeight: 96 }}>{s.body}</Typography>
-        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 1, mt: 2 }}>
-          {SLIDES.map((_, k) => <Box key={k} sx={{ width: k === i ? 22 : 8, height: 8, borderRadius: 999, transition: 'all .3s',
+        <Box aria-hidden sx={{ display: 'flex', gap: 1, mt: 2 }}>
+          {SLIDES.map((_, k) => <Box key={k} sx={{ width: k === i ? 20 : 6, height: 6, borderRadius: 999, transition: 'all .3s',
             bgcolor: k === i ? BRAND : 'action.selected' }} />)}
         </Box>
         <Box sx={{ display: 'flex', gap: 1, mt: 3 }}>
           {!last && <Button onClick={close} sx={{ color: 'text.secondary', flex: 1 }}>Saltar</Button>}
           <Button variant="contained" disableElevation onClick={() => { haptic('tap'); if (last) close(); else setI(i + 1); }}
-            sx={{ flex: 2, py: 1.5, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
+            size="large" sx={{ flex: 2, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
             {last ? 'Empezar' : 'Siguiente'}
           </Button>
         </Box>

@@ -14,14 +14,12 @@ import SentimentDissatisfiedRounded from '@mui/icons-material/SentimentDissatisf
 import SentimentNeutralRounded from '@mui/icons-material/SentimentNeutralRounded';
 import SentimentSatisfiedRounded from '@mui/icons-material/SentimentSatisfiedRounded';
 import SentimentVerySatisfiedRounded from '@mui/icons-material/SentimentVerySatisfiedRounded';
-import HealingRounded from '@mui/icons-material/HealingRounded';
 import AddRounded from '@mui/icons-material/AddRounded';
 import EditNoteRounded from '@mui/icons-material/EditNoteRounded';
 import { call } from '../api';
 import { isoLocal, refreshData, toDate, type GarminData, type Injury, type Wellness } from '../data';
 import { dateShort } from '../format';
-import { useCat } from '../theme';
-import { CARD_SX, IconBubble } from '../ui';
+import { CARD_SX } from '../ui';
 import { pillGroup, SEVERITY } from './wellnessParts';
 
 const online = window.location.protocol.startsWith('http');
@@ -41,7 +39,6 @@ const sevColor = (n: number) => (n >= 4 ? 'error' : n >= 3 ? 'warning' : 'defaul
 
 /** Tarjeta de la portada: cómo te encuentras hoy (ánimo y agujetas) y tus molestias. El coach lo tiene en cuenta. */
 export function CheckIn({ data }: { data: GarminData }) {
-  const cat = useCat();
   const w: Wellness = data.wellness ?? { recent: [], injuries: [] };
   const todayIso = isoLocal(new Date());
   const saved = w.today?.d === todayIso ? w.today : null;
@@ -72,26 +69,22 @@ export function CheckIn({ data }: { data: GarminData }) {
   };
   const active = w.injuries.filter((i) => !i.end);
   const healed = w.injuries.filter((i) => i.end);
-  const color = cat('recovery');
 
   return (
-    <Card data-new="checkin" sx={{ ...CARD_SX, mb: 2 }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 2 }}>
-        <IconBubble color={color}><HealingRounded /></IconBubble>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="subtitle1">¿Cómo te encuentras hoy?</Typography>
-        </Box>
+    <Card data-new="checkin" sx={{ ...CARD_SX, mb: 3 }}>
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
+        <Typography variant="h6" component="h2">¿Cómo te encuentras hoy?</Typography>
         {busy && <CircularProgress size={18} />}
       </Stack>
       {!online && <Alert severity="info" sx={{ mb: 2 }}>Para guardarlo abre la web desde internet.</Alert>}
-      <Stack spacing={2}>
+      <Stack spacing={3}>
         <Box>
-          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Ánimo</Typography>
-          <ToggleButtonGroup exclusive size="small" value={mood} disabled={!online || busy} sx={pillGroup}
+          <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Ánimo{mood != null && <Box component="span" sx={{ display: { sm: 'none' }, color: 'text.primary' }}>{`: ${MOOD.find((o) => o.v === mood)?.label.toLowerCase() ?? ''}`}</Box>}</Typography>
+          <ToggleButtonGroup exclusive size="small" value={mood} disabled={!online || busy} sx={{ ...pillGroup, display: 'grid', gridTemplateColumns: { xs: 'repeat(5, minmax(0, 1fr))', sm: 'repeat(5, auto)' }, justifyContent: 'start', maxWidth: { xs: 340, sm: 'none' } }}
             onChange={(_, v) => { const m = v ?? null; setMood(m); save(m, sore, note); }}>
             {MOOD.map((o) => (
               <ToggleButton key={o.v} value={o.v} aria-label={o.label}>
-                {o.icon}<Box component="span" sx={{ display: { xs: mood === o.v ? 'inline' : 'none', sm: 'inline' } }}>{o.label}</Box>
+                {o.icon}<Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{o.label}</Box>
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
@@ -112,7 +105,7 @@ export function CheckIn({ data }: { data: GarminData }) {
           <Button size="small" startIcon={<EditNoteRounded />} onClick={() => setShowNote(true)} sx={{ alignSelf: 'flex-start', ml: -0.5 }}>Añadir una nota</Button>
         )}
         {msg && <Alert severity={msg.ok ? 'success' : 'error'} onClose={() => setMsg(null)}>{msg.text}</Alert>}
-        <Box sx={{ pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
+        <Box sx={{ pt: 2, borderTop: '1px solid var(--hair)' }}>
           <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: active.length || healed.length ? 1 : 0, gap: 1 }}>
             <Typography variant="body2" color="textSecondary">Molestias y lesiones</Typography>
             <Button size="small" startIcon={<AddRounded />} disabled={!online} onClick={() => setInjDialog('new')} sx={{ flexShrink: 0 }}>Añadir</Button>

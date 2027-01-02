@@ -26,7 +26,7 @@ import RemoveRounded from '@mui/icons-material/RemoveRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import { call } from './api';
 import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
-import { R, fs } from './theme';
+import { R } from './theme';
 
 type Offer = 'monthly' | 'yearly' | 'founder';
 export interface Billing {
@@ -110,9 +110,9 @@ export function PlanDialog() {
   return (
     <Dialog open={open} onClose={() => setOpen(false)} fullScreen={mobile} aria-labelledby="my-plan-title"
       slotProps={{ paper: { sx: mobile ? {} : { borderRadius: R.dialog, width: '100%', maxWidth: 500 } } }}>
-      <Box sx={{ p: { xs: 2.5, sm: 3 }, pt: { xs: 'calc(env(safe-area-inset-top) + 20px)', sm: 3 }, pb: { xs: 'calc(env(safe-area-inset-bottom) + 28px)', sm: 3 } }}>
+      <Box sx={{ p: 'var(--edge)', pt: { xs: 'calc(env(safe-area-inset-top) + 24px)', sm: 3 }, pb: { xs: 'calc(env(safe-area-inset-bottom) + 28px)', sm: 3 } }}>
         <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
-          <Typography id="my-plan-title" variant="h5" component="h2" sx={{ fontWeight: 600 }}>Tu plan</Typography>
+          <Typography id="my-plan-title" variant="h5" component="h2">Tu plan</Typography>
           <IconButton onClick={() => setOpen(false)} aria-label="Cerrar"><CloseRounded /></IconButton>
         </Stack>
 
@@ -124,21 +124,20 @@ export function PlanDialog() {
         {b && (
           <Stack spacing={2.5}>
             {/* Tarjeta del plan actual */}
-            <Box sx={{ p: 2, borderRadius: R.card, border: '1px solid', borderColor: brandTint(24),
-              background: `linear-gradient(135deg, ${brandTint(14)} 0%, ${brandTint(5)} 100%)` }}>
+            <Box sx={{ p: 2.5, borderRadius: R.card, border: '1px solid var(--hair)', backgroundImage: 'var(--card)' }}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-                <Box sx={{ width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: BRAND, color: '#fff', flexShrink: 0 }}>
+                <Box aria-hidden sx={{ display: 'flex', color: BRAND_INK, flexShrink: 0 }}>
                   {b.plan === 'comp' ? <CardGiftcardRounded /> : <AutoAwesomeRounded />}
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0.5 }}>
-                    <Typography sx={{ fontWeight: 600, fontSize: 16 }}>
+                    <Typography sx={{ fontWeight: 400, fontSize: 16 }}>
                       {b.plan === 'comp' ? 'Invitación: todo incluido'
                         : paid ? `Runch Plus${b.plan === 'founder' ? ' · Fundadores' : b.interval === 'year' ? ' · anual' : ' · mensual'}`
                         : b.trialEnd ? 'Prueba de Runch Plus' : 'Plan gratis'}
                     </Typography>
                     {badge && <Chip label={badge.label} size="small" color={badge.color} variant="filled"
-                      sx={{ fontWeight: 600, borderRadius: R.control }} />}
+                      sx={{ fontWeight: 400, borderRadius: R.control }} />}
                   </Stack>
                   {!paid && (
                     <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25 }}>
@@ -152,9 +151,9 @@ export function PlanDialog() {
 
               {paid && (
                 <>
-                  <Divider sx={{ my: 2, borderColor: brandTint(18) }} />
+                  <Divider sx={{ my: 2, borderColor: 'var(--hair)' }} />
                   <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, color: BRAND_INK }}>{activeRate}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 400, color: BRAND_INK }}>{activeRate}</Typography>
                     {b.periodEnd && (
                       <Typography variant="body2" color="textSecondary">
                         {b.cancelAtEnd ? `Hasta el ${day(b.periodEnd)}` : `Renueva el ${day(b.periodEnd)}`}
@@ -174,7 +173,7 @@ export function PlanDialog() {
             {paid && b.canManage && (
               <Stack spacing={1}>
                 <Button variant="outlined" fullWidth disabled={busy} onClick={() => go('portal')} startIcon={<TuneRounded />}
-                  sx={{ py: 1.5, fontWeight: 600, borderColor: brandTint(35), color: BRAND_INK,
+                  sx={{ py: 1.5, fontWeight: 400, borderColor: brandTint(35), color: BRAND_INK,
                     '&:hover': { borderColor: BRAND, bgcolor: brandTint(6) } }}>
                   {busy ? 'Abriendo…' : 'Gestionar suscripción'}
                 </Button>
@@ -191,24 +190,24 @@ export function PlanDialog() {
                   const sel = o.key === offer;
                   return (
                     <ButtonBase key={o.key} onClick={() => setOffer(o.key)} aria-pressed={sel}
-                      sx={{ display: 'flex', textAlign: 'left', font: 'inherit', p: 2, borderRadius: R.card, border: 2, gap: 1.5, alignItems: 'center',
-                        borderColor: sel ? BRAND : 'divider', bgcolor: sel ? brandTint(8) : 'transparent', transition: 'border-color .15s, background-color .15s' }}>
+                      sx={{ display: 'flex', textAlign: 'left', font: 'inherit', p: 2.5, borderRadius: R.card, border: '1.5px solid', gap: 1.5, alignItems: 'center',
+                        borderColor: sel ? BRAND_INK : 'var(--hair)', backgroundImage: 'var(--card)', transition: 'border-color .15s, background-color .15s' }}>
                       <Box sx={{ width: 22, height: 22, borderRadius: '50%', border: 2, borderColor: sel ? BRAND : 'text.disabled', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                         {sel && <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: BRAND }} />}
                       </Box>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
-                          <Typography sx={{ fontWeight: 600 }}>{o.title}</Typography>
-                          {o.tag && <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 12, fontWeight: 600, fontFamily: theme.typography.fontFamily, bgcolor: BRAND, color: '#fff' }}>{o.tag}</Box>}
+                          <Typography sx={{ fontWeight: 400 }}>{o.title}</Typography>
+                          {o.tag && <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 12, fontWeight: 400, fontFamily: theme.typography.fontFamily, bgcolor: BRAND, color: '#fff' }}>{o.tag}</Box>}
                         </Stack>
                         <Typography variant="body2" color="textSecondary">{o.sub}</Typography>
                       </Box>
-                      <Typography sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{o.price}</Typography>
+                      <Typography sx={{ fontWeight: 400, whiteSpace: 'nowrap' }}>{o.price}</Typography>
                     </ButtonBase>
                   );
                 })}
                 <Button variant="contained" disableElevation disabled={busy || !b.available} onClick={() => go('checkout')}
-                  sx={{ py: 1.5, fontSize: 16, fontWeight: 600, bgcolor: BRAND, color: '#fff', '&:hover': { bgcolor: BRAND_DARK } }}>
+                  size="large" sx={{ bgcolor: BRAND, color: '#fff', '&:hover': { bgcolor: BRAND_DARK } }}>
                   {!b.available ? 'Muy pronto' : busy ? 'Abriendo el pago…' : 'Pasar a Runch Plus'}
                 </Button>
                 <Typography variant="caption" color="textSecondary" sx={{ textAlign: 'center' }}>
@@ -220,8 +219,8 @@ export function PlanDialog() {
 
             {/* Qué incluye: para quien ya tiene Plus/cortesía, lista limpia; para quien está en gratis/prueba, comparativa */}
             {fullAccess ? (
-              <Box sx={{ borderRadius: R.card, border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
-                <Stack direction="row" sx={{ px: 2, py: 1.5, bgcolor: 'action.hover', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Stack direction="row" sx={{ pt: 1, pb: 1, alignItems: 'center', justifyContent: 'space-between' }}>
                   <Typography variant="overline" color="textSecondary">Incluido en tu plan</Typography>
                   <Button size="small" onClick={() => setShowCompare((v) => !v)}
                     endIcon={<ExpandMoreRounded sx={{ transform: showCompare ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }} />}
@@ -230,12 +229,10 @@ export function PlanDialog() {
                   </Button>
                 </Stack>
                 <Collapse in={!showCompare}>
-                  <Stack divider={<Divider />} sx={{ px: 2 }}>
+                  <Stack sx={{ '& > *': { borderTop: '1px solid var(--hair)' } }}>
                     {FEATURES.map((f) => (
-                      <Stack key={f.label} direction="row" spacing={1.5} sx={{ alignItems: 'center', py: 1 }}>
-                        <Box sx={{ width: fs(22), height: fs(22), borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: brandTint(14), color: BRAND_INK, flexShrink: 0 }}>
-                          <CheckRounded sx={{ fontSize: 14 }} />
-                        </Box>
+                      <Stack key={f.label} direction="row" spacing={1.5} sx={{ alignItems: 'center', py: 1.5 }}>
+                        <CheckRounded sx={{ fontSize: 18, color: BRAND_INK, flexShrink: 0 }} />
                         <Typography variant="body2" sx={{ flex: 1 }}>{f.label}</Typography>
                       </Stack>
                     ))}
@@ -246,9 +243,7 @@ export function PlanDialog() {
                 </Collapse>
               </Box>
             ) : (
-              <Box sx={{ borderRadius: R.card, border: '1px solid', borderColor: 'divider', overflow: 'hidden' }}>
-                <ComparisonTable />
-              </Box>
+              <ComparisonTable />
             )}
           </Stack>
         )}
@@ -261,20 +256,20 @@ export function PlanDialog() {
 function ComparisonTable() {
   return (
     <Box>
-      <Stack direction="row" sx={{ alignItems: 'stretch', bgcolor: 'action.hover' }}>
-        <Typography variant="overline" color="textSecondary" sx={{ flex: 1, px: 2, py: 1 }}>Qué incluye</Typography>
-        <Typography variant="caption" color="textSecondary" sx={{ width: 84, display: 'grid', placeItems: 'center', fontWeight: 600 }}>Gratis</Typography>
-        <Typography variant="caption" sx={{ width: 64, display: 'grid', placeItems: 'center', fontWeight: 600, color: BRAND_INK, bgcolor: brandTint(12) }}>Plus</Typography>
+      <Stack direction="row" sx={{ alignItems: 'stretch' }}>
+        <Typography variant="overline" color="textSecondary" sx={{ flex: 1, py: 1 }}>Qué incluye</Typography>
+        <Typography variant="caption" color="textSecondary" sx={{ width: 84, display: 'grid', placeItems: 'center', fontWeight: 400 }}>Gratis</Typography>
+        <Typography variant="caption" sx={{ width: 64, display: 'grid', placeItems: 'center', fontWeight: 400, color: BRAND_INK }}>Plus</Typography>
       </Stack>
       {FEATURES.map((f) => (
-        <Stack key={f.label} direction="row" sx={{ alignItems: 'stretch', borderTop: 1, borderColor: 'divider' }}>
-          <Typography variant="body2" sx={{ flex: 1, px: 2, py: 1, display: 'flex', alignItems: 'center' }}>{f.label}</Typography>
+        <Stack key={f.label} direction="row" sx={{ alignItems: 'stretch', borderTop: '1px solid var(--hair)' }}>
+          <Typography variant="body2" sx={{ flex: 1, pr: 1, py: 1.5, display: 'flex', alignItems: 'center' }}>{f.label}</Typography>
           <Box sx={{ width: 84, display: 'grid', placeItems: 'center', px: 0.5, color: 'text.disabled', flexShrink: 0 }}>
             {f.free === true ? <CheckRounded fontSize="small" sx={{ color: 'text.secondary' }} />
               : f.free === false ? <RemoveRounded fontSize="small" />
-              : <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 500, whiteSpace: 'nowrap' }}>{f.free}</Typography>}
+              : <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 400, whiteSpace: 'nowrap' }}>{f.free}</Typography>}
           </Box>
-          <Box sx={{ width: 64, display: 'grid', placeItems: 'center', color: BRAND_INK, bgcolor: brandTint(6), flexShrink: 0 }}>
+          <Box sx={{ width: 64, display: 'grid', placeItems: 'center', color: BRAND_INK, flexShrink: 0 }}>
             <CheckRounded fontSize="small" />
           </Box>
         </Stack>

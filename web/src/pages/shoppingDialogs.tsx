@@ -49,13 +49,13 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
       <DialogContent>
         <Stack spacing={2.5}>
           <Box>
-            <Typography sx={{ mb: 1 }}>Personas</Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Personas</Typography>
             <ToggleButtonGroup exclusive size="small" value={p.people} onChange={(_, n) => n && set({ people: n })}>
               {[1, 2, 3, 4].map((n) => <ToggleButton key={n} value={n}>{n}</ToggleButton>)}
             </ToggleButtonGroup>
           </Box>
           <Box>
-            <Typography sx={{ mb: 1 }}>Comidas que planificar</Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Comidas que planificar</Typography>
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
               {MEALS.map((m) => {
                 const on = p.meals.includes(m.v);
@@ -64,7 +64,7 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
             </Stack>
           </Box>
           <Box>
-            <Typography sx={{ mb: 1 }}>Preferencias</Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Preferencias</Typography>
             <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
               {DIETS.map((d) => {
                 const on = p.diet[d.k];
@@ -75,7 +75,7 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
           <TextField label="Qué no comes" value={allergies} onChange={(e) => setAllergies(e.target.value)} size="small"
             placeholder="Alergias, gustos…" slotProps={{ htmlInput: { maxLength: 160 }, inputLabel: { shrink: true } }} />
           <Box>
-            <Typography sx={{ mb: 1 }}>Tiempo para cocinar</Typography>
+            <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>Tiempo para cocinar</Typography>
             <ToggleButtonGroup exclusive size="small" value={p.cooking} onChange={(_, c) => c && set({ cooking: c })}>
               <ToggleButton value="rapido">Rápido (≤ 30 min)</ToggleButton>
               <ToggleButton value="normal">Normal</ToggleButton>
@@ -89,14 +89,14 @@ export function SettingsDialog({ open, onClose, v, act }: { open: boolean; onClo
           </Typography>
           {err && <Alert severity="warning">{err}</Alert>}
           <Divider />
-          <Button color="inherit" onClick={async () => { if (await set({ enabled: false })) onClose(); }} sx={{ alignSelf: 'flex-start' }}>
+          <Button color="inherit" onClick={async () => { if (await set({ enabled: false })) onClose(); }} sx={{ alignSelf: 'flex-start', ml: -1.5, my: -1 }}>
             Desactivar el menú semanal
           </Button>
           <Typography variant="caption" color="textSecondary" sx={{ mt: -1.5 }}>Se oculta; tu último menú y tu lista no se borran.</Typography>
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button variant="contained" disableElevation onClick={save}>Hecho</Button>
+      <DialogActions>
+        <Button variant="contained" size="large" fullWidth onClick={save}>Hecho</Button>
       </DialogActions>
     </Dialog>
   );
@@ -120,9 +120,9 @@ export function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () =>
       <DialogContent>
         <Stack spacing={2}>
           {p ? (
-            <Card variant="outlined" sx={{ p: 2, borderRadius: R.box }}>
-              <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 600 }}>{l.swapped ? 'Elegido por ti' : 'Recomendado'}</Typography>
-              <Typography sx={{ fontWeight: 500 }}>{p.name}</Typography>
+            <Card sx={{ p: 2.5 }}>
+              <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 400 }}>{l.swapped ? 'Elegido por ti' : 'Recomendado'}</Typography>
+              <Typography sx={{ fontWeight: 400 }}>{p.name}</Typography>
               <Typography variant="body2" color="textSecondary">
                 {qtyLabel(l)} {l.byWeight ? '' : fmtLabel(p.fmt)} · {money(l.cost)}{unitPrice(p) ? ` · ${unitPrice(p)}` : ''}
               </Typography>
@@ -142,18 +142,17 @@ export function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () =>
           )}
           {l.alternatives.length > 0 && (
             <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>Cambiar por</Typography>
-              <Stack spacing={1}>
+              <Typography variant="overline" color="textSecondary" component="h3" sx={{ display: 'block', mb: 1 }}>Cambiar por</Typography>
+              <Stack sx={{ '& > *': { borderTop: '1px solid var(--hair)' } }}>
                 {l.alternatives.map((a) => (
                   <ButtonBase key={a.id} disabled={busy} onClick={() => run({ productId: a.id })}
-                    sx={{ display: 'flex', gap: 1.5, alignItems: 'center', p: 1.5, borderRadius: R.box, textAlign: 'left',
-                      border: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+                    sx={{ display: 'flex', gap: 1.5, alignItems: 'center', py: 1.75, textAlign: 'left', '&:hover': { color: 'primary.main' } }}>
                     <SwapHorizRounded color="action" />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 500, overflowWrap: 'anywhere' }}>{a.name}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 400, overflowWrap: 'anywhere' }}>{a.name}</Typography>
                       <Typography variant="caption" color="textSecondary">{qtyLabel(a)} {a.byWeight ? '' : fmtLabel(a.fmt)}{unitPrice(a) ? ` · ${unitPrice(a)}` : ''}</Typography>
                     </Box>
-                    <Typography variant="body2" sx={{ fontWeight: 600, flexShrink: 0 }}>{money(a.cost)}</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 400, flexShrink: 0 }}>{money(a.cost)}</Typography>
                   </ButtonBase>
                 ))}
               </Stack>
@@ -162,7 +161,7 @@ export function LineDialog({ l, onClose, act }: { l: Line | null; onClose: () =>
           {err && <Alert severity="warning">{err}</Alert>}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5, flexWrap: 'wrap', gap: 1 }}>
+      <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
         {l.swapped && <Button disabled={busy} onClick={() => run({ productId: null })}>Volver al recomendado</Button>}
         {l.pantry && <Button disabled={busy} onClick={() => run({ need: l.skip })}>{l.skip ? 'Lo necesito' : 'Ya lo tengo'}</Button>}
         <Button color={l.removed ? 'primary' : 'inherit'} disabled={busy} onClick={() => run({ removed: !l.removed })}>

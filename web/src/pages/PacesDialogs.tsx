@@ -50,7 +50,7 @@ export function RaceDialog({ open, onClose, hasTest }: { open: boolean; onClose:
   };
   return (
     <Dialog open={open} onClose={onClose} fullWidth slotProps={DIALOG}>
-      <DialogTitle sx={{ pb: 1 }}>Tu marca reciente</DialogTitle>
+      <DialogTitle>Tu marca reciente</DialogTitle>
       <DialogContent>
         <Typography color="textSecondary" sx={{ mb: 2 }}>
           Una carrera o un test a tope de los últimos meses. Con ella se calculan tus ritmos de entreno, y el plan los usa al momento.
@@ -94,7 +94,7 @@ export function SwimTestDialog({ open, onClose, hasTest, pool }: { open: boolean
   };
   return (
     <Dialog open={open} onClose={onClose} fullWidth slotProps={DIALOG}>
-      <DialogTitle sx={{ pb: 1 }}>Test de natación (CSS)</DialogTitle>
+      <DialogTitle>Test de natación (CSS)</DialogTitle>
       <DialogContent>
         <Typography component="ol" color="textSecondary" sx={{ pl: 2.5, mt: 0, mb: 2, '& li': { mb: 0.5 } }}>
           <li>Calienta 10-15 minutos.</li>

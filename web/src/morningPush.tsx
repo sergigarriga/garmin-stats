@@ -10,7 +10,7 @@ import Typography from '@mui/material/Typography';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActiveOutlined';
 import { enablePushResult, isIos, isStandalone, pushSupported } from './pwa';
-import { BRAND, BRAND_DARK, BRAND_INK, brandTint } from './brand/colors';
+import { BRAND, BRAND_DARK, BRAND_INK } from './brand/colors';
 import { haptic } from './haptics';
 import { R } from './theme';
 
@@ -45,8 +45,8 @@ function snoozeNudge(): void {
 
 export function IosPushHelpDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: R.dialog, p: 1, maxWidth: 420 } } }}>
-      <DialogTitle sx={{ fontWeight: 600 }}>Recibir avisos en iPhone</DialogTitle>
+    <Dialog open={open} onClose={onClose} slotProps={{ paper: { sx: { borderRadius: R.dialog, maxWidth: 420 } } }}>
+      <DialogTitle sx={{ fontWeight: 400 }}>Recibir avisos en iPhone</DialogTitle>
       <DialogContent>
         <Typography variant="body2" color="textSecondary" sx={{ mb: 1.5 }}>
           En iPhone, Apple solo permite avisos matutinos cuando la app está añadida a la pantalla de inicio:
@@ -123,34 +123,27 @@ export function MorningPushCard({
   return (
     <>
       <Box sx={{
-        mb: 2.5, p: { xs: 2, sm: 2 }, borderRadius: R.card,
-        background: `linear-gradient(135deg, ${brandTint(12)} 0%, ${brandTint(4)} 100%)`,
-        border: '1px solid', borderColor: brandTint(22),
-        display: 'flex', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 1.5,
+        mb: 3, p: 'var(--edge)', borderRadius: R.card, backgroundImage: 'var(--card)', border: '1px solid var(--hair)',
+        display: 'flex', alignItems: 'flex-start', gap: 1.5,
         animation: 'gsFadeSlide .32s cubic-bezier(.22,1,.36,1)',
         '@keyframes gsFadeSlide': { from: { opacity: 0, transform: 'translateY(-6px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
       }}>
-        <Box sx={{
-          width: 40, height: 40, borderRadius: R.box, display: 'grid', placeItems: 'center', flexShrink: 0,
-          bgcolor: brandTint(18), color: BRAND_INK, mt: { xs: 0.25, sm: 0 },
-        }}>
-          <NotificationsActiveOutlined sx={{ fontSize: 20 }} />
-        </Box>
+        <Box aria-hidden sx={{ display: 'flex', flexShrink: 0, color: BRAND_INK }}><NotificationsActiveOutlined sx={{ fontSize: 22 }} /></Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 600, fontSize: 14, lineHeight: 1.25 }}>
+          <Typography sx={{ lineHeight: 1.3 }}>
             ¿Te mandamos el resumen a las 7:30?
           </Typography>
-          <Typography variant="body2" color="textSecondary" sx={{ fontSize: 13, lineHeight: 1.4, mt: 0.25 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ lineHeight: 1.4, mt: 0.25 }}>
             Tu preparación y la sesión del día. Nada más.
           </Typography>
           <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
             <Button size="small" variant="contained" disableElevation disabled={busy} onClick={activate}
-              sx={{ px: 2, py: 0.5, fontSize: 13, fontWeight: 600, textTransform: 'none',
+              sx={{ px: 2,
                 bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } }}>
               {busy ? 'Activando…' : iosNeedsInstall ? 'Ver cómo en iPhone' : 'Activar avisos'}
             </Button>
             <Button size="small" color="inherit" onClick={dismiss}
-              sx={{ px: 1.5, py: 0.5, fontSize: 13, color: 'text.secondary', textTransform: 'none' }}>
+              sx={{ px: 1.5, color: 'text.secondary' }}>
               Ahora no
             </Button>
           </Stack>

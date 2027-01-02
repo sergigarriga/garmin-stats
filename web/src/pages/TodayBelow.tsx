@@ -2,23 +2,19 @@
 import { lazy, Suspense } from 'react';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
-import BatteryChargingFull from '@mui/icons-material/BatteryChargingFull';
-import Bedtime from '@mui/icons-material/Bedtime';
-import DirectionsRunRounded from '@mui/icons-material/DirectionsRunRounded';
-import DirectionsWalk from '@mui/icons-material/DirectionsWalk';
 import { mean, sessionToday, useNow, type Activity, type GarminData } from '../data';
 import { dateShort, distOf, hm, hmShort, int, dec1, speedOf, speedText } from '../format';
-import { cols, R, SPORTS, useCat, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, press } from '../ui';
-import { RingCard } from '../cards';
+import { cols, SPORTS, useCat, useResolvedMode } from '../theme';
+import { Figure, Label, Stats } from '../figures';
+import type { HelpKey } from '../glossary';
+import { CARD_SX, InfoTip, press } from '../ui';
 import { SportIcon } from './sport';
 import { Rich } from '../rich';
 import { GoalOddsCard } from '../goalOdds';
 import { WeatherIcon } from './weather';
-import { BRAND_INK, brandTint } from '../brand/colors';
+import { BRAND_INK } from '../brand/colors';
 import { todayRows } from './todayRows';
 import { Replay } from '../early';
 
@@ -58,6 +54,15 @@ function ruleInsight(acts: Activity[]): string | null {
   return null;
 }
 
+/** Rótulo con su «?». */
+const Help = ({ k, children }: { k: HelpKey; children: string }) => <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>{children}<Box component="span" sx={{ display: { xs: 'none', sm: 'inline-flex' } }}><InfoTip k={k} /></Box></Box>;
+/** Cuánto llevas: una línea fina en el color de su categoría. */
+const Progress = ({ value, max, color }: { value: number; max: number; color: string }) => (
+  <Box aria-hidden sx={{ height: 3, borderRadius: 999, bgcolor: 'var(--block-off)', mt: 1.25 }}>
+    <Box className="gs-grow-x" sx={{ width: `${Math.min(100, (value / (max || 1)) * 100)}%`, height: '100%', borderRadius: 999, bgcolor: color }} />
+  </Box>
+);
+
 /** Tu último entreno con los datos clave y un comentario de la IA (o una frase por reglas si no hay IA). */
 function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => void }) {
   const cat = useCat();
@@ -77,31 +82,22 @@ function LastWorkoutCard({ data, go }: { data: GarminData; go: (tab: string) => 
   return (
     <Card {...press(() => go(`act-${a.id}`))} sx={{
       ...CARD_SX, cursor: 'pointer',
-      '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px rgba(0,0,0,.06)' } },
       '&:active': { transform: 'scale(0.99)' },
     }}>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-        <IconBubble color={color}><SportIcon group={a.group} /></IconBubble>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography variant="overline" color="textSecondary">Tu último entreno · {dayLabel(a.start)}</Typography>
-          <Typography variant="subtitle1" sx={{ lineHeight: 1.3 }}>{a.name ?? a.group}</Typography>
-        </Box>
-      </Stack>
+      <Label component="h2" note={dayLabel(a.start)}>Tu último entreno</Label>
+      <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', mt: 1.5 }}>
+        <Box aria-hidden sx={{ color, display: 'flex', '& svg': { fontSize: '24px' } }}><SportIcon group={a.group} /></Box>
+        <Typography variant="h6" component="h3" sx={{ minWidth: 0 }}>{a.name ?? a.group}</Typography>
+      </Box>
       {stats.length > 0 && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: cols(stats.length), gap: 1, mt: 2 }}>
-          {stats.map((x, i) => (
-            <Box key={i}>
-              <Typography component="span" sx={{ fontSize: 20, fontWeight: 600 }}>{x.v}</Typography>
-              {x.u && <Typography component="span" variant="body2" color="textSecondary"> {x.u}</Typography>}
-            </Box>
-          ))}
+        <Box sx={{ display: 'grid', gridTemplateColumns: cols(stats.length), gap: 1.5, mt: 2 }}>
+          {stats.map((x, i) => <Figure key={i} value={x.v} unit={x.u} />)}
         </Box>
       )}
       {text && (
-        <Box sx={{ mt: 2, p: 1.5, borderRadius: R.box, display: 'flex', gap: 1, alignItems: 'flex-start',
-          bgcolor: brandTint(8) }}>
-          {ai && <AutoAwesomeRounded sx={{ fontSize: 18, color: BRAND_INK, mt: '2px', flexShrink: 0 }} />}
-          <Typography variant="body2"><Rich>{text}</Rich></Typography>
+        <Box sx={{ mt: 2.5, pt: 2, borderTop: '1px solid var(--hair)', display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+          {ai && <AutoAwesomeRounded sx={{ fontSize: 20, color: BRAND_INK, mt: '1px', flexShrink: 0 }} />}
+          <Typography color="textSecondary" sx={{ textWrap: 'pretty' }}><Rich>{text}</Rich></Typography>
         </Box>
       )}
     </Card>
@@ -118,47 +114,28 @@ export default function TodayBelow({ data, go }: { data: GarminData; go: (tab: s
   const staleMin = live?.asOf ? now.getHours() * 60 + now.getMinutes() - minutes(live.asOf) : null;
   return (
     <>
-      {plan && (
-        <Card {...press(() => go('plan'))} sx={{
-          ...CARD_SX, mb: 2, py: 2, cursor: 'pointer', display: 'flex', gap: 2, alignItems: 'center',
-          '@media (hover: hover)': { '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 6px 20px rgba(0,0,0,.06)' } },
-          '&:active': { transform: 'scale(0.99)' },
-        }}>
-          <IconBubble color={cat('training')}><DirectionsRunRounded /></IconBubble>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="overline" color="textSecondary">Hoy en tu plan</Typography>
-            <Typography variant="subtitle1">{plan.session.title}{plan.session.distance_km ? ` · ${dec1(plan.session.distance_km)} km` : ''}</Typography>
-            {plan.tip && <Typography variant="body2" color="textSecondary"><Rich>{plan.tip}</Rich></Typography>}
-            {(() => {
-              const t = plan;
-              const w = t.bestWindow;
-              if (!t.weatherTip && !w) return null;
-              return (
-                <Typography data-new="today-weather" variant="body2" color="textSecondary" component="div"
-                  sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', mt: 0.5, '& b': { color: 'text.primary' } }}>
-                  <Box sx={{ mt: '1px', flexShrink: 0, display: 'flex' }}><WeatherIcon code={t.weather?.code} size={17} /></Box>
-                  <span>{t.weatherTip ? <Rich>{t.weatherTip}</Rich>
-                    : <>Mejor franja para correr: <b>{w!.from}-{w!.to}</b>{w!.temp != null ? ` (${w!.temp} °C)` : ''}{t.weather?.text ? ` · ${t.weather.text.toLowerCase()}` : ''}.</>}</span>
-                </Typography>
-              );
-            })()}
-          </Box>
+      {plan && (plan.tip || plan.weatherTip || plan.bestWindow) && (
+        <Card {...press(() => go('plan'))} sx={{ ...CARD_SX, mb: 3, cursor: 'pointer', '&:active': { transform: 'scale(0.99)' } }}>
+          <Label component="h2">Tu entreno de hoy</Label>
+          {plan.tip && <Typography sx={{ mt: 1.25, textWrap: 'pretty' }}><Rich>{plan.tip}</Rich></Typography>}
+          {(plan.weatherTip || plan.bestWindow) && (
+            <Typography data-new="today-weather" color="textSecondary" component="div" sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', mt: 1.25, textWrap: 'pretty' }}>
+              <Box sx={{ mt: '2px', flexShrink: 0, display: 'flex' }}><WeatherIcon code={plan.weather?.code} size={20} /></Box>
+              <span>{plan.weatherTip ? <Rich>{plan.weatherTip}</Rich>
+                : <>Mejor franja para correr: <Box component="b" sx={{ fontWeight: 400, color: 'text.primary' }}>{plan.bestWindow!.from}-{plan.bestWindow!.to}</Box>{plan.bestWindow!.temp != null ? ` (${plan.bestWindow!.temp} °C)` : ''}{plan.weather?.text ? ` · ${plan.weather.text.toLowerCase()}` : ''}.</>}</span>
+            </Typography>
+          )}
         </Card>
       )}
-      <Box sx={{ display: 'grid', gap: { xs: 1, sm: 2 }, gridTemplateColumns: cols(3) }}>
-        <RingCard icon={<DirectionsWalk />} color={cat('activity')} label="Pasos" help="steps"
-          value={latest?.steps ?? 0} max={latest?.stepGoal ?? 10000}
-          center={latest?.steps != null ? int(latest.steps) : '—'} sub={latest ? `de ${int(latest.stepGoal ?? 10000)}` : 'sin datos'}
-          caption={latest ? 'Hoy' : 'Sincroniza el reloj'} />
-        <RingCard icon={<Bedtime />} color={cat('sleep')} label="Sueño" help="sleepScore"
-          value={night?.sleepScore ?? 0} max={100}
-          center={night?.sleepH != null ? hm(night.sleepH).replace(' min', '') : '—'}
-          sub={night ? (night.sleepScore != null ? `Puntuación ${night.sleepScore}` : undefined) : 'sin datos'}
-          caption={night ? 'Anoche' : 'Sin datos de anoche'} />
-        <Box data-new="energy" sx={{ height: '100%', minWidth: 0 }}><RingCard icon={<BatteryChargingFull />} color={cat('energy')} label="Body Battery" help="bodyBattery"
-          value={bbNow ?? 0} max={100}
-          center={bbNow != null ? int(bbNow) : '—'} sub={bbNow != null ? (live?.asOf ? `ahora · ${live.asOf}` : 'ahora') : 'sin datos'}
-          caption={latest?.bbMax != null ? `Máximo ${latest.bbMax} · mínimo ${latest.bbMin ?? '–'}` : 'Sin datos de hoy'} /></Box>
+      <Box data-new="energy" sx={{ py: 3 }}>
+        <Stats items={[
+          { label: <Help k="steps">Pasos</Help>, value: latest?.steps != null ? int(latest.steps) : '—', note: latest?.steps != null ? `de ${int(latest.stepGoal ?? 10000)}` : 'sin datos aún',
+            tone: latest?.steps != null && latest.steps >= (latest.stepGoal ?? 10000) ? 'good' : 'neutral', extra: <Progress value={latest?.steps ?? 0} max={latest?.stepGoal ?? 10000} color={cat('activity')} /> },
+          { label: <Help k="sleepScore">Sueño</Help>, value: night?.sleepH != null ? hm(night.sleepH).replace(' min', '') : '—', note: night ? (night.sleepScore != null ? `nota ${night.sleepScore}` : 'anoche') : 'sin datos aún',
+            extra: <Progress value={night?.sleepH ?? 0} max={night?.sleepNeedH ?? 7.5} color={cat('sleep')} /> },
+          { label: <Help k="bodyBattery">Body Battery</Help>, value: bbNow != null ? int(bbNow) : '—', note: bbNow != null ? (live?.asOf ? `a las ${live.asOf}` : 'ahora') : 'sin datos aún',
+            extra: <Progress value={bbNow ?? 0} max={100} color={cat('energy')} /> },
+        ]} />
       </Box>
       {staleMin != null && staleMin > 90 && (
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
@@ -169,7 +146,7 @@ export default function TodayBelow({ data, go }: { data: GarminData; go: (tab: s
       <Box sx={{ mt: 2 }}><GoalOddsCard data={data} go={go} /></Box>
       <LastWorkoutCard data={data} go={go} />
 
-      <Box sx={{ mt: 2 }}><Suspense fallback={<Card sx={{ ...CARD_SX, mb: 2, height: 420 }} />}><CheckIn data={data} /><Replay name="injury-add" /></Suspense></Box>
+      <Box sx={{ mt: 3 }}><Suspense fallback={<Card sx={{ ...CARD_SX, mb: 3, height: 420 }} />}><CheckIn data={data} /><Replay name="injury-add" /></Suspense></Box>
     </>
   );
 }

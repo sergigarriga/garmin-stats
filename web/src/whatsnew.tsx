@@ -11,10 +11,8 @@ import ButtonBase from '@mui/material/ButtonBase';
 import Dialog from '@mui/material/Dialog';
 import IconButton from '@mui/material/IconButton';
 import Slide from '@mui/material/Slide';
-import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { alpha } from '@mui/material/styles';
 import type { TransitionProps } from '@mui/material/transitions';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import AddCircleOutlineRounded from '@mui/icons-material/AddCircleOutlineRounded';
@@ -46,7 +44,7 @@ import TodayRounded from '@mui/icons-material/TodayRounded';
 import DateRangeRounded from '@mui/icons-material/DateRangeRounded';
 import BoltRounded from '@mui/icons-material/BoltRounded';
 import { call, type Me } from './api';
-import { inkOf, R, useResolvedMode } from './theme';
+import { R, useResolvedMode } from './theme';
 import { spotlight } from './spotlight';
 
 type Color = { light: string; dark: string };
@@ -62,6 +60,17 @@ const C = {
 
 /** La más reciente primero. */
 export const RELEASES: Release[] = [
+  {
+    id: '2027-01-02-2', date: '2027-01-02', title: 'Un aire nuevo', subtitle: 'Los mismos datos, más claros de un vistazo',
+    features: [
+      { icon: <DashboardRounded />, color: C.blue, title: 'La cifra que importa',
+        body: 'Una por pantalla, grande y hecha de puntos. Las demás, en letra fina debajo.' },
+      { icon: <TaskAltRounded />, color: C.green, title: 'El título es la conclusión', where: 'Salud · Sueño', go: 'sueno',
+        body: '«Dormiste poco», «Has subido muy de golpe»: lo sabes antes de mirar la gráfica.' },
+      { icon: <TouchAppRounded />, color: C.orange, title: 'Un solo botón principal', where: 'Hoy', go: 'hoy',
+        body: 'El verde es lo que toca hacer ahora. En Hoy, abrir tu entreno.' },
+    ],
+  },
   {
     id: '2027-01-02', date: '2027-01-02', title: 'Más limpia y al grano', subtitle: 'Menos texto y cada cosa en su sitio',
     features: [
@@ -287,63 +296,44 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
   // Al abrirse sola: todas las versiones pendientes juntas (la más reciente manda en la cabecera). Desde el menú: la última.
   const list = auto ? pending(me) : [];
   const r: Release = list.length > 1 ? { ...list[0], features: list.flatMap((x) => x.features) } : LATEST;
-  const accent = mode === 'dark' ? '#B4C784' : '#5A6B32';  // olivo
   return (
     <Dialog open={open} onClose={() => close()} fullScreen={full} slots={{ transition: SlideUp }} scroll="paper"
       aria-labelledby="whatsnew-title"
-      slotProps={{ paper: { sx: { borderRadius: full ? 0 : '32px', maxWidth: 520, width: '100%', overflow: 'hidden', bgcolor: 'background.default',
+      slotProps={{ paper: { sx: { borderRadius: full ? 0 : R.dialog, maxWidth: 520, width: '100%', overflow: 'hidden',
         display: 'flex', flexDirection: 'column', maxHeight: full ? 'none' : 'calc(100% - 48px)',
         ...(full ? { position: 'fixed', inset: 0, height: 'auto', m: 0 } : {}) } } }}>
       {/* cabecera */}
-      <Box sx={{ position: 'relative', flexShrink: 0, px: 3, pt: full ? 'calc(env(safe-area-inset-top) + 40px)' : 5, pb: 3, textAlign: 'center',
-        background: mode === 'dark'
-          ? 'radial-gradient(120% 90% at 50% 0%, rgba(138,180,248,.28), transparent 70%), linear-gradient(180deg, #1B1C1F, var(--mui-palette-background-default))'
-          : 'radial-gradient(120% 90% at 50% 0%, rgba(26,115,232,.18), transparent 70%), linear-gradient(180deg, #EEF3FD, var(--mui-palette-background-default))' }}>
-        <IconButton onClick={() => close()} aria-label="Cerrar" sx={{ position: 'absolute', top: full ? 'calc(env(safe-area-inset-top) + 8px)' : 12, right: 12, color: 'text.secondary' }}>
-          <CloseRounded />
-        </IconButton>
-        <Box sx={{ width: 64, height: 64, mx: 'auto', mb: 2, borderRadius: R.card, display: 'grid', placeItems: 'center', color: '#fff',
-          background: 'conic-gradient(from 200deg, #5A6B32, #9DB43A, #F1DEA6, #8B6FD6, #24496D, #5A6B32)',  // paleta Runch
-          boxShadow: `0 10px 30px ${alpha(accent, 0.35)}`, '& svg': { fontSize: 32 } }}>
-          <AutoAwesomeRounded />
+      <Box sx={{ position: 'relative', flexShrink: 0, px: 'var(--edge)', pt: full ? 'calc(env(safe-area-inset-top) + 28px)' : 3, pb: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+          <Typography variant="overline" color="textSecondary" component="p">
+            Novedades · {dateFmt(new Date(`${r.date}T00:00:00`), { day: 'numeric', month: 'long' })}
+          </Typography>
+          <IconButton onClick={() => close()} aria-label="Cerrar"><CloseRounded /></IconButton>
         </Box>
-        <Typography variant="overline" sx={{ color: accent, fontWeight: 600 }}>
-          {dateFmt(new Date(`${r.date}T00:00:00`), { day: 'numeric', month: 'long', year: 'numeric' })}
-        </Typography>
-        <Typography id="whatsnew-title" component="h2" sx={{ fontSize: { xs: 28, sm: 32 }, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em' }}>{r.title}</Typography>
+        <Typography id="whatsnew-title" component="h2" sx={{ mt: 2, fontSize: { xs: 32, sm: 36 }, fontWeight: 300, lineHeight: 1.15, letterSpacing: '-0.025em', textWrap: 'balance' }}>{r.title}</Typography>
         <Typography color="textSecondary" sx={{ mt: 1 }}>{r.subtitle}</Typography>
       </Box>
 
       {/* novedades */}
-      <Box sx={{ flex: 1, overflowY: 'auto', px: { xs: 1.5, sm: 2.5 }, pb: 1 }}>
-        <Stack spacing={0.5}>
-          {r.features.map((f, i) => {
-            const c = f.color[mode];
-            return (
-              <ButtonBase key={f.title} onClick={() => close(f)} disabled={!f.go}
-                sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, p: 1.5, borderRadius: R.card, textAlign: 'left', width: '100%',
-                  transition: 'background-color .15s', '&:hover': { bgcolor: alpha(c, 0.08) },
-                  animation: open ? `wnIn .45s ${0.08 + i * 0.05}s both cubic-bezier(.2,.8,.2,1)` : 'none',
-                  '@keyframes wnIn': { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } } }}>
-                <Box sx={{ width: 44, height: 44, borderRadius: R.box, flexShrink: 0, display: 'grid', placeItems: 'center', color: c,
-                  bgcolor: alpha(c, mode === 'dark' ? 0.18 : 0.12), '& svg': { fontSize: 24 } }}>{f.icon}</Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 600, fontSize: 16, lineHeight: 1.3 }}>{f.title}</Typography>
-                  <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25, lineHeight: 1.45 }}>{f.body}</Typography>
-                  {f.where && <Typography variant="caption" sx={{ color: inkOf(c, mode), fontWeight: 600, display: 'block', mt: 0.5 }}>{f.where}</Typography>}
-                </Box>
-                {f.go && <ChevronRightRounded sx={{ color: 'text.disabled', alignSelf: 'center', flexShrink: 0 }} />}
-              </ButtonBase>
-            );
-          })}
-        </Stack>
+      <Box sx={{ flex: 1, overflowY: 'auto', px: 'var(--edge)', pb: 1 }}>
+        {r.features.map((f, i) => (
+          <ButtonBase key={f.title} onClick={() => close(f)} disabled={!f.go}
+            sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, py: 2.5, borderTop: '1px solid var(--hair)', textAlign: 'left', width: '100%',
+              animation: open ? `wnIn .45s ${0.08 + i * 0.05}s both cubic-bezier(.2,.8,.2,1)` : 'none',
+              '@keyframes wnIn': { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } } }}>
+            <Box aria-hidden sx={{ display: 'flex', flexShrink: 0, color: f.color[mode], '& svg': { fontSize: 26 } }}>{f.icon}</Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography sx={{ lineHeight: 1.3 }}>{f.title}</Typography>
+              <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5, textWrap: 'pretty' }}>{f.body}</Typography>
+            </Box>
+            {f.go && <ChevronRightRounded sx={{ color: 'text.secondary', alignSelf: 'center', flexShrink: 0 }} />}
+          </ButtonBase>
+        ))}
       </Box>
 
       {/* botón */}
-      <Box sx={{ flexShrink: 0, px: 3, pt: 1.5, pb: full ? 'calc(env(safe-area-inset-bottom) + 20px)' : 3,
-        background: 'linear-gradient(180deg, transparent, var(--mui-palette-background-default) 30%)' }}>
-        <Button fullWidth variant="contained" size="large" disableElevation onClick={() => close()}
-          sx={{ py: 1.5, fontSize: 16, fontWeight: 600, textTransform: 'none' }}>Continuar</Button>
+      <Box sx={{ flexShrink: 0, px: 'var(--edge)', pt: 1.5, pb: full ? 'calc(env(safe-area-inset-bottom) + 24px)' : 3 }}>
+        <Button fullWidth variant="contained" size="large" onClick={() => close()}>Continuar</Button>
       </Box>
     </Dialog>
   );

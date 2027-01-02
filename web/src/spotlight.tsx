@@ -76,13 +76,13 @@ export function Spotlight() {
         animation: 'spPulse 1.4s ease-out infinite' }} />
       {/* burbuja */}
       <Box onClick={(e) => e.stopPropagation()}
-        sx={{ position: 'fixed', top: tipTop, bottom: tipBottom, left: tipLeft, width: tipW, p: 2, borderRadius: R.card, cursor: 'default',
+        sx={{ position: 'fixed', top: tipTop, bottom: tipBottom, left: tipLeft, width: tipW, p: 2.5, borderRadius: R.card, cursor: 'default',
           bgcolor: 'background.paper', color: 'text.primary', boxShadow: '0 12px 40px rgba(0,0,0,.35)' }}>
-        <Typography variant="overline" sx={{ color: 'primary.main', fontWeight: 600 }}>Novedad</Typography>
-        <Typography sx={{ fontWeight: 600, fontSize: 16, lineHeight: 1.3 }}>{req.title}</Typography>
+        <Typography variant="overline" color="textSecondary">Novedad</Typography>
+        <Typography sx={{ fontWeight: 400, fontSize: 16, lineHeight: 1.3 }}>{req.title}</Typography>
         {req.body && <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>{req.body}</Typography>}
         <Box sx={{ textAlign: 'right', mt: 1.5 }}>
-          <Button variant="contained" disableElevation size="small" onClick={() => setReq(null)} sx={{ px: 2.5 }}>Entendido</Button>
+          <Button variant="contained" disableElevation onClick={() => setReq(null)}>Entendido</Button>
         </Box>
       </Box>
     </Box>,

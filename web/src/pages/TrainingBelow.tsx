@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -17,6 +16,7 @@ import { isoLocal, sliceRange, toDate, type Activity, type GarminData, type Rang
 import { dateShort, dec1, distText, duration, int, monthShort, pace, speedText } from '../format';
 import { cols, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
 import { bandAxis, monthStep, timeAxis, yClean } from '../charts';
+import { Figure } from '../figures';
 import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
 import { ChartCard, InsightList, PillTabs, TABLE_SX, chartSx, AiBadge } from '../cards';
 import { ActivityRow, SportIcon } from './sport';
@@ -94,7 +94,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
 
   return (
     <>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
         <ChartCard help="volume" title="Horas por semana">
           <BarChart height={300} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[bandAxis(weeks, { weekly: true })]} yAxis={[{ ...yClean }]}
@@ -166,14 +166,14 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
       {data.predictions.length > 0 && (
         <>
           <SectionTitle help="predictions">Predicciones de carrera</SectionTitle>
-          <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
+          <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 3 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
             {data.predictions.map((p) => (
               <Card key={p.distance} sx={{ ...CARD_SX, p: { xs: 2, sm: 3 } }}>
-                <Typography variant="subtitle2" color="textSecondary">{p.distance}</Typography>
-                <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, letterSpacing: '-0.02em' }}>{duration(real(p) ?? p.predicted)}</Typography>
+                <Typography variant="body2" color="textSecondary">{p.distance}</Typography>
+                <Figure value={duration(real(p) ?? p.predicted)} size={30} sx={{ my: 0.75 }} />
                 <Typography variant="body2" color="textSecondary">{pace(real(p) ? real(p)! / 60 / KM[p.distance] : p.pace)}</Typography>
                 {p.best != null && (
-                  <Chip size="small" sx={{ mt: 1.5, height: 'auto', minHeight: 24, '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 } }} label={`Tu mejor: ${duration(p.best)}`} />
+                  <Typography variant="body2" color="textSecondary">tu mejor, {duration(p.best)}</Typography>
                 )}
               </Card>
             ))}
@@ -194,21 +194,21 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
         <PillTabs label="Deporte" value={sport} onChange={(v) => { setSport(v); setShowAll(false); }} sx={{ mb: 2 }}
           items={sportTabs.map((g) => ({ value: g, label: g === 'Correr' ? 'Carrera' : g }))} />
       )}
-      <Card sx={{ ...CARD_SX, py: { xs: 0.5 }, display: { xs: 'block', md: 'none' } }}>
+      <Box sx={{ borderTop: '1px solid var(--hair)', borderBottom: '1px solid var(--hair)', display: { xs: 'block', md: 'none' } }}>
         {list.map((a, i) => <ActivityRow key={a.id} a={a} first={!i} onOpen={() => go(`act-${a.id}`)} />)}
         {shown.length > 12 && (
-          <Box sx={{ p: 1, textAlign: 'center' }}>
+          <Box sx={{ py: 1.5, textAlign: 'center', borderTop: '1px solid var(--hair)' }}>
             <Button onClick={() => setShowAll((s) => !s)}>{showAll ? 'Ver menos' : shown.length > 200 ? 'Ver las 200 últimas' : `Ver todas (${shown.length})`}</Button>
           </Box>
         )}
-      </Card>
+      </Box>
       <Card sx={{ ...CARD_SX, p: 0, display: { xs: 'none', md: 'block' } }}>
         <TableContainer>
           <Table size="small" sx={TABLE_SX}>
             <TableHead>
               <TableRow>
                 {['Actividad', 'Fecha', 'Distancia', 'Tiempo', 'Ritmo', ...(hasWatts ? ['Potencia'] : []), 'FC media', 'Carga', 'VO2max'].map((h, i) => (
-                  <TableCell key={h} align={i > 1 ? 'right' : 'left'} sx={{ color: 'text.secondary', fontWeight: 500, py: 1.5 }}>{h}</TableCell>
+                  <TableCell key={h} align={i > 1 ? 'right' : 'left'} sx={{ color: 'text.secondary', fontWeight: 400, py: 1.5 }}>{h}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
@@ -218,7 +218,7 @@ export default function TrainingBelow({ data, range, go }: { data: GarminData; r
                   <TableCell>
                     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                       <IconBubble color={SPORTS[a.group]?.[mode] ?? cat('training')} size={30}><SportIcon group={a.group} /></IconBubble>
-                      <Typography variant="body2" sx={{ fontWeight: 500 }}>{a.name ?? a.group}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 400 }}>{a.name ?? a.group}</Typography>
                     </Stack>
                   </TableCell>
                   <TableCell sx={{ whiteSpace: 'nowrap' }}>{dateShort(new Date(a.start))}</TableCell>

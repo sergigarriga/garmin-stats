@@ -442,14 +442,22 @@ Todo lo de esta sección está en `src/garmin_stats/triathlon.py` (Python puro, 
 
 ## Sistema de diseño (02-01-2027)
 
+La versión anterior al rediseño está en la etiqueta `antes-rediseno-2027-01-02`.
+
 Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes ni tamaños sueltos en las pantallas.
 
-- **Esquinas** (`R`): tarjeta 16 · caja, aviso y campo 12 · botón, opción y cuadro de icono 10 · carril de selector 14 · etiqueta 6 · diálogo 20.
-- **Espacios**: rejilla de 4 px. Tarjeta con `CARD_SX` (16 px en el móvil, 24 en el ordenador), tablas a tarjeta entera con `TABLE_SX`.
-- **Jerarquía de la letra** (un papel, un tamaño): título de página 28 (32 en el ordenador) · título de sección 20 · título de tarjeta 16,
-  los tres en 600 · texto 16 o 14 · nota o etiqueta 13 en gris · ejes de gráfica 12. Cifras en 600: 36 la principal de la pantalla, 28 la
-  principal de una tarjeta, 24 o 20 las demás. Fila de lista: nombre 16, nota 13 en gris, cifra 16 en 600.
-- **Separación**: 16 entre tarjetas, 32 antes de un título de sección, 12 del título a su tarjeta.
+- **Letra**: Outfit (libre, servida desde la app; se recorta con `web/tools/letra.py`). Fina y grande para títulos y cifras (300), 400 para
+  el texto y los botones, 500 solo para el dato dentro de una frase. Iconos de línea fina sin cuadro de color (`web/tools/iconos.ts`).
+- **Esquinas** (`R`), suaves como en iOS, sin píldoras: tarjeta 18 · caja, aviso, campo, botón y opción 12 · carril de selector 13 y su
+  ficha 9 · etiqueta 7 · diálogo 22. Redondo del todo, solo los botones de icono, los puntos y las barras finas.
+- **Cabecera de cada pantalla** (`PageHeader`): rótulo pequeño en mayúsculas, título de 32 que ya es la conclusión («Dormiste poco.») y, si
+  aporta, una frase en gris. Debajo, la cifra que manda hecha de puntos (`Hero` o `Dots`, una por pantalla) y una fila de cifras finas sin
+  cajas (`Stats`). Las piezas están en `web/src/figures.tsx`; son SVG y CSS a mano para que «Hoy» no baje la librería de gráficas.
+- **Un botón principal por pantalla**, en olivo y con lo que hace («Añadir comida»). Los demás, con borde de un pelo.
+- **Ritmo**: margen lateral `--edge` (24, 20 en móviles de menos de 360) · 24 dentro y entre tarjetas · 12 entre piezas pequeñas · 48 entre
+  secciones. Las listas van sueltas, con líneas de un pelo (`--hair`), sin tarjeta.
+- **Variables**: `--card` superficie de tarjeta, `--hair` borde, `--window` fondo de las ventanas, `--glow` luz de arriba. `--chip-edge` es
+  una sombra: no sirve como color de borde.
 - **Color con significado**: verde y rojo solo dicen bien u ojo. El color de la categoría va en el icono y en la gráfica, no en las cifras.
 - **Texto, el justo**: se queda solo si da un dato, hace falta para leer la gráfica o decidir, o avisa de coste, salud o privacidad. Lo que
   repite el título o explica el «?» (`glossary.ts`) sobra. Mismo límite en las instrucciones de la IA: una frase por idea, con dato o acción.

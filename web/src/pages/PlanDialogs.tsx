@@ -40,7 +40,7 @@ export function CalendarDialog({ open, onClose }: { open: boolean; onClose: () =
   const webcal = url?.replace(/^https?:/, 'webcal:');
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
-      <DialogTitle sx={{ pb: 1 }}>Tu plan en el calendario</DialogTitle>
+      <DialogTitle>Tu plan en el calendario</DialogTitle>
       <DialogContent>
         <Typography color="textSecondary" sx={{ mb: 2 }}>
           Suscríbete una vez y cada sesión aparecerá en tu calendario con sus ritmos. Se actualiza sola cuando el coach reajusta el plan (los calendarios lo revisan cada pocas horas).
@@ -107,7 +107,7 @@ export function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, 
   };
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2 } } }}>
-      <DialogTitle sx={{ pb: 1 }}>Pasar los entrenos al reloj</DialogTitle>
+      <DialogTitle>Pasar los entrenos al reloj</DialogTitle>
       <DialogContent>
         <Typography color="textSecondary" sx={{ mb: 2 }}>
           {[runs.length || !(bikes.length || gym.length) ? `${runs.length} de carrera (calentamiento, series y ritmo o pulso objetivo)` : null,
@@ -117,7 +117,7 @@ export function WatchDialog({ open, onClose, weekStart, sessions, onView, refs, 
         </Typography>
         <Button variant="contained" disableElevation onClick={go} disabled={busy || !online || runs.length + bikes.length + gym.length === 0}
           startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <WatchRounded />} sx={{ mb: 2 }}>
-          {busy ? 'Preparando entrenos…' : 'Descargar entrenos de la semana'}
+          {busy ? 'Preparando…' : 'Descargar la semana'}
         </Button>
         {msg && <Alert severity="info" sx={{ mb: 2 }}>{msg}</Alert>}
         <Typography variant="subtitle2" sx={{ mb: 1 }}>Cómo pasarlos (desde el ordenador)</Typography>
@@ -141,7 +141,7 @@ export interface Ask { title: string; text: string; action: () => void; danger?:
 export function ConfirmDialog({ ask, close }: { ask: Ask | null; close: () => void }) {
   return (
     <Dialog open={!!ask} onClose={() => close()} slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, maxWidth: 420 } } }}>
-      <DialogTitle sx={{ pb: 1 }}>{ask?.title}</DialogTitle>
+      <DialogTitle>{ask?.title}</DialogTitle>
       <DialogContent>
         <Typography color="textSecondary">{ask?.text}</Typography>
         <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 3 }}>

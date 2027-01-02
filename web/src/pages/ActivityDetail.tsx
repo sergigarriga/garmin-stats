@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CircularProgress from '@mui/material/CircularProgress';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -10,7 +11,6 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
-import { alpha } from '@mui/material/styles';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import SyncRounded from '@mui/icons-material/SyncRounded';
 import { LineChart } from '../later';
@@ -18,8 +18,9 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { loadActivity, type Activity, type ActivityDetail as Detail, type GarminData, type LegKind } from '../data';
 import { dateLong, dec1, distOf, distText, duration, int, pace, speedOf, speedText, time } from '../format';
-import { cols, R, POWER_ZONES, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, InfoTip, SectionTitle } from '../ui';
+import { R, POWER_ZONES, SPORTS, ZONES, useCat, useResolvedMode } from '../theme';
+import { CARD_SX, InfoTip, PageHeader, SectionTitle } from '../ui';
+import { Hero, Label, Stats } from '../figures';
 import { ChartCard, TABLE_SX, chartSx } from '../cards';
 import { yClean } from '../charts';
 import { SportIcon } from './sport';
@@ -62,44 +63,24 @@ function RouteMap({ track, color }: { track: [number, number][]; color: string }
     '& .leaflet-control-attribution': { fontSize: 12 } }} />;
 }
 
-function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <Box>
-      <Typography variant="caption" color="textSecondary">{label}</Typography>
-      <Typography sx={{ fontSize: 24, fontWeight: 600, lineHeight: 1.2 }}>{value}</Typography>
-      {sub && <Typography variant="caption" color="textSecondary">{sub}</Typography>}
-    </Box>
-  );
-}
-
 /** Fila de marcas de la sesión (vatios por duración, tiempos por distancia). */
 function Best({ items }: { items: { label: string; value: string; sub?: string }[] }) {
-  return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: cols(3), sm: `repeat(${Math.max(3, items.length)}, 1fr)` } }}>
-      {items.map((i) => (
-        <Box key={i.label}>
-          <Typography variant="caption" color="textSecondary">{i.label}</Typography>
-          <Typography sx={{ fontWeight: 600, fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>{i.value}</Typography>
-          {i.sub && <Typography variant="caption" color="textSecondary">{i.sub}</Typography>}
-        </Box>
-      ))}
-    </Box>
-  );
+  return <Stats n={3} wide={Math.max(3, items.length)} size={22} items={items.map((i) => ({ ...i, note: i.sub }))} />;
 }
 
 /** Tiempo en cada zona (pulso o vatios), de la más alta a la más baja. */
 function ZoneBars({ values, names, colors, from }: { values: number[]; names: string[]; colors: readonly string[]; from?: (i: number) => string | null }) {
   const total = values.reduce((s, v) => s + v, 0) || 1;
   return (
-    <Stack spacing={1.5} sx={{ mt: 1 }}>
+    <Stack spacing={2.5} sx={{ mt: 1 }}>
       {values.map((v, i) => ({ v, i })).reverse().map(({ v, i }) => (
         <Box key={i}>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
+          <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 1 }}>
             <Typography variant="body2">{names[i]}{from?.(i) ? <Box component="span" sx={{ color: 'text.secondary' }}> · {from(i)}</Box> : null}</Typography>
             <Typography variant="body2" color="textSecondary">{duration(v * 60)} · {Math.round((v / total) * 100)} %</Typography>
           </Stack>
-          <Box sx={{ height: 10, borderRadius: 999, bgcolor: alpha(colors[i], 0.15), overflow: 'hidden' }}>
-            <Box sx={{ height: '100%', width: `${(v / total) * 100}%`, bgcolor: colors[i], borderRadius: 999 }} />
+          <Box sx={{ height: 6, borderRadius: 999, bgcolor: 'var(--block-off)', overflow: 'hidden' }}>
+            <Box className="gs-grow-x" sx={{ height: '100%', width: `${(v / total) * 100}%`, bgcolor: colors[i], borderRadius: 999 }} />
           </Box>
         </Box>
       ))}
@@ -107,7 +88,7 @@ function ZoneBars({ values, names, colors, from }: { values: number[]; names: st
   );
 }
 
-const HEAD = { color: 'text.secondary', fontWeight: 500, py: 1.5, whiteSpace: 'nowrap' } as const;
+const HEAD = { color: 'text.secondary', fontWeight: 400, py: 1.5, whiteSpace: 'nowrap' } as const;
 
 /** Triatlón, duatlón…: cuánto duró cada tramo, con una barra proporcional y su tabla. */
 function Legs({ legs }: { legs: NonNullable<Activity['legs']> }) {
@@ -118,8 +99,8 @@ function Legs({ legs }: { legs: NonNullable<Activity['legs']> }) {
     <>
       <SectionTitle help="transition">Tramo a tramo</SectionTitle>
       <Card sx={{ ...CARD_SX, p: 0, overflowX: 'auto' }}>
-        <Box sx={{ display: 'flex', gap: '3px', px: { xs: 2, sm: 3 }, pt: 2, pb: 1 }} aria-hidden>
-          {legs.map((l, i) => <Box key={i} sx={{ flexGrow: l.s / total, flexBasis: 0, minWidth: 4, height: 14, borderRadius: 999, bgcolor: SPORTS[LEG[l.leg].group][mode] }} />)}
+        <Box sx={{ display: 'flex', gap: '4px', px: 'var(--edge)', pt: 'var(--edge)', pb: 1 }} aria-hidden>
+          {legs.map((l, i) => <Box key={i} sx={{ flexGrow: l.s / total, flexBasis: 0, minWidth: 6, height: 28, borderRadius: '6px', bgcolor: SPORTS[LEG[l.leg].group][mode] }} />)}
         </Box>
         <Table size="small" sx={TABLE_SX}>
           <TableHead><TableRow>
@@ -132,7 +113,7 @@ function Legs({ legs }: { legs: NonNullable<Activity['legs']> }) {
               if (rest) t += 1;
               return (
                 <TableRow key={i}>
-                  <TableCell sx={{ color: rest ? 'text.secondary' : undefined, fontWeight: rest ? 400 : 600 }}>{rest ? `T${t}` : label}</TableCell>
+                  <TableCell sx={{ color: rest ? 'text.secondary' : undefined, fontWeight: 400 }}>{rest ? `T${t}` : label}</TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{rest ? '' : distText(group, l.km) ?? '–'}</TableCell>
                   <TableCell align="right" sx={{ fontVariantNumeric: 'tabular-nums' }}>{duration(l.s)}</TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{rest ? '' : speedText({ group, km: l.km, pace: l.km ? l.s / 60 / l.km : undefined }) ?? '–'}</TableCell>
@@ -229,26 +210,25 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
 
   const start = new Date(a.start);
   const stats = [
-    sum ? { label: 'Distancia', value: `${sum.v} ${sum.u}` } : null,
-    { label: 'Tiempo', value: duration((a.min ?? 0) * 60) },
-    speedText(a) && mean ? { label: mean.label, value: `${mean.v} ${mean.u}` } : null,
-    a.np ? { label: 'Potencia normalizada', value: `${a.np} W`, sub: a.w ? `media ${a.w} W` : undefined } : a.w ? { label: 'Potencia media', value: `${a.w} W` } : null,
+    sum ? { label: 'Tiempo', value: duration((a.min ?? 0) * 60) } : null,
+    speedText(a) && mean ? { label: mean.label, value: mean.v, unit: mean.u } : null,
+    a.np ? { label: 'Potencia normalizada', value: `${a.np}`, unit: 'W', sub: a.w ? `media ${a.w} W` : undefined } : a.w ? { label: 'Potencia media', value: `${a.w}`, unit: 'W' } : null,
     ride?.if && !ride.badPower ? { label: 'Intensidad (IF)', value: ride.if.toFixed(2).replace('.', ','), sub: ride.tss ? `${ride.tss} TSS` : undefined } : null,
-    a.hr ? { label: 'Pulso medio', value: `${a.hr} lpm`, sub: a.hrMax ? `máx. ${a.hrMax}` : undefined } : null,
-    d?.elevGain ? { label: 'Desnivel', value: `${d.elevGain} m` } : null,
-    a.cal ? { label: 'Calorías', value: `${int(a.cal)} kcal` } : null,
-    a.trimp != null && a.loadSrc !== 'included' ? { label: 'Carga', value: `${a.loadSrc ? '≈ ' : ''}${int(a.trimp)}` } : null,
+    a.hr ? { label: 'Pulso medio', value: `${a.hr}`, unit: 'lpm', sub: a.hrMax ? `máx. ${a.hrMax}` : undefined } : null,
+    d?.elevGain ? { label: 'Desnivel', value: `${d.elevGain}`, unit: 'm' } : null,
+    a.cal ? { label: 'Calorías', value: `${int(a.cal)}`, unit: 'kcal' } : null,
+    a.trimp != null && a.loadSrc !== 'included' ? { label: <>Carga <InfoTip k="trimp" /></>, value: `${a.loadSrc ? '≈ ' : ''}${int(a.trimp)}` } : null,
     a.vo2 != null ? { label: 'VO2max', value: dec1(a.vo2) } : null,
-    a.cad && isRun ? { label: 'Cadencia', value: `${a.cad} ppm` } : null,
-    a.rpm ? { label: 'Cadencia', value: `${a.rpm} rpm`, sub: 'pedaladas por minuto' } : null,
+    a.cad && isRun ? { label: 'Cadencia', value: `${a.cad}`, unit: 'ppm' } : null,
+    a.rpm ? { label: 'Cadencia', value: `${a.rpm}`, unit: 'rpm', sub: 'pedaladas por minuto' } : null,
     a.swolf ? { label: 'SWOLF', value: int(a.swolf), sub: a.poolM ? `piscina de ${dec1(a.poolM).replace(',0', '')} m` : undefined } : null,
-    a.sr ? { label: 'Brazadas', value: `${a.sr} /min`, sub: a.spl ? `${dec1(a.spl)} por largo` : undefined } : null,
-  ].filter(Boolean) as { label: string; value: string; sub?: string }[];
+    a.sr ? { label: 'Brazadas', value: `${a.sr}`, unit: '/min', sub: a.spl ? `${dec1(a.spl)} por largo` : undefined } : null,
+  ].filter(Boolean) as { label: ReactNode; value: string; unit?: string; sub?: string }[];
 
   return (
     <Box>
-      <Stack direction="row" sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1, justifyContent: 'space-between', alignItems: 'center' }}>
-        <Button startIcon={<ArrowBackRounded />} onClick={back} sx={{ ml: -1 }}>Volver</Button>
+      <Stack direction="row" sx={{ mb: 4, flexWrap: 'wrap', gap: 1, justifyContent: 'space-between', alignItems: 'center' }}>
+        <IconButton onClick={back} aria-label="Volver" sx={{ width: 44, height: 44, border: '1px solid var(--hair)', bgcolor: 'var(--seg-chip)' }}><ArrowBackRounded /></IconButton>
         {/* Mientras actualiza solo se ve el indicador de siempre (cabecera / bolita de arriba): el botón se quita para no duplicarlo. */}
         {onRefresh && !refreshing && (
           <Button variant="outlined" onClick={onRefresh} startIcon={<SyncRounded />}>
@@ -256,34 +236,23 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
           </Button>
         )}
       </Stack>
-      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 3 }}>
-        <IconBubble color={color} size={52}><SportIcon group={a.group} /></IconBubble>
-        <Box>
-          <Typography variant="h4" component="h1" sx={{ fontSize: { xs: 24, sm: 32 } }}>{a.name ?? a.group}</Typography>
-          <Typography color="textSecondary">
-            {dateLong(start).replace(/^\w/, (c) => c.toUpperCase())} · {time(start)}{d?.location ? ` · ${d.location}` : ''}
-          </Typography>
-        </Box>
-      </Stack>
-
-      <Card sx={{ ...CARD_SX, mb: 2 }}>
-        <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: cols(2), sm: 'repeat(3, 1fr)', md: `repeat(${Math.min(stats.length, 5)}, 1fr)` } }}>
-          {stats.map((s) => <Stat key={s.label} {...s} />)}
-        </Box>
-        {a.loadSrc && <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>{LOAD_NOTE[a.loadSrc]}</Typography>}
-        {ride?.badPower && <Typography variant="body2" color="textSecondary" sx={{ mt: 2 }}>Los vatios de esta salida no cuadran con los tuyos (¿un potenciómetro sin calibrar o de otra persona?): no cuentan para tu FTP.</Typography>}
-      </Card>
+      <PageHeader label={`${dateLong(start)} · ${time(start)}`} title={a.name ?? a.group} subtitle={d?.location} />
+      <Hero value={sum ? sum.v : duration((a.min ?? 0) * 60)} color={undefined} sx={{ mb: 4 }}
+        note={<Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, '& svg': { fontSize: 20, color } }}>{sum ? sum.u : 'de sesión'} <SportIcon group={a.group} /></Box>} />
+      <Stats n={2} wide={Math.min(stats.length, 5)} items={stats.map((s) => ({ ...s, note: s.sub }))} sx={{ mb: 5 }} />
+      {a.loadSrc && <Typography variant="body2" color="textSecondary" sx={{ mt: -2, mb: 5 }}>{LOAD_NOTE[a.loadSrc]}</Typography>}
+      {ride?.badPower && <Typography variant="body2" color="textSecondary" sx={{ mt: -2, mb: 5 }}>Los vatios de esta salida no cuadran con los tuyos (¿un potenciómetro sin calibrar o de otra persona?): no cuentan para tu FTP.</Typography>}
 
       {a.legs && a.legs.length > 1 && <Box sx={{ mb: 2, '& > div:first-of-type': { mt: 0 } }}><Legs legs={a.legs} /></Box>}
       {isBike && a.pw && !ride?.badPower && (
-        <Card sx={{ ...CARD_SX, mb: 2 }}>
-          <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Tus mejores vatios en esta salida</Typography>
+        <Card sx={{ ...CARD_SX, mb: 3 }}>
+          <Label component="h2" sx={{ mb: 2 }}>Tus mejores vatios aquí</Label>
           <Best items={[['5', '5 s'], ['60', '1 min'], ['300', '5 min'], ['1200', '20 min'], ['3600', '1 h']].filter(([k]) => a.pw![k]).map(([k, l]) => ({ label: l, value: `${a.pw![k]} W` }))} />
         </Card>
       )}
       {isSwim && a.sb && Object.keys(a.sb).length > 0 && (
-        <Card sx={{ ...CARD_SX, mb: 2 }}>
-          <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Lo más rápido de este nado</Typography>
+        <Card sx={{ ...CARD_SX, mb: 3 }}>
+          <Label component="h2" sx={{ mb: 2 }}>Lo más rápido de este nado</Label>
           <Best items={Object.entries(a.sb).sort((x, y) => Number(x[0]) - Number(y[0])).map(([m, s]) => ({ label: `${int(Number(m))} m`, value: duration(s), sub: Number(m) === 100 ? '' : `${speedOf('Natación', (s / 60) / (Number(m) / 1000))!.v} /100 m` }))} />
         </Card>
       )}
@@ -294,9 +263,9 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
       {d && (
         <>
           {d.track.length > 1 && (
-            <Card sx={{ ...CARD_SX, p: 1, mb: 2 }}><RouteMap track={d.track} color={color} /></Card>
+            <Card sx={{ p: 1, mb: 3 }}><RouteMap track={d.track} color={color} /></Card>
           )}
-          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' },
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' },
             '& > :last-child:nth-child(odd)': { gridColumn: '1 / -1' } }}>
             {pick('hr').some((v) => v != null) && (
               <ChartCard title="Pulso" help="zones" subtitle={a.hr ? `Media ${a.hr} lpm${d.minHr ? ` · mínimo ${d.minHr}` : ''}` : undefined}>
@@ -356,7 +325,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
                   <TableHead>
                     <TableRow>
                       {['Km', 'Tiempo', isBike ? 'Velocidad' : 'Ritmo', '', ...(splitW ? ['Vatios'] : []), ...(splitHr ? ['Pulso'] : []), ...(splitEl ? ['Desnivel'] : [])].map((h, i) => (
-                        <TableCell key={i} align={i ? 'right' : 'left'} sx={{ color: 'text.secondary', fontWeight: 500, py: 1.5, ...(i === 3 ? { display: { xs: 'none', sm: 'table-cell' } } : {}) }}>{h}</TableCell>
+                        <TableCell key={i} align={i ? 'right' : 'left'} sx={{ color: 'text.secondary', fontWeight: 400, py: 1.5, ...(i === 3 ? { display: { xs: 'none', sm: 'table-cell' } } : {}) }}>{h}</TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
@@ -372,7 +341,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
                             <TableCell align="right">{duration(s.time)}</TableCell>
                             <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{(() => { const v = speedOf(a.group, s.pace); return v ? `${v.v} ${v.u}` : '–'; })()}</TableCell>
                             <TableCell sx={{ width: { sm: 180 }, display: { xs: 'none', sm: 'table-cell' } }}>
-                              <Box sx={{ height: 8, width: `${w}%`, borderRadius: 999, bgcolor: color, opacity: s.pace === fast ? 1 : 0.55 }} />
+                              <Box sx={{ height: 6, width: `${w}%`, borderRadius: 999, bgcolor: color, opacity: s.pace === fast ? 1 : 0.55 }} />
                             </TableCell>
                             {splitW && <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{s.w ? `${int(s.w)} W` : '–'}</TableCell>}
                             {splitHr && <TableCell align="right">{s.hr ?? '–'}</TableCell>}
@@ -392,7 +361,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
           {a.sets && a.sets.length > 0 && (
             <>
               <SectionTitle>Ejercicios</SectionTitle>
-              <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1fr' } }}>
+              <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '1fr 1fr' } }}>
                 {Object.entries(a.sets.reduce<Record<string, typeof a.sets>>((m, s) => { (m[s.name ?? s.ex] ??= []).push(s); return m; }, {}))
                   .map(([ex, ss]) => {
                     const reps = ss!.reduce((t, s) => t + s.reps, 0);
@@ -409,8 +378,7 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
                       </Stack>
                       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
                         {ss!.map((s, i) => (
-                          <Box key={i} sx={{ px: 1.5, py: 0.5, borderRadius: R.control, fontSize: 14, fontWeight: 500,
-                            bgcolor: alpha(color, mode === 'dark' ? 0.18 : 0.1) }}>
+                          <Box key={i} sx={{ px: 1.5, py: 0.75, borderRadius: R.control, fontSize: 14, border: '1px solid var(--hair)', bgcolor: 'var(--seg-chip)' }}>
                             {s.reps ? `${s.reps}${s.kg ? ` × ${top ? '≈' : ''}${dec1(s.kg)} kg` : ' reps'}` : clock(s.dur ?? 0)}
                           </Box>
                         ))}
@@ -435,17 +403,13 @@ export default function ActivityDetail({ data, id, back, onRefresh, refreshing =
           {isRun && (d.stride || d.gct || d.vertOsc) && (
             <>
               <SectionTitle>Técnica de carrera</SectionTitle>
-              <Card sx={{ ...CARD_SX }}>
-                <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' } }}>
-                  {a.cad ? <Stat label="Cadencia" value={`${a.cad} ppm`} sub="pasos por minuto" /> : null}
-                  {d.stride ? <Stat label="Zancada" value={`${dec1(d.stride)} m`} /> : null}
-                  {d.gct ? <Stat label="Contacto con el suelo" value={`${d.gct} ms`} sub="menos = más reactivo" /> : null}
-                  {d.vertOsc ? <Stat label="Oscilación vertical" value={`${dec1(d.vertOsc)} cm`} sub="cuánto botas al correr" /> : null}
-                </Box>
-              </Card>
+              <Stats n={2} wide={4} items={[
+                !!a.cad && { label: 'Cadencia', value: a.cad, unit: 'ppm', note: 'pasos por minuto' },
+                !!d.stride && { label: 'Zancada', value: dec1(d.stride), unit: 'm' },
+                !!d.gct && { label: 'Contacto con el suelo', value: d.gct, unit: 'ms', note: 'menos, más reactivo' },
+                !!d.vertOsc && { label: 'Oscilación vertical', value: dec1(d.vertOsc), unit: 'cm', note: 'cuánto botas al correr' }]} />
             </>
           )}
-          <Box sx={{ mt: 2 }}><InfoTip k="trimp" /> <Typography component="span" variant="body2" color="textSecondary">Qué es la carga</Typography></Box>
         </>
       )}
     </Box>

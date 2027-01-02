@@ -5,9 +5,9 @@ import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import ToggleButton from '@mui/material/ToggleButton';
 import Typography from '@mui/material/Typography';
-import { BRAND_INK, brandTint } from './brand/colors';
-import { R } from './theme';
+import { BRAND_INK } from './brand/colors';
 import { Seg } from './liquid';
+import { fs, fsMax } from './theme';
 
 export type UsageItem = [kind: 'view' | 'act' | 'tap', name: string, uses: number, days: number, secs: number];
 interface Person { name: string; role?: string; lastSeen: number | null; items?: UsageItem[] }
@@ -67,23 +67,23 @@ function Ranking({ title, rows, total }: { title: string; rows: Row[]; total: nu
   if (!rows.length) return null;
   return (
     <Box>
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>{title}</Typography>
-      <Stack component="ol" spacing={1} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+      <Typography variant="overline" color="textSecondary" component="h3" sx={{ display: 'block', mb: 1 }}>{title}</Typography>
+      <Stack component="ol" sx={{ m: 0, p: 0, listStyle: 'none' }}>
         {rows.slice(0, all ? undefined : 6).map((r) => (
-          <Box component="li" key={r.key} sx={{ position: 'relative', px: 1.5, py: 1, borderRadius: R.control, overflow: 'hidden', bgcolor: 'action.hover' }}>
-            <Box aria-hidden sx={{ position: 'absolute', inset: 0, right: 'auto', width: `${(r.days / max) * 100}%`, bgcolor: brandTint(16) }} />
-            <Stack direction="row" spacing={1.5} sx={{ position: 'relative', alignItems: 'baseline', justifyContent: 'space-between' }}>
-              <Typography variant="body2" sx={{ fontWeight: 500, minWidth: 0 }}>{r.label}</Typography>
+          <Box component="li" key={r.key} sx={{ py: 1.25 }}>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', rowGap: 0 }}>
+              <Typography variant="body2" sx={{ fontWeight: 400, flex: `1 1 ${fs(120)}`, minWidth: 0 }}>{r.label}</Typography>
               <Typography variant="caption" color="textSecondary" sx={{ whiteSpace: 'nowrap' }}>
                 {r.people} de {total} · {r.days} {r.days === 1 ? 'día' : 'días'}{r.mins >= 1 ? ` · ${Math.round(r.mins)} min` : ''}
               </Typography>
             </Stack>
+            <Box aria-hidden sx={{ height: 3, mt: 1, borderRadius: 999, bgcolor: 'var(--block-off)' }}><Box sx={{ width: `${(r.days / max) * 100}%`, height: '100%', borderRadius: 999, bgcolor: BRAND_INK }} /></Box>
           </Box>
         ))}
       </Stack>
       {rows.length > 6 && (
         <Box component="button" type="button" onClick={() => setAll((v) => !v)}
-          sx={{ font: 'inherit', fontSize: 13, fontWeight: 500, color: BRAND_INK, bgcolor: 'transparent', border: 0, p: 0, mt: 1, minHeight: 32, cursor: 'pointer' }}>
+          sx={{ font: 'inherit', fontSize: 13, fontWeight: 400, color: BRAND_INK, bgcolor: 'transparent', border: 0, p: 0, mt: 1, minHeight: 32, cursor: 'pointer' }}>
           {all ? 'Ver menos' : `Ver los ${rows.length}`}
         </Box>
       )}
@@ -100,7 +100,7 @@ export function FavouritesPanel({ people }: { people: Person[] }) {
   return (
     <Stack spacing={2.5}>
       <Box>
-        <Seg size="small" value={who} onChange={(_, v) => v && setWho(v)} aria-label="A quién contar">
+        <Seg size="small" value={who} onChange={(_, v) => v && setWho(v)} aria-label="A quién contar" sx={{ '& .MuiToggleButton-root': { px: 1.5, fontSize: fsMax(14, 4.2) } }}>
           <ToggleButton value="others">Los demás</ToggleButton>
           <ToggleButton value="all">Contándome a mí</ToggleButton>
         </Seg>
@@ -114,7 +114,7 @@ export function FavouritesPanel({ people }: { people: Person[] }) {
           <Ranking title="Funciones" rows={r.features} total={group.length} />
           {r.votes.length > 0 && (
             <Box>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>¿Les sirve lo que escribe la IA?</Typography>
+              <Typography variant="overline" color="textSecondary" component="h3" sx={{ display: 'block', mb: 1 }}>¿Les sirve lo que escribe la IA?</Typography>
               {r.votes.map(([id, [yes, no]]) => (
                 <Stack key={id} direction="row" sx={{ justifyContent: 'space-between', py: 0.5 }}>
                   <Typography variant="body2">{VOTES[id] ?? id}</Typography>

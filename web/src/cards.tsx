@@ -8,7 +8,6 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import { alpha } from '@mui/material/styles';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import DirectionsWalk from '@mui/icons-material/DirectionsWalk';
@@ -22,17 +21,17 @@ import type { AiCard } from './data';
 import { Rich } from './rich';
 import { RANGES, type Range } from './data';
 import { dateFmt, signed } from './format';
-import { SEG_SX, CATEGORY, useResolvedMode, fs, fsMax } from './theme';
+import { SEG_SX, CATEGORY, useResolvedMode, fs } from './theme';
 import { Seg } from './liquid';
-import { Ring, Spark } from './miniCharts';
-import useMediaQuery from '@mui/material/useMediaQuery';
+import { Spark } from './miniCharts';
+import { Figure, TONE } from './figures';
 import { CARD_SX, IconBubble, InfoTip } from './ui';
 
 /** Tabla que ocupa la tarjeta entera: los extremos quedan a la misma distancia del borde que el resto de tarjetas. */
 export const TABLE_SX = {
   '& td, & th': { px: { xs: 1, sm: 2 } },
-  '& td:first-of-type, & th:first-of-type': { pl: { xs: 2, sm: 3 } },
-  '& td:last-of-type, & th:last-of-type': { pr: { xs: 2, sm: 3 } },
+  '& td:first-of-type, & th:first-of-type': { pl: 0 },
+  '& td:last-of-type, & th:last-of-type': { pr: 0 },
   '& tbody tr:last-of-type td': { borderBottom: 0 },
 } as const;
 
@@ -52,12 +51,25 @@ export function RangeToggle({ value, onChange, exclude = [] }: {
   );
 }
 
+/** Rótulo «Evolución» con el resumen del periodo y su selector: abre la parte de las gráficas. */
+export function Trend({ value, onChange, exclude, note, title = 'Evolución' }: { value: Range; onChange: (r: Range) => void; exclude?: Range[]; note?: string; title?: string }) {
+  return (
+    <Box sx={{ mt: 6, mb: 2, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 2 }}>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography variant="overline" component="h2" color="textSecondary">{title}</Typography>
+        {note && <Typography sx={{ mt: 0.25, textWrap: 'pretty' }}>{note}</Typography>}
+      </Box>
+      <RangeToggle value={value} onChange={onChange} exclude={exclude} />
+    </Box>
+  );
+}
+
 /** Selector de pastillas en una línea (en el móvil se desliza si no cabe): deportes, distancias… */
 export function PillTabs<T extends string>({ value, onChange, items, label, sx }: {
   value: T; onChange: (v: T) => void; items: { value: T; label: string; icon?: ReactElement; mark?: string }[]; label: string; sx?: object;
 }) {
   return (
-    <Box sx={{ overflowX: 'auto', mx: { xs: -2, sm: 0 }, px: { xs: 2, sm: 0 }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, ...sx }}>
+    <Box sx={{ overflowX: 'auto', mx: { xs: 'calc(var(--edge) * -1)', sm: 0 }, px: { xs: 'var(--edge)', sm: 0 }, scrollbarWidth: 'none', '&::-webkit-scrollbar': { display: 'none' }, ...sx }}>
       <ToggleButtonGroup exclusive size="small" value={value} aria-label={label} onChange={(_, v) => v && onChange(v)}
         sx={{ flexWrap: 'nowrap', '& .MuiToggleButton-root': { gap: 0.75, '& svg': { fontSize: 18, display: { xs: 'none', sm: 'block' } } } }}>
         {items.map((i) => <ToggleButton key={i.value} value={i.value} data-new={i.mark} data-t="filtro">{i.icon}{i.label}</ToggleButton>)}
@@ -73,7 +85,7 @@ export function DeltaText({ delta }: { delta: Delta }) {
   const neutral = Math.abs(delta.value) < Math.pow(10, -(delta.digits ?? 0)) / 2;
   return (
     <Typography variant="body2" sx={{
-      color: neutral || good === null ? 'text.secondary' : good ? 'success.main' : 'error.main', fontWeight: 500,
+      color: neutral || good === null ? 'text.secondary' : good ? TONE.good : TONE.watch,
     }}>
       {signed(delta.value, delta.digits ?? 0)}{delta.unit ? ` ${delta.unit}` : ''}
       <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}> {delta.label ?? 'vs tu media'}</Box>
@@ -81,69 +93,29 @@ export function DeltaText({ delta }: { delta: Delta }) {
   );
 }
 
-/** Tarjeta de métrica: icono, valor grande, variación y mini-gráfico. */
+/** Tarjeta de métrica: rótulo, cifra fina, variación y mini-gráfico en el color de su categoría. */
 export function MetricCard({ icon, color, label, value, unit, caption, delta, spark, onClick, help }: {
   icon: ReactNode; color: string; label: string; value: string; unit?: string; caption?: ReactNode;
   delta?: Delta; spark?: number[]; onClick?: () => void; help?: HelpKey;
 }) {
   return (
     <Card data-t={onClick ? 'tarjeta-metrica' : undefined} sx={{
-      ...CARD_SX, position: 'relative', p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 },
-      transition: 'box-shadow .22s ease, transform .22s cubic-bezier(.22, 1, .36, 1)',
-      '@media (hover: hover)': onClick ? {
-        '&:hover': { transform: 'translateY(-2px)', boxShadow: (t) => `0 2px 6px ${alpha(t.palette.text.primary, 0.08)}, 0 8px 20px ${alpha(t.palette.text.primary, 0.05)}` },
-      } : undefined,
+      ...CARD_SX, position: 'relative', p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', gap: 1,
+      '@media (hover: hover)': onClick ? { '&:hover': { borderColor: 'color-mix(in srgb, var(--mui-palette-text-primary) 28%, transparent)' } } : undefined,
       '&:active': onClick ? { transform: 'scale(0.985)' } : undefined,
     }}>
       {onClick && <Cover label={`${label}: ${value}${unit ? ` ${unit}` : ''}`} onClick={onClick} />}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <IconBubble color={color} size={32}>{icon}</IconBubble>
-        <Typography variant="subtitle2" color="textSecondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, flex: 1, minWidth: 0 }}>{label}</Typography>
-        {help && <Box sx={{ ...ABOVE_COVER, display: { xs: 'none', sm: 'block' } }}><InfoTip k={help} /></Box>}
+        <Typography variant="body2" color="textSecondary" sx={{ lineHeight: 1.25, flex: 1, minWidth: 0 }}>{label}</Typography>
+        {help && <Box sx={{ ...ABOVE_COVER, display: { xs: 'none', sm: 'flex' } }}><InfoTip k={help} /></Box>}
+        <Box aria-hidden sx={{ display: 'flex', color, '& svg': { fontSize: '20px' } }}>{icon}</Box>
       </Stack>
       <Box>
-        <Typography component="div" sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.1, letterSpacing: '-0.02em',
-          fontVariantNumeric: 'tabular-nums', color: value === '—' || value === '–' ? 'text.disabled' : 'text.primary' }}>
-          {value}<wbr />
-          {unit && <Box component="span" sx={{ fontSize: { xs: 13, sm: 16 }, fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>{unit}</Box>}
-        </Typography>
+        <Figure value={value} unit={unit} size={30} sx={{ color: value === '—' || value === '–' ? 'text.disabled' : 'text.primary' }} />
         {delta && <DeltaText delta={delta} />}
-        {caption && <Typography variant="body2" color="textSecondary" sx={{ mt: 0.25 }}>{caption}</Typography>}
+        {caption && <Typography variant="body2" color="textSecondary" sx={{ mt: 0.5 }}>{caption}</Typography>}
       </Box>
-      {spark && spark.length > 2 && (
-        <Box sx={{ mt: 'auto', mx: -0.5 }}>
-          <Spark data={spark} color={color} />
-        </Box>
-      )}
-    </Card>
-  );
-}
-
-/** Anillo de progreso grande (pasos, sueño, energía). */
-export function RingCard({ icon, color, label, value, max, center, sub, caption, help }: {
-  icon: ReactNode; color: string; label: string; value: number; max: number; center: string; sub?: string; caption?: string; help?: HelpKey;
-}) {
-  const mode = useResolvedMode();
-  const small = useMediaQuery('(max-width:599px)');
-  const size = small ? 96 : 168;
-  const empty = center === '—' || center === '–';
-  return (
-    <Card sx={{ ...CARD_SX, p: { xs: 1.5, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', alignSelf: { xs: 'center', sm: 'flex-start' } }}>
-        {!small && <IconBubble color={color} size={32}>{icon}</IconBubble>}
-        <Typography variant="subtitle2" color="textSecondary" sx={{ fontSize: { xs: 13, sm: 14 } }}>{label}</Typography>
-        {help && !small && <InfoTip k={help} />}
-      </Stack>
-      <Box sx={{ position: 'relative', width: size, height: size, my: 1 }}>
-        <Ring size={size} value={value} max={max} color={color} track={alpha(color, mode === 'dark' ? 0.2 : 0.12)} />
-        <Box sx={{ position: 'absolute', inset: 0, px: small ? 1.5 : 3, display: 'grid', placeContent: 'center' }}>
-          <Typography sx={{ fontSize: small ? `min(${fs(18)}, 20px)` : 28, fontWeight: 600, lineHeight: 1.05, letterSpacing: '-0.02em',
-            fontVariantNumeric: 'tabular-nums', color: empty ? 'text.disabled' : 'text.primary' }}>{center}</Typography>
-          {sub && !small && <Typography variant="body2" color="textSecondary" sx={{ lineHeight: 1.2, mt: 0.25 }}>{sub}</Typography>}
-        </Box>
-      </Box>
-      {caption && !small && <Typography variant="body2" color="textSecondary">{caption}</Typography>}
-      {small && sub && <Typography variant="caption" color="textSecondary" sx={{ lineHeight: 1.2, fontSize: fsMax(13, 4.4) }}>{sub}</Typography>}
+      {spark && spark.length > 2 && <Box sx={{ mt: 'auto', pt: 0.5, mx: -0.5 }}><Spark data={spark} color={color} /></Box>}
     </Card>
   );
 }
@@ -169,7 +141,7 @@ export function ChartCard({ title, subtitle, children, action, help }: {
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }} spacing={2}>
         <Box>
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Typography variant="subtitle1">{title}</Typography>
+            <Typography variant="subtitle1" component="h3">{title}</Typography>
             {help && <InfoTip k={help} />}
           </Stack>
           {subtitle && <Typography variant="body2" color="textSecondary">{subtitle}</Typography>}
@@ -181,17 +153,18 @@ export function ChartCard({ title, subtitle, children, action, help }: {
   );
 }
 
+/** Lista de frases, sin caja: una línea fina entre una y otra. */
 export function InsightList({ items, color, icon }: { items?: string[]; color: string; icon?: ReactNode }) {
   if (!items?.length) return null;
   return (
-    <Card sx={{ ...CARD_SX, py: { xs: 0.5, sm: 1 } }}>
+    <Box sx={{ borderTop: '1px solid var(--hair)' }}>
       {items.map((t, i) => (
-        <Box key={i} sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', py: 1.5, borderTop: i ? 1 : 0, borderColor: 'divider' }}>
-          <IconBubble color={color} size={32}>{icon ?? <LightbulbOutlined />}</IconBubble>
-          <Typography sx={{ pt: 0.5 }}><Rich>{t}</Rich></Typography>
+        <Box key={i} sx={{ display: 'flex', gap: 2, alignItems: 'flex-start', py: 2, borderBottom: '1px solid var(--hair)' }}>
+          <Box aria-hidden sx={{ color, display: 'flex', mt: '1px', '& svg': { fontSize: '22px' } }}>{icon ?? <LightbulbOutlined />}</Box>
+          <Typography color="textSecondary" sx={{ textWrap: 'pretty' }}><Rich>{t}</Rich></Typography>
         </Box>
       ))}
-    </Card>
+    </Box>
   );
 }
 
@@ -200,10 +173,11 @@ export const chartSx = {
   '& .MuiChartsGrid-line': { stroke: 'color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)' },
   '& .MuiChartsAxis-tickLabel': { fill: 'var(--mui-palette-text-secondary) !important', fontSize: '12px !important' },
   '& .MuiChartsReferenceLine-label': { fill: 'var(--mui-palette-text-secondary) !important', fontSize: '12px !important' },
-  '& [class*="MuiBarLabel"]': { fontSize: `min(${fs(14)}, 17px)` },  // la cifra de encima de cada barra
+  '& .MuiBarChart-label': { fontSize: `min(${fs(14)}, 17px)` },  // la cifra de encima de cada barra
   '& .MuiChartsLegend-root': { marginInline: 0 },
   '& .MuiChartsLegend-label': { fontSize: 13 },
-  '& .MuiLineChart-area': { fillOpacity: 0.16 },
+  '& .MuiLineChart-area': { fillOpacity: 0.1 },
+  '& .MuiLineChart-line': { strokeWidth: 1.75 },
 } as const;
 
 export const axisClean = { disableLine: true, disableTicks: true } as const;
@@ -227,18 +201,18 @@ export function AiBadge({ at }: { at?: string }) {
 export function AiCards({ cards }: { cards: AiCard[] }) {
   const mode = useResolvedMode();
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `repeat(${Math.min(cards.length, 3)}, 1fr)` } }}>
+    <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `repeat(${Math.min(cards.length, 3)}, 1fr)` } }}>
       {cards.map((c, i) => {
         const color = CATEGORY[c.category]?.[mode] ?? CATEGORY.energy[mode];
         return (
-          <Card key={i} sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
-              <IconBubble color={color} size={36}>{CAT_ICON[c.category] ?? <LightbulbOutlined />}</IconBubble>
+          <Card key={i} sx={{ ...CARD_SX, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+              <Box aria-hidden sx={{ color, display: 'flex', '& svg': { fontSize: '20px' } }}>{CAT_ICON[c.category] ?? <LightbulbOutlined />}</Box>
               <Typography variant="overline" color="textSecondary">
                 {CATEGORY[c.category]?.label ?? ''}
               </Typography>
             </Stack>
-            <Typography variant="subtitle1">{c.title}</Typography>
+            <Typography variant="h6" component="h3">{c.title}</Typography>
             <Typography color="textSecondary"><Rich>{c.body}</Rich></Typography>
           </Card>
         );

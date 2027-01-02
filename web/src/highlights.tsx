@@ -1,45 +1,22 @@
-// "Lo importante": 2-3 datos clave arriba de cada página. Filas limpias: dato grande y una nota
-// que se tiñe de verde (bien) o terracota (ojo): el color solo dice eso. Todo sale de los datos (sin IA).
-import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import Typography from '@mui/material/Typography';
-import { isoLocal, mean, mmss, type Day, type GarminData } from './data';
-import { dec1, hm, int } from './format';
-import { useResolvedMode, type Category, room } from './theme';
-import { CARD_SX } from './ui';
+// El titular de cada página (la conclusión en una frase) y sus 2-3 cifras. Filas limpias: rótulo, cifra fina y una nota corta que se
+// tiñe de verde (bien) o terracota (ojo): el color solo dice eso. Todo sale de los datos (sin IA).
+import { dateShort, dec1, hm, int } from './format';
+import { isoLocal, mean, mmss, toDate, type Day, type GarminData } from './data';
+import type { Category } from './theme';
+import { Stats } from './figures';
 
 type Tone = 'good' | 'watch' | 'neutral';
 export interface Fact { cat: Category; label: string; value: string; unit?: string; note: string; tone: Tone }
+/** Titular de una página: `label` dónde estás y de cuándo es el dato, `title` la conclusión y `note` el porqué. */
+export interface Head { label: string; title: string; note?: string; tone: Tone }
 
-const TONE = { good: { light: '#146C2E', dark: '#6DD58C' }, watch: { light: '#BF4522', dark: '#F08A66' } };
 const ORDER: Record<Tone, number> = { watch: 0, good: 1, neutral: 2 };
 
-export function KeyFacts({ facts }: { facts: (Fact | null)[] }) {
-  const mode = useResolvedMode();
-  const list = facts.filter((f): f is Fact => !!f).sort((a, b) => ORDER[a.tone] - ORDER[b.tone]).slice(0, 3);
-  if (!list.length) return null;
-  return (
-    <Card sx={{ ...CARD_SX, mb: 2, pb: { xs: 0.5, sm: 1.5 } }}>
-      <Typography variant="subtitle1">Lo importante</Typography>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: `repeat(${list.length}, 1fr)` }, columnGap: 3 }}>
-        {list.map((f, k) => (
-          <Box key={f.label} sx={{ display: 'flex', flexDirection: { xs: 'row', md: 'column-reverse' }, flexWrap: { xs: 'wrap', md: 'nowrap' }, justifyContent: { md: 'flex-end' },
-            alignItems: { xs: 'center', md: 'flex-start' }, columnGap: 2, rowGap: 1, py: 1.5,
-            borderTopStyle: 'solid', borderTopColor: 'divider', borderTopWidth: { xs: k ? '1px' : 0, md: 0 } }}>
-            <Box sx={{ flex: { xs: room(100, 8), md: 'none' }, minWidth: 0 }}>
-              <Typography sx={{ lineHeight: 1.35 }}>{f.label}</Typography>
-              <Typography variant="body2" sx={{ mt: 0.25, lineHeight: 1.35, fontWeight: f.tone === 'neutral' ? 400 : 500,
-                color: f.tone === 'neutral' ? 'text.secondary' : TONE[f.tone][mode] }}>{f.note}</Typography>
-            </Box>
-            <Typography sx={{ flexShrink: 0, fontSize: 24, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.01em', fontVariantNumeric: 'tabular-nums' }}>
-              {f.value}
-              {f.unit && <Typography component="span" variant="caption" sx={{ ml: 0.5, letterSpacing: 0, color: "text.secondary", fontWeight: 400 }}>{f.unit}</Typography>}
-            </Typography>
-          </Box>
-        ))}
-      </Box>
-    </Card>
-  );
+/** Hasta tres cifras en una fila, sin caja. `sort`: primero lo que pide atención. */
+export function KeyFacts({ facts, sort = false, sx }: { facts: (Fact | null)[]; sort?: boolean; sx?: object }) {
+  const all = facts.filter((f): f is Fact => !!f);
+  const list = (sort ? all.sort((a, b) => ORDER[a.tone] - ORDER[b.tone]) : all).slice(0, 3);
+  return <Stats items={list} wide={Math.max(3, list.length)} sx={{ mb: 5, ...sx }} />;
 }
 
 // ---------------------------------------------------------------- datos de cada página
@@ -56,6 +33,16 @@ const isToday = (d?: string) => d === isoLocal(new Date());
 const avgOf = (days: Day[], k: keyof Day, n: number, skip = 0) =>
   mean(days.slice(Math.max(0, days.length - n - skip), days.length - skip).map((d) => d[k] as number | undefined));
 
+/** «anoche», «ayer» o la fecha: de cuándo es el dato. */
+const when = (d: string | undefined, today: string, yesterday = 'ayer') => (isToday(d) ? today : isYesterday(d) ? yesterday : d ? dateShort(toDate(d)) : '');
+const hours = (v?: number) => hm(v).replace(' min', '');
+
+export function sleepHead(data: GarminData): Head {
+  const night = lastWith(data.days, 'sleepH'), h = night?.sleepH ?? 0;
+  return { label: `Sueño · ${when(night?.d, 'anoche', 'noche de ayer')}`, tone: h >= 7 ? 'good' : 'watch',
+    title: h >= 7 ? 'Dormiste lo que necesitabas.' : h >= 6 ? 'Te faltó un poco de sueño.' : 'Dormiste poco.' };
+}
+
 export function sleepFacts(data: GarminData): (Fact | null)[] {
   const days = data.days;
   const night = lastWith(days, 'sleepH');
@@ -64,33 +51,52 @@ export function sleepFacts(data: GarminData): (Fact | null)[] {
   const under = last7.filter((d) => (d.sleepH ?? 0) < 7).length;
   const score7 = mean(last7.map((d) => d.sleepScore));
   return [
-    night ? { cat: 'sleep', label: isToday(night.d) ? 'Anoche' : 'Última noche', value: hm(night.sleepH).replace(' min', ''), tone: (night.sleepH ?? 0) >= 7 ? 'good' : 'watch',
-      note: (night.sleepH ?? 0) >= 7 ? `Por encima de las 7 h recomendadas${night.sleepScore ? ` · nota ${night.sleepScore}` : ''}` : `Menos de las 7 h recomendadas${night.sleepScore ? ` · nota ${night.sleepScore}` : ''}` } : null,
-    avg7 != null ? { cat: 'sleep', label: 'Últimas 7 noches', value: hm(avg7).replace(' min', ''), tone: under >= 4 ? 'watch' : under <= 1 ? 'good' : 'neutral',
-      note: under ? `${under} de ${last7.length} noches por debajo de 7 h` : 'Todas las noches por encima de 7 h' } : null,
-    score7 != null ? { cat: 'sleep', label: 'Calidad media', value: int(score7), unit: '/ 100', tone: score7 >= 80 ? 'good' : score7 < 65 ? 'watch' : 'neutral',
-      note: score7 >= 80 ? 'Dormir bien te está saliendo' : score7 < 65 ? 'Sueño poco reparador estos días' : 'Correcta, con margen para mejorar' } : null,
+    night ? { cat: 'sleep', label: isToday(night.d) ? 'Anoche' : 'Última noche', value: hours(night.sleepH), tone: (night.sleepH ?? 0) >= 7 ? 'good' : 'watch',
+      note: night.sleepScore ? `nota ${night.sleepScore}` : 'de 7 h' } : null,
+    avg7 != null ? { cat: 'sleep', label: 'Últimas 7 noches', value: hours(avg7), tone: under >= 4 ? 'watch' : under <= 1 ? 'good' : 'neutral',
+      note: under ? `${under} de ${last7.length} con menos de 7 h` : 'todas con 7 h o más' } : null,
+    score7 != null ? { cat: 'sleep', label: 'Calidad media', value: int(score7), tone: score7 >= 80 ? 'good' : score7 < 65 ? 'watch' : 'neutral',
+      note: score7 >= 80 ? 'de 100, buena' : score7 < 65 ? 'de 100, baja' : 'de 100, correcta' } : null,
   ];
 }
 
+/** Pulso en reposo frente al del último mes, y la última HRV frente a tu rango. */
+function recovery(days: Day[]) {
+  const r = lastWith(days, 'rhr'), rhr30 = avgOf(days, 'rhr', 30, 1), h = lastWith(days, 'hrv');
+  const dr = r?.rhr != null && rhr30 != null ? r.rhr - rhr30 : null;
+  return { r, rhr30, dr, h, low: h?.hrv != null && h.hrvLow != null && h.hrv < h.hrvLow };
+}
+
+export function heartHead(data: GarminData): Head {
+  const { r, dr, h, low } = recovery(data.days);
+  const high = dr != null && dr >= 3;
+  return { label: `Corazón · ${when(r?.d ?? h?.d, 'hoy')}`, tone: high || low ? 'watch' : 'good',
+    title: low ? 'Tu cuerpo pide calma.' : high ? 'Tu pulso está alto.' : dr != null && dr <= -1 ? 'Estás recuperando bien.' : 'Todo en tu normal.',
+    note: high && low ? 'Pulso por encima de tu normal y HRV por debajo de tu rango: cansancio, poco sueño o algo que se incuba.'
+      : high ? 'Cansancio, poco sueño o algo que se incuba.' : low ? 'Tu HRV está por debajo de tu rango.' : undefined };
+}
+
+/** El pulso en reposo va en grande (`rhrHero`); aquí, lo demás. */
 export function heartFacts(data: GarminData): (Fact | null)[] {
   const days = data.days;
-  const r = lastWith(days, 'rhr');
-  const rhr30 = avgOf(days, 'rhr', 30, 1);
-  const dr = r?.rhr != null && rhr30 != null ? r.rhr - rhr30 : null;
-  const h = lastWith(days, 'hrv');
+  const { r, rhr30, dr, h, low } = recovery(days);
   const full = lastFull(days);
   return [
     r && dr != null ? { cat: 'heart', label: 'Pulso en reposo', value: int(r.rhr), unit: 'lpm', tone: dr >= 3 ? 'watch' : dr <= -1 ? 'good' : 'neutral',
-      note: dr >= 3 ? `${int(dr)} lpm por encima de tu normal: cansancio, poco sueño o algo que se incuba`
-        : dr <= -1 ? `${int(-dr)} lpm por debajo de tu normal: buena señal` : 'En tu normal del último mes' } : null,
+      note: `tu normal, ${int(rhr30)}` } : null,
     h?.hrv != null ? { cat: 'recovery', label: isToday(h.d) ? 'HRV de anoche' : 'Última HRV', value: int(h.hrv), unit: 'ms',
-      tone: h.hrvLow != null && h.hrv < h.hrvLow ? 'watch' : h.hrvLow != null ? 'good' : 'neutral',
-      note: h.hrvLow != null && h.hrv < h.hrvLow ? 'Por debajo de tu rango: el cuerpo pide calma'
-        : h.hrvHigh != null && h.hrv > h.hrvHigh ? 'Por encima de tu rango' : h.hrvLow != null ? 'Dentro de tu rango: recuperas bien' : 'Compárala solo contigo' } : null,
-    full?.stress != null ? { cat: 'stress', label: isYesterday(full.d) ? 'Estrés de ayer' : 'Último estrés medio', value: int(full.stress), unit: '/ 100', tone: full.stress >= 50 ? 'watch' : full.stress <= 30 ? 'good' : 'neutral',
-      note: full.stress >= 50 ? 'Día exigente: busca un rato de calma hoy' : full.stress <= 30 ? 'Día tranquilo' : 'Estrés moderado' } : null,
+      tone: low ? 'watch' : h.hrvLow != null ? 'good' : 'neutral',
+      note: h.hrvLow != null && h.hrvHigh != null ? `tu rango, ${int(h.hrvLow)}-${int(h.hrvHigh)}` : 'compárala solo contigo' } : null,
+    full?.stress != null ? { cat: 'stress', label: isYesterday(full.d) ? 'Estrés de ayer' : 'Último estrés', value: int(full.stress), tone: full.stress >= 50 ? 'watch' : full.stress <= 30 ? 'good' : 'neutral',
+      note: full.stress >= 50 ? 'de 100, alto' : full.stress <= 30 ? 'de 100, tranquilo' : 'de 100, moderado' } : null,
   ];
+}
+
+export function activityHead(data: GarminData): Head {
+  const full = lastFull(data.days), goal = full?.stepGoal ?? 10000, n = full?.steps ?? 0;
+  return { label: `Actividad · ${when(full?.d, 'hoy')}`, tone: n >= goal ? 'good' : n < goal * 0.6 ? 'watch' : 'neutral',
+    title: n >= goal ? 'Objetivo de pasos cumplido.' : n < goal * 0.6 ? 'Un día de pocos pasos.' : 'Cerca de tu objetivo.',
+    note: n >= goal ? undefined : `Te faltaron ${int(goal - n)} pasos.` };
 }
 
 export function activityFacts(data: GarminData): (Fact | null)[] {
@@ -101,21 +107,35 @@ export function activityFacts(data: GarminData): (Fact | null)[] {
   const steps7 = avgOf(days, 'steps', 7, 1);
   return [
     full?.steps != null ? { cat: 'activity', label: isYesterday(full.d) ? 'Pasos de ayer' : 'Últimos pasos', value: int(full.steps), tone: full.steps >= goal ? 'good' : full.steps < goal * 0.6 ? 'watch' : 'neutral',
-      note: full.steps >= goal ? 'Objetivo cumplido' : `Te faltaron ${int(goal - full.steps)} para el objetivo` } : null,
-    { cat: 'activity', label: 'Intensidad · 7 días', value: int(im), unit: '/ 150', tone: im >= 150 ? 'good' : im < 75 ? 'watch' : 'neutral',
-      note: im >= 150 ? 'Cumples lo que recomienda la OMS' : `Te faltan ${int(150 - im)} min esta semana` },
-    steps7 != null ? { cat: 'activity', label: 'Media de pasos', value: int(steps7), tone: 'neutral', note: 'Últimos 7 días completos' } : null,
+      note: `de ${int(goal)}` } : null,
+    { cat: 'activity', label: 'Intensidad, 7 días', value: int(im), unit: 'min', tone: im >= 150 ? 'good' : im < 75 ? 'watch' : 'neutral', note: 'de 150' },
+    steps7 != null ? { cat: 'activity', label: 'Pasos al día', value: int(steps7), tone: 'neutral', note: 'media de 7 días' } : null,
   ];
 }
 
-export function trainingFacts(data: GarminData): (Fact | null)[] {
-  const days = data.days;
-  const load = lastWith(days, 'acwr');
+/** Sesiones y distancia de los últimos 7 días. */
+function week7(data: GarminData) {
   const since = Date.now() - 7 * 864e5;
   const week = data.activities.filter((a) => new Date(a.start).getTime() >= since);
   const km = (...g: string[]) => week.reduce((s, a) => s + (g.includes(a.group) ? a.km ?? 0 : 0), 0);
   const run = km('Correr', 'Cinta'), bike = km('Bici'), swim = km('Natación');
-  const dist = [run ? `${dec1(run)} km corriendo` : null, bike ? `${dec1(bike)} km en bici` : null, swim ? `${int(swim * 1000)} m nadando` : null].filter(Boolean).join(' · ');
+  return { n: week.length, dist: [run ? `${dec1(run)} km a pie` : null, bike ? `${dec1(bike)} km en bici` : null, swim ? `${int(swim * 1000)} m nadando` : null].filter(Boolean).join(' · ') };
+}
+
+export function trainingHead(data: GarminData): Head {
+  const a = lastWith(data.days, 'acwr')?.acwr, { n } = week7(data);
+  const label = 'Entreno · últimos 7 días';
+  if (!n) return { label, tone: 'watch', title: 'Una semana sin entrenar.', note: 'Vuelve con algo corto y suave.' };
+  if (a == null) return { label, tone: 'neutral', title: n === 1 ? 'Un entreno esta semana.' : `${n} entrenos esta semana.` };
+  return a > 1.5 ? { label, tone: 'watch', title: 'Has subido muy de golpe.', note: 'Mete un día suave antes de seguir.' }
+    : a > 1.3 ? { label, tone: 'neutral', title: 'Vas subiendo.', note: 'Vigila el cansancio estos días.' }
+      : a >= 0.8 ? { label, tone: 'good', title: 'Vas a buen ritmo.', note: 'Estás en la zona segura para progresar.' }
+        : { label, tone: 'neutral', title: 'Tienes margen.', note: 'Puedes subir poco a poco.' };
+}
+
+export function trainingFacts(data: GarminData): (Fact | null)[] {
+  const load = lastWith(data.days, 'acwr');
+  const { n, dist } = week7(data);
   // Solo carrera: caminar o el gimnasio dan estimaciones de VO2max que no valen
   const vo2s = data.activities.filter((a) => a.vo2 != null && (a.group === 'Correr' || a.group === 'Cinta'));
   const vo2 = vo2s[vo2s.length - 1];
@@ -123,54 +143,82 @@ export function trainingFacts(data: GarminData): (Fact | null)[] {
   const dv = vo2?.vo2 != null && old?.vo2 != null ? vo2.vo2 - old.vo2 : null;
   const a = load?.acwr;
   return [
-    a != null ? { cat: 'training', label: 'Carga', value: dec1(a), unit: '× tu media',
-      tone: a > 1.5 ? 'watch' : a >= 0.8 && a <= 1.3 ? 'good' : 'neutral',
-      note: a > 1.5 ? 'Has subido muy de golpe: mete un día suave' : a > 1.3 ? 'Subiendo: vigila el cansancio'
-        : a >= 0.8 ? 'Zona segura para progresar' : 'Por debajo de lo habitual: puedes subir poco a poco' } : null,
-    { cat: 'training', label: 'Últimos 7 días', value: String(week.length), unit: week.length === 1 ? 'sesión' : 'sesiones', tone: week.length ? 'neutral' : 'watch',
-      note: week.length ? (dist || 'Sin distancia: fuerza u otros') : 'Ningún entreno esta semana' },
+    a != null ? { cat: 'training', label: 'Carga', value: dec1(a), unit: '×', tone: a > 1.5 ? 'watch' : a >= 0.8 && a <= 1.3 ? 'good' : 'neutral', note: 'tu media del mes' } : null,
+    { cat: 'training', label: 'Últimos 7 días', value: String(n), unit: n === 1 ? 'sesión' : 'sesiones', tone: n ? 'neutral' : 'watch',
+      note: n ? (dist || 'fuerza u otros') : 'ningún entreno' },
     vo2?.vo2 != null ? { cat: 'energy', label: 'VO2max', value: dec1(vo2.vo2), tone: dv != null && dv >= 0.5 ? 'good' : dv != null && dv <= -1 ? 'watch' : 'neutral',
-      note: dv == null ? 'Tu forma aeróbica según el reloj' : dv >= 0.5 ? `+${dec1(dv)} en 2 meses: estás en mejor forma` : dv <= -1 ? `${dec1(dv)} en 2 meses` : 'Estable en los últimos 2 meses' } : null,
+      note: dv == null ? 'según el reloj' : dv >= 0.5 ? `+${dec1(dv)} en 2 meses` : dv <= -1 ? `${dec1(dv)} en 2 meses` : 'estable' } : null,
   ];
 }
 
 const RUN = (g: string) => g === 'Correr' || g === 'Cinta';
 const daysAgo = (n: number) => Date.now() - n * 864e5;
 
-export function pacesFacts(data: GarminData): (Fact | null)[] {
-  const p = data.paces;
+/** Parte del tiempo corriendo en zonas 1-2 en las dos últimas semanas (null si has corrido menos de media hora). */
+function easyShare(data: GarminData) {
   const runs = data.activities.filter((a) => RUN(a.group) && new Date(a.start).getTime() >= daysAgo(14));
   const total = runs.reduce((s, a) => s + a.z.reduce((x, v) => x + v, 0), 0);
-  const easy = runs.reduce((s, a) => s + (a.z[0] ?? 0) + (a.z[1] ?? 0), 0);
-  const pct = total >= 30 ? (easy / total) * 100 : null;
-  const low = data.profile.hrCheck;  // con el máximo mal puesto, las zonas engañan
+  return total >= 30 ? (runs.reduce((s, a) => s + (a.z[0] ?? 0) + (a.z[1] ?? 0), 0) / total) * 100 : null;
+}
+
+export function pacesHead(data: GarminData): Head {
+  const p = data.paces, pct = easyShare(data), low = data.profile.hrCheck;  // con el máximo mal puesto, las zonas engañan
+  const label = 'Ritmos y zonas';
+  if (p?.stale) return { label, tone: 'watch', title: 'Te falta una marca reciente.', note: 'La tuya tiene más de 6 meses: con una nueva, los ritmos afinan.' };
+  if (pct != null && pct < 75 && low) return { label, tone: 'neutral', title: 'Revisa tu pulso máximo.', note: `El del reloj (${low.max}) parece bajo: con él, las zonas engañan.` };
+  if (pct != null && pct >= 75) return { label, tone: 'good', title: 'Ruedas suave de verdad.', note: 'Así se gana fondo.' };
+  if (pct != null && pct < 60) return { label, tone: 'watch', title: 'Los rodajes, más lentos.', note: 'Pasas mucho tiempo en zonas altas.' };
+  return { label, tone: 'neutral', title: p ? 'Tus ritmos, al día.' : 'Tus ritmos.' };
+}
+
+export function swimHead(data: GarminData): Head {
+  const s = data.swim, test = s?.cssSource === 'test';
+  return { label: 'Ritmos · natación', tone: 'neutral', title: !s?.css ? 'Un test y a nadar con zonas.' : test ? 'Tus zonas de natación, al día.' : 'Un test afinaría tus zonas.' };
+}
+export function bikeHead(data: GarminData): Head {
+  const f = data.bike?.ftp;
+  return { label: 'Ritmos · bici', tone: 'neutral', title: !f ? 'Ponle vatios a tu bici.' : f.stale ? 'Tu potencia necesita otro test.' : 'Tus vatios, al día.' };
+}
+
+export function pacesFacts(data: GarminData): (Fact | null)[] {
+  const p = data.paces, pct = easyShare(data), low = data.profile.hrCheck;
   return [
-    pct != null ? { cat: 'heart', label: 'Tiempo suave · 14 días', value: int(pct), unit: '%', tone: pct >= 75 ? 'good' : pct < 60 && !low ? 'watch' : 'neutral',
-      note: pct < 75 && low ? `Tu pulso máximo del reloj (${low.max}) parece bajo: revísalo antes de fiarte` : pct >= 75 ? 'Ruedas suave de verdad: así se gana fondo' : pct < 60 ? 'Mucho tiempo en zonas altas: los rodajes, más lentos' : 'Cerca: lo ideal es un 80 % en zonas 1-2' } : null,
-    p ? { cat: 'training', label: 'Rodaje', value: `${mmss(p.easyRange[0])}–${mmss(p.easyRange[1])}`, unit: '/km', tone: 'neutral', note: 'Tu ritmo para la mayoría de salidas' } : null,
-    p?.stale ? { cat: 'training', label: 'Tu nivel', value: dec1(p.vdot), unit: 'VDOT', tone: 'watch', note: 'Marca de hace más de 6 meses: pon una reciente' }
-      : p ? { cat: 'training', label: 'Umbral', value: mmss(p.refs.threshold), unit: '/km', tone: 'neutral', note: 'Para tempo y series largas' } : null,
+    p ? { cat: 'training', label: 'Rodaje', value: `${mmss(p.easyRange[0])}`, unit: '/km', tone: 'neutral', note: `a ${mmss(p.easyRange[1])}` } : null,
+    p ? { cat: 'training', label: 'Umbral', value: mmss(p.refs.threshold), unit: '/km', tone: 'neutral', note: 'tempo y series largas' } : null,
+    pct != null ? { cat: 'heart', label: 'Tiempo suave', value: int(pct), unit: '%', tone: pct >= 75 ? 'good' : pct < 60 && !low ? 'watch' : 'neutral', note: 'ideal, un 80 %' } : null,
   ];
 }
 
-export function gymFacts(data: GarminData): (Fact | null)[] {
-  const g = data.gym;
-  if (!g) return [];
-  // El lunes la semana va a cero: entonces se enseña la semana pasada
-  const thisWeek = g.weeks[g.weeks.length - 1];
-  const usePrev = !!thisWeek && thisWeek.sets === 0 && g.weeks.length > 1;
+/** La semana de gimnasio que toca enseñar: el lunes va a cero, y entonces se enseña la pasada. */
+function gymWeek(g: NonNullable<GarminData['gym']>) {
+  const last = g.weeks[g.weeks.length - 1];
+  const usePrev = !!last && last.sets === 0 && g.weeks.length > 1;
   const end = g.weeks.length - (usePrev ? 1 : 0);
-  const w = g.weeks[end - 1];
   const prev = g.weeks.slice(Math.max(0, end - 5), end - 1);
-  const avg = prev.length ? prev.reduce((s, x) => s + x.sets, 0) / prev.length : null;
-  const low = [...g.muscleAvg4w].filter((m) => m.sets < 6).sort((a, b) => a.sets - b.sets)[0];
-  const rec = g.records.filter((r) => r.best && new Date(r.best.d).getTime() >= daysAgo(30))
-    .sort((a, b) => (b.best!.d).localeCompare(a.best!.d))[0];
-  return [
-    rec?.best ? { cat: 'training', label: `Récord en ${rec.label.toLowerCase()}`, value: int(rec.best.e1rm), unit: 'kg', tone: 'good',
-      note: `1RM estimado con ${dec1(rec.best.kg).replace(',0', '')} kg × ${rec.best.reps}` } : null,
-    low ? { cat: 'training', label: low.label, value: dec1(low.sets), unit: 'series/sem', tone: 'watch', note: 'Por debajo de 6 a la semana: añade alguna serie' } : null,
-    w ? { cat: 'training', label: usePrev ? 'Semana pasada' : 'Esta semana', value: int(w.sets), unit: w.sets === 1 ? 'serie' : 'series', tone: 'neutral',
-      note: avg != null ? `Tu media: ${int(avg)} series por semana` : `${w.sessions} sesiones` } : null,
-  ];
+  return { w: g.weeks[end - 1], usePrev, avg: prev.length ? prev.reduce((s, x) => s + x.sets, 0) / prev.length : null };
 }
+
+export function gymHead(data: GarminData): Head & { sets: number; note2: string } {
+  const g = data.gym!;
+  const { w, usePrev, avg } = gymWeek(g);
+  const low = [...g.muscleAvg4w].filter((m) => m.sets < 6).sort((a, b) => a.sets - b.sets)[0];
+  const rec = g.records.filter((r) => r.best && new Date(r.best.d).getTime() >= daysAgo(30)).sort((a, b) => (b.best!.d).localeCompare(a.best!.d))[0];
+  const sets = w?.sets ?? 0;
+  return { label: `Gimnasio · ${usePrev ? 'semana pasada' : 'esta semana'}`, tone: rec ? 'good' : low ? 'watch' : 'neutral', sets,
+    title: rec?.best ? `Récord en ${rec.label.toLowerCase()}.` : avg != null && sets >= avg ? 'Buena semana de fuerza.' : sets ? 'Semana tranquila de fuerza.' : 'Aún sin fuerza esta semana.',
+    note: rec?.best ? `${int(rec.best.e1rm)} kg de 1RM estimado, con ${dec1(rec.best.kg).replace(',0', '')} kg × ${rec.best.reps}.`
+      : low ? `Lo que menos trabajas: ${low.label.toLowerCase()}, ${dec1(low.sets)} series a la semana.` : undefined,
+    note2: avg != null ? `${sets === 1 ? 'serie' : 'series'}, tu media ${int(avg)}` : sets === 1 ? 'serie' : 'series' };
+}
+
+/** «Tu día»: manda lo primero que pida atención. */
+export function dayHead(data: GarminData): Head {
+  const has = (k: keyof Day) => data.days.some((d) => d[k] != null);
+  const all = [has('sleepH') && sleepHead(data), has('rhr') && heartHead(data), has('steps') && activityHead(data)].filter((x): x is Head => !!x);
+  const h = all.find((x) => x.tone === 'watch');
+  return h ? { ...h, label: 'Tu día' } : { label: 'Tu día', tone: 'good', title: all.length ? 'Todo en orden.' : 'Aún sin datos de hoy.' };
+}
+
+/** La última HRV, los últimos pasos… para la cifra grande de cada página. */
+export const lastDay = lastWith;
+export const lastFullDay = lastFull;

@@ -7,10 +7,11 @@ import { int } from '../format';
 import { alpha } from '@mui/material/styles';
 import { useCat, useResolvedMode } from '../theme';
 import { timeAxis, yClean } from '../charts';
-import { KeyFacts, heartFacts } from '../highlights';
+import { KeyFacts, heartFacts, heartHead, lastDay, type Fact } from '../highlights';
+import { Hero } from '../figures';
 import FavoriteRounded from '@mui/icons-material/FavoriteRounded';
 import { PageHeader, SectionTitle } from '../ui';
-import { ChartCard, EmptyState, InsightList, RangeToggle, chartSx, AiBadge } from '../cards';
+import { ChartCard, EmptyState, InsightList, Trend, chartSx, AiBadge } from '../cards';
 
 export default function Heart({ data }: { data: GarminData }) {
   const cat = useCat();
@@ -29,22 +30,26 @@ export default function Heart({ data }: { data: GarminData }) {
   if (!hasHeart) {
     return (
       <Box>
-        <PageHeader title="Corazón y recuperación" subtitle="Todavía no hay registros de pulso o recuperación" />
+        <PageHeader label="Corazón" title="Aún sin datos." />
         <EmptyState icon={<FavoriteRounded />} color={cat('heart')} title="Aún no hay datos de corazón"
           body="En cuanto sincronices días con pulso en reposo, variabilidad (HRV), estrés o Body Battery aparecerán aquí tus gráficas y tendencias." />
       </Box>
     );
   }
 
+  const head = heartHead(data), [rest, ...facts] = heartFacts(data);
+  const bb = lastDay(data.days, 'bbMax');
+  const battery: Fact | null = bb?.bbMax != null ? { cat: 'energy', label: 'Body Battery', value: int(bb.bbMax), tone: bb.bbMax < 40 ? 'watch' : 'neutral', note: `máximo, mínimo ${bb.bbMin ?? '–'}` } : null;
   return (
     <Box>
-      <PageHeader title="Corazón y recuperación"
-        subtitle={`FC en reposo media ${int(mean(rows.map((r) => r.rhr)))} lpm · HRV media ${int(mean(rows.map((r) => r.hrv)))} ms`}
-        action={<RangeToggle value={range} onChange={setRange} />} />
-      <KeyFacts facts={heartFacts(data)} />
+      <PageHeader label={head.label} title={head.title} subtitle={head.note} />
+      {rest && <Hero value={int(rest.value ? Number(rest.value) : 0)} note={<>lpm en reposo<br />{rest.note}</>} label={`${rest.value} pulsaciones por minuto en reposo`} sx={{ mb: 4 }} />}
+      <KeyFacts facts={[...facts, battery]} sx={{ mb: 0 }} />
+
+      <Trend value={range} onChange={setRange} note={`Pulso en reposo medio, ${int(mean(rows.map((r) => r.rhr)))} lpm. HRV media, ${int(mean(rows.map((r) => r.hrv)))} ms.`} />
 
       <Below height={1900}>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
         <ChartCard help="rhr" title="FC en reposo" subtitle="Más baja, mejor">
           <LineChart height={280} sx={chartSx} grid={{ horizontal: true }}
             xAxis={[timeAxis(dates)]} yAxis={[{ ...yClean }]}

@@ -31,12 +31,14 @@ import { CARD_SX, IconBubble } from '../ui';
 import { GoogleHealthConnect } from '../googleHealth';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { CreateForm } from './PlanCreate';
-import { BRAND, BRAND_DARK } from '../brand/colors';
+import { BRAND, BRAND_DARK, BRAND_INK } from '../brand/colors';
 import { R, fs } from '../theme';
 
 type Step = 'welcome' | 'garmin' | 'goal' | 'download';
 
 /** Terracota del logo: el onboarding va con los colores de Runch. */
+/** Título de cada paso. */
+const H1 = { fontSize: { xs: 32, sm: 40 }, fontWeight: 300, lineHeight: 1.15, letterSpacing: '-0.025em', textWrap: 'balance' } as const;
 const BTN = { borderRadius: R.control, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } } as const;
 
 function stepFor(me: Me, skippedGoal: boolean): Step {
@@ -104,20 +106,20 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
   const idx = STEPS.findIndex((s) => s.key === step);
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', py: { xs: 3, sm: 6 }, pt: 'calc(env(safe-area-inset-top) + 24px)' }}>
-      <Container maxWidth="sm" sx={{ px: { xs: 2, sm: 3 } }}>
+      <Container maxWidth="sm" sx={{ px: { xs: 'var(--edge)', sm: 3 } }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 3 }}>
           <Wordmark height={30} />
         </Stack>
 
         <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
-          {STEPS.map((s, i) => <Box key={s.key} sx={{ flex: 1, height: 4, borderRadius: 2, bgcolor: i <= idx ? BRAND : 'action.selected', transition: 'background-color .4s' }} />)}
+          {STEPS.map((s, i) => <Box key={s.key} sx={{ flex: 1, height: 3, borderRadius: 2, bgcolor: i <= idx ? BRAND_INK : 'var(--hair)', transition: 'background-color .4s' }} />)}
         </Stack>
-        <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mb: 3 }}>Paso {idx + 1} de {STEPS.length} · {STEPS[idx].label}</Typography>
+        <Typography variant="overline" color="textSecondary" component="p" sx={{ display: 'block', mt: 2, mb: 1 }}>Paso {idx + 1} de {STEPS.length} · {STEPS[idx].label}</Typography>
 
         {step === 'welcome' && (
           <Stack spacing={3}>
             <Box>
-              <Typography sx={{ fontSize: { xs: 28, sm: 32 }, fontWeight: 600, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
+              <Typography component="h1" sx={H1}>
                 ¡Hola{first ? `, ${first}` : ''}!
               </Typography>
               <Typography color="textSecondary" sx={{ mt: 1, fontSize: 16 }}>
@@ -133,12 +135,12 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
               ].map((f) => (
                 <Stack key={f.t} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
                   <IconBubble color={f.color}>{f.icon}</IconBubble>
-                  <Box><Typography sx={{ fontWeight: 500 }}>{f.t}</Typography><Typography variant="body2" color="textSecondary">{f.d}</Typography></Box>
+                  <Box><Typography sx={{ fontWeight: 400 }}>{f.t}</Typography><Typography variant="body2" color="textSecondary">{f.d}</Typography></Box>
                 </Stack>
               ))}
             </Stack>
-            <Card sx={{ ...CARD_SX, p: 2.5 }}>
-              <Typography sx={{ fontWeight: 600, mb: 1.5 }}>Cómo empezar (unos 3 minutos)</Typography>
+            <Card sx={CARD_SX}>
+              <Typography sx={{ fontWeight: 400, mb: 1.5 }}>Cómo empezar (unos 3 minutos)</Typography>
               <Stack spacing={1.5}>
                 {[
                   google ? 'Conectas tu Garmin (con una clave que te da Garmin) o Google Health.' : 'Conectas tu Garmin con una clave que te da el propio Garmin.',
@@ -146,8 +148,8 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
                   'Bajamos tu historial y el coach te prepara el plan. Ya está.',
                 ].map((t, i) => (
                   <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-                    <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
-                      bgcolor: BRAND, color: '#FFFFFF' }}>{i + 1}</Box>
+                    <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 400,
+                      border: '1px solid var(--hair)', color: 'text.secondary' }}>{i + 1}</Box>
                     <Typography variant="body2" sx={{ pt: 0.25 }}>{t}</Typography>
                   </Stack>
                 ))}
@@ -161,11 +163,11 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
                 </Stack>
               </Stack>
             </Card>
-            <Card sx={{ ...CARD_SX, p: 2.5 }}>
+            <Card sx={CARD_SX}>
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
                 <LockOutlined sx={{ mt: 0.25, color: BRAND }} />
                 <Box>
-                  <Typography sx={{ fontWeight: 500, mb: 0.5 }}>Tus datos</Typography>
+                  <Typography sx={{ fontWeight: 400, mb: 0.5 }}>Tus datos</Typography>
                   <Typography variant="body2" color="textSecondary">
                     Solo tú ves tus datos en la app. Se guardan cifrados en un servidor privado de {me.owner === me.email ? 'tu cuenta' : 'quien te invitó'} (Amazon Web Services, Irlanda),
                     que como administrador podría acceder a ellos técnicamente. Para los textos y el plan se envía un resumen a la IA de Anthropic (Claude).
@@ -177,7 +179,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
               </Stack>
             </Card>
             <Button variant="contained" disableElevation size="large" disabled={!consent} onClick={start}
-              sx={{ ...BTN, alignSelf: { xs: 'stretch', sm: 'flex-start' }, px: 4, py: 1.5 }}>
+              sx={{ ...BTN, alignSelf: { xs: 'stretch', sm: 'flex-start' }, px: 4 }}>
               Empezar
             </Button>
             {!consent && <Typography variant="caption" color="textSecondary" sx={{ mt: -2 }}>Marca la casilla de arriba para continuar.</Typography>}
@@ -187,15 +189,15 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
         {step === 'garmin' && later && (
           <Stack spacing={3}>
             <Box>
-              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>Sin problema, lo dejamos aquí</Typography>
+              <Typography component="h1" sx={H1}>Sin problema, lo dejamos aquí</Typography>
               <Typography color="textSecondary" sx={{ mt: 1 }}>
                 Ya has aceptado la privacidad. Cuando tengas un momento, abre la app desde el ordenador (es más cómodo para crear la clave
                 de Garmin) y entrarás directo a este paso.
               </Typography>
             </Box>
-            <Card sx={{ ...CARD_SX, p: 2.5 }}>
+            <Card sx={CARD_SX}>
               <Typography variant="body2" color="textSecondary" sx={{ mb: 0.5 }}>Enlace de la app</Typography>
-              <Typography sx={{ fontWeight: 500, overflowWrap: 'anywhere', mb: 1.5 }}>{window.location.host}</Typography>
+              <Typography sx={{ fontWeight: 400, overflowWrap: 'anywhere', mb: 1.5 }}>{window.location.host}</Typography>
               <Button variant="outlined" startIcon={<ContentCopyRounded />} onClick={copyLink}>
                 {copied ? 'Copiado' : 'Copiar enlace'}
               </Button>
@@ -210,12 +212,12 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
         {step === 'garmin' && !later && me.status === 'google_not_linked' && (
           <Stack spacing={3}>
             <Box>
-              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>Falta un paso</Typography>
+              <Typography component="h1" sx={H1}>Falta un paso</Typography>
               <Typography color="textSecondary" sx={{ mt: 1 }}>
                 Google Health está conectado, pero tu cuenta de Google aún no tiene la app Google Health enlazada.
               </Typography>
             </Box>
-            <Card sx={{ ...CARD_SX, p: 2.5 }}>
+            <Card sx={CARD_SX}>
               <Stack spacing={1.5}>
                 {[
                   'Instala la app Google Health en tu móvil.',
@@ -223,8 +225,8 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
                   'Deja que reciba tus datos de Apple Salud (iPhone) o Health Connect (Android).',
                 ].map((t, i) => (
                   <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-                    <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600,
-                      bgcolor: BRAND, color: '#FFFFFF' }}>{i + 1}</Box>
+                    <Box sx={{ width: fs(24), height: fs(24), borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 400,
+                      border: '1px solid var(--hair)', color: 'text.secondary' }}>{i + 1}</Box>
                     <Typography variant="body2" sx={{ pt: 0.25 }}>{t}</Typography>
                   </Stack>
                 ))}
@@ -259,7 +261,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
             )}
             {me.source !== 'google' && <>
             <Box>
-              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>Conecta tu Garmin</Typography>
+              <Typography component="h1" sx={H1}>Conecta tu Garmin</Typography>
               <Typography color="textSecondary" sx={{ mt: 1 }}>
                 Garmin te da una clave personal para que la app pueda leer tus datos. Se crea en un minuto:
               </Typography>
@@ -267,7 +269,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
             {me.status === 'key_invalid' && (
               <Alert severity="warning">Garmin ya no acepta tu clave anterior (puede haber caducado). Crea una nueva.</Alert>
             )}
-            <Card sx={{ ...CARD_SX, p: 2.5 }}><GarminKeySteps /></Card>
+            <Card sx={CARD_SX}><GarminKeySteps /></Card>
             <KeyFaq />
             <GarminKeyForm consent={consent || !!me.consented || me.status === 'key_invalid'} onDone={async () => { const m = await refresh(); if (m) setStep(stepFor(m, skippedGoal)); }} />
             {google && me.status !== 'key_invalid' && <GoogleHealthConnect back="onboarding" consent />}
@@ -287,7 +289,7 @@ export default function Onboarding({ me, refresh, onData, onSkip }: { me: Me; re
               ¡{me.source === 'google' ? 'Google Health' : 'Garmin'} conectado! Ya estamos descargando tu historial mientras eliges tu objetivo.
             </Alert>
             <Box>
-              <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>¿A por qué vas?</Typography>
+              <Typography component="h1" sx={H1}>¿A por qué vas?</Typography>
               <Typography color="textSecondary" sx={{ mt: 1 }}>Con esto el coach te prepara el plan en cuanto tenga tus datos.</Typography>
             </Box>
             <CreateForm submitLabel="Guardar objetivo"
@@ -364,13 +366,13 @@ function Download({ me, skippedGoal, refresh, onSkip }: { me: Me; skippedGoal: b
   return (
     <Stack spacing={3}>
       <Box>
-        <Typography sx={{ fontSize: { xs: 24, sm: 28 }, fontWeight: 600, lineHeight: 1.2 }}>Descargando tus datos</Typography>
+        <Typography component="h1" sx={H1}>Descargando tus datos</Typography>
         <Typography color="textSecondary" sx={{ mt: 1 }}>
           La primera vez se baja todo tu historial de {src}. En cuanto llegue la primera parte (2-8 minutos) entrarás en la app;
           el resto se sigue completando solo.
         </Typography>
       </Box>
-      <Card sx={{ ...CARD_SX, p: 2.5 }}>
+      <Card sx={CARD_SX}>
         {empty ? (
           <Stack spacing={1.5}>
             <Alert severity="info">
@@ -384,7 +386,7 @@ function Download({ me, skippedGoal, refresh, onSkip }: { me: Me; skippedGoal: b
           <Alert severity="error">{src} ha dado un error. Lo volvemos a intentar solos cada dos horas; también puedes recargar esta página en un rato.</Alert>
         ) : (
           <Stack spacing={1.5}>
-            <Typography sx={{ fontWeight: 500 }}>{s.part && s.part > 1 ? `Bajando tu historial (parte ${s.part})…` : `Conectando con ${src}…`}</Typography>
+            <Typography sx={{ fontWeight: 400 }}>{s.part && s.part > 1 ? `Bajando tu historial (parte ${s.part})…` : `Conectando con ${src}…`}</Typography>
             <LinearProgress sx={{ borderRadius: 2, height: 6 }} />
             <Typography variant="body2" color="textSecondary">
               Puedes cerrar esta página: seguirá descargándose y la próxima vez que entres ya estará todo.
@@ -401,8 +403,8 @@ function Download({ me, skippedGoal, refresh, onSkip }: { me: Me; skippedGoal: b
         </Typography>
       )}
       <InstallCard />
-      <Card sx={{ ...CARD_SX, p: 2.5 }}>
-        <Typography sx={{ fontWeight: 600, mb: 1.5 }}>Qué vas a encontrar</Typography>
+      <Card sx={CARD_SX}>
+        <Typography sx={{ fontWeight: 400, mb: 1.5 }}>Qué vas a encontrar</Typography>
         <Stack spacing={1.5}>
           {[
             { t: 'Hoy', d: 'Lo importante de un vistazo: cómo llegas, tu sesión del día y tu último entreno.' },
@@ -431,7 +433,7 @@ function KeyFaq() {
       {items.map((x) => (
         <Accordion key={x.q} disableGutters elevation={0} slotProps={{ transition: { unmountOnExit: true } }} sx={{ bgcolor: 'transparent', '&:before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ExpandMoreRounded />} sx={{ px: 0.5, minHeight: 44 }}>
-            <Typography variant="body2" sx={{ fontWeight: 600 }}>{x.q}</Typography>
+            <Typography variant="body2" sx={{ fontWeight: 400 }}>{x.q}</Typography>
           </AccordionSummary>
           <AccordionDetails sx={{ px: 0.5, pt: 0 }}><Typography variant="body2" color="textSecondary">{x.a}</Typography></AccordionDetails>
         </Accordion>
@@ -446,10 +448,10 @@ function InstallCard() {
   useEffect(() => onInstallChange(() => force((n) => n + 1)) as unknown as () => void, []);
   if (isStandalone() || (!canPromptInstall() && !isIos())) return null;
   return (
-    <Card sx={{ ...CARD_SX, p: 2.5, display: 'flex', gap: 2, alignItems: 'center' }}>
+    <Card sx={{ ...CARD_SX, display: 'flex', gap: 2, alignItems: 'center' }}>
       <IconBubble color={BRAND}><InstallMobileRounded /></IconBubble>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 600 }}>Mientras tanto, instala la app</Typography>
+        <Typography sx={{ fontWeight: 400 }}>Mientras tanto, instala la app</Typography>
         <Typography variant="body2" color="textSecondary">
           {isIos() ? 'En Safari: Compartir → Añadir a pantalla de inicio.' : 'Tendrás Runch en tu pantalla de inicio, como cualquier otra app.'}
         </Typography>

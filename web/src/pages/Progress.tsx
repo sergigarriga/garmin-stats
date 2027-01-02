@@ -5,28 +5,27 @@ import Stack from '@mui/material/Stack';
 import { Tip as Tooltip } from '../later';
 import Typography from '@mui/material/Typography';
 import { alpha } from '@mui/material/styles';
-import EmojiEventsOutlined from '@mui/icons-material/EmojiEventsOutlined';
 import { isoLocal, toDate, type Activity, type Day, type GarminData, type RecordItem } from '../data';
 import { dateFmt, dateLong, dateShort, dec1, duration, int } from '../format';
 import { cols, CATEGORY, SPORTS, useResolvedMode } from '../theme';
-import { CARD_SX, IconBubble, SectionTitle, press } from '../ui';
+import { CARD_SX, SectionTitle, press } from '../ui';
+import { Figure, Hero, Stats } from '../figures';
 import { PillTabs, chartSx } from '../cards';
 import { LineChart } from '../later';
 import { timeAxis } from '../charts';
-import MonitorWeightOutlined from '@mui/icons-material/MonitorWeightOutlined';
 
 function fmtRecord(r: RecordItem) {
   switch (r.kind) {
-    case 'time': return duration(r.value);
-    case 'km': return `${dec1(r.value)} km`;
-    case 'm': return `${int(r.value)} m`;
-    case 'kmh': return `${dec1(r.value)} km/h`;
-    case 'watts': return `${int(r.value)} W`;
-    case 'vo2': return `${dec1(r.value)}`;
-    case 'steps': return `${int(r.value)} pasos`;
-    case 'score': return `${int(r.value)} / 100`;
-    case 'bpm': return `${int(r.value)} lpm`;
-    case 'ms': return `${int(r.value)} ms`;
+    case 'time': return [duration(r.value)];
+    case 'km': return [dec1(r.value), 'km'];
+    case 'm': return [int(r.value), 'm'];
+    case 'kmh': return [dec1(r.value), 'km/h'];
+    case 'watts': return [int(r.value), 'W'];
+    case 'vo2': return [dec1(r.value)];
+    case 'steps': return [int(r.value), 'pasos'];
+    case 'score': return [int(r.value), 'de 100'];
+    case 'bpm': return [int(r.value), 'lpm'];
+    case 'ms': return [int(r.value), 'ms'];
   }
 }
 
@@ -38,7 +37,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
     const actsBy = new Map<string, Activity[]>();
     data.activities.forEach((a) => { const k = a.start.slice(0, 10); actsBy.set(k, [...(actsBy.get(k) ?? []), a]); });
     const end = toDate(data.period.end);
-    const start = new Date(end); start.setDate(start.getDate() - (window.innerWidth < 600 ? 7 * Math.max(10, Math.floor((window.innerWidth - 112) / 16)) - 1 : 364));
+    const start = new Date(end); start.setDate(start.getDate() - (window.innerWidth < 600 ? 7 * Math.max(9, Math.floor((window.innerWidth - 124) / 16) - 1) - 1 : 364));
     start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); // lunes
     const weeks: { d: string; day?: Day; acts: Activity[]; future: boolean }[][] = [];
     const months: { i: number; label: string }[] = [];
@@ -46,7 +45,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
       const col = [];
       for (let k = 0; k < 7; k++) {
         const iso = isoLocal(cur);
-        if (cur.getDate() === 1) months.push({ i: w, label: dateFmt(cur, { month: 'short' }).replace('.', '') });
+        if (cur.getDate() === 1 && cur <= end) months.push({ i: w, label: dateFmt(cur, { month: 'short' }).replace('.', '') });
         col.push({ d: iso, day: byDay.get(iso), acts: actsBy.get(iso) ?? [], future: cur > end });
         cur.setDate(cur.getDate() + 1);
       }
@@ -67,7 +66,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
     <Card sx={{ ...CARD_SX }}>
       <Box sx={{ overflowX: 'auto', pb: 1 }}>
         <Box sx={{ position: 'relative', height: 18, minWidth: weeks.length * (CELL + GAP) }}>
-          {months.map((m) => (
+          {months.filter((m) => m.i < weeks.length - 1).map((m) => (
             <Typography key={`${m.i}${m.label}`} variant="caption" color="textSecondary"
               sx={{ position: 'absolute', left: m.i * (CELL + GAP) + 26, fontSize: '13px' }}>{m.label}</Typography>
           ))}
@@ -75,7 +74,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
         {/* Un solo globo para todas las casillas (son cientos) y casillas sin componentes: así la página no se para al pintarlas. */}
         <Tooltip open={!!tip} title={tip?.text ?? ''} describeChild disableInteractive slotProps={{ popper: { anchorEl: tip?.el } }}>
           <Stack direction="row" role="group" aria-label="Tus días" sx={{ gap: `${GAP}px`,
-            '& i': { display: 'block', width: CELL, height: CELL, borderRadius: '4px', position: 'relative' },
+            '& i': { display: 'block', width: CELL, height: CELL, borderRadius: '50%', position: 'relative' },
             '& i[data-act]': { cursor: 'pointer', '&::after': { content: '""', position: 'absolute', inset: 4, borderRadius: '50%', bgcolor: mode === 'dark' ? '#0E0E0F' : '#fff' } } }}
             onPointerOver={(e) => { if (e.pointerType === 'mouse') show(e.target); }} onPointerLeave={() => setTip(null)}
             onClick={(e) => { const id = (e.target as HTMLElement).dataset?.act; if (id) go(`act-${id}`); else show(e.target); }}>
@@ -98,7 +97,7 @@ function Heatmap({ data, go }: { data: GarminData; go: (k: string) => void }) {
       </Box>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1.5, flexWrap: 'wrap', rowGap: 1 }}>
         <Typography variant="caption" color="textSecondary">Pasos frente a tu objetivo:</Typography>
-        <Stack direction="row" spacing={1}>{[0, 1, 2, 3, 4].map((l) => <Box key={l} sx={{ width: CELL, height: CELL, borderRadius: '4px', bgcolor: shade(l) }} />)}</Stack>
+        <Stack direction="row" spacing={1}>{[0, 1, 2, 3, 4].map((l) => <Box key={l} sx={{ width: CELL, height: CELL, borderRadius: '50%', bgcolor: shade(l) }} />)}</Stack>
         <Typography variant="caption" color="textSecondary" >Punto blanco: entreno</Typography>
       </Stack>
     </Card>
@@ -122,20 +121,10 @@ function Weight({ data }: { data: GarminData }) {
     <>
       <SectionTitle>Peso</SectionTitle>
       <Card sx={{ ...CARD_SX }}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ alignItems: { md: 'center' }, mb: 2 }}>
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <IconBubble color={color} size={48}><MonitorWeightOutlined /></IconBubble>
-            <Box>
-              <Typography sx={{ fontSize: 28, fontWeight: 600, lineHeight: 1.1 }}>{dec1(last.kg)} kg</Typography>
-              <Typography variant="body2" color="textSecondary">Último registro · {dateShort(toDate(last.d))}{last.fat != null ? ` · ${dec1(last.fat)} % grasa` : ''}</Typography>
-            </Box>
-          </Stack>
-          <Stack direction="row" spacing={3}>
-            <Box><Typography variant="caption" color="textSecondary">30 días</Typography><Typography sx={{ fontWeight: 500 }}>{delta(p30)}</Typography></Box>
-            <Box><Typography variant="caption" color="textSecondary">90 días</Typography><Typography sx={{ fontWeight: 500 }}>{delta(p90)}</Typography></Box>
-            <Box><Typography variant="caption" color="textSecondary">Registros</Typography><Typography sx={{ fontWeight: 500 }}>{w.length}</Typography></Box>
-          </Stack>
-        </Stack>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, alignItems: 'flex-end', mb: 3 }}>
+          <Hero size={60} value={dec1(last.kg)} note={<>kg, el {dateShort(toDate(last.d))}{last.fat != null ? <><br />{dec1(last.fat)} % de grasa</> : null}</>} sx={{ flex: '1 1 240px' }} />
+          <Stats n={2} wide={2} sx={{ flex: '1 1 200px' }} items={[{ label: '30 días', value: delta(p30) }, { label: '90 días', value: delta(p90) }]} />
+        </Box>
         {w.length > 1 && (
           <LineChart height={220} sx={chartSx} grid={{ horizontal: true }} hideLegend={!hasFat}
             xAxis={[timeAxis(w.map((x) => toDate(x.d)))]}
@@ -170,19 +159,18 @@ export function Records({ data, go }: { data: GarminData; go: (k: string) => voi
     <>
       <SectionTitle>Tus récords</SectionTitle>
       {tabs && <PillTabs label="Récords de" value={group} onChange={setPicked} items={groups.map((g) => ({ value: g, label: g }))} sx={{ mb: 2 }} />}
-      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' },
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 3 }, gridTemplateColumns: { xs: cols(2), md: 'repeat(4, 1fr)' },
         '& > :last-child:nth-child(odd)': { gridColumn: { xs: '1 / -1', md: 'auto' } } }}>
         {recs.map((r) => {
           const color = (REC_COLOR[r.group] ?? CATEGORY.recovery)[mode];
           return (
             <Card key={`${r.group}-${r.label}`} {...(r.activityId ? press(() => go(`act-${r.activityId}`)) : {})}
-              sx={{ ...CARD_SX, cursor: r.activityId ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', gap: 1,
-                transition: 'box-shadow .2s', '&:hover': r.activityId ? { boxShadow: '0 2px 10px rgba(60,64,67,.15)' } : undefined }}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                <IconBubble color={color} size={32}><EmojiEventsOutlined /></IconBubble>
-                <Typography variant="subtitle2" color="textSecondary" sx={{ fontSize: { xs: 13, sm: 14 }, lineHeight: 1.25, minWidth: 0 }}>{r.label}</Typography>
-              </Stack>
-              <Typography sx={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15 }}>{fmtRecord(r)}</Typography>
+              sx={{ ...CARD_SX, p: { xs: 2, sm: 3 }, cursor: r.activityId ? 'pointer' : 'default', display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+                <Box aria-hidden sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: color, flexShrink: 0, alignSelf: 'flex-start', mt: '6px' }} />
+                <Typography variant="body2" color="textSecondary" sx={{ lineHeight: 1.3, minWidth: 0 }}>{r.label}</Typography>
+              </Box>
+              <Figure value={fmtRecord(r)[0]} unit={fmtRecord(r)[1]} size={26} sx={{ mt: 'auto' }} />
               <Typography variant="caption" color="textSecondary">{dateShort(toDate(r.date))} {toDate(r.date).getFullYear()}</Typography>
             </Card>
           );

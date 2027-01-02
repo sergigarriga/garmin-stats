@@ -41,7 +41,7 @@ export function Spark({ data, color, height = 40 }: { data: number[]; color: str
   return (
     <svg width="100%" height={height} viewBox={`0 0 ${data.length - 1} 1`} preserveAspectRatio="none" aria-hidden="true"
       style={{ display: 'block', overflow: 'visible', padding: '6px 4px', boxSizing: 'border-box' }}>
-      <path d={smoothPath(ys)} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <path d={smoothPath(ys)} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

@@ -6,10 +6,11 @@ import { mean, rolling, sliceRange, toDate, weekly, type GarminData, type Range 
 import { int } from '../format';
 import { useCat } from '../theme';
 import { bandAxis, timeAxis, yClean } from '../charts';
-import { KeyFacts, activityFacts } from '../highlights';
+import { KeyFacts, activityFacts, activityHead, lastFullDay } from '../highlights';
+import { Hero } from '../figures';
 import DirectionsWalkRounded from '@mui/icons-material/DirectionsWalkRounded';
 import { PageHeader, SectionTitle } from '../ui';
-import { AiBadge, ChartCard, EmptyState, InsightList, RangeToggle, chartSx } from '../cards';
+import { AiBadge, ChartCard, EmptyState, InsightList, Trend, chartSx } from '../cards';
 import { Weight, YearInActivity } from './Progress';
 
 export default function Activity({ data, go }: { data: GarminData; go: (k: string) => void }) {
@@ -26,7 +27,7 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
   if (!hasActivity) {
     return (
       <Box>
-        <PageHeader title="Actividad diaria" subtitle="Todavía no hay días sincronizados" />
+        <PageHeader label="Actividad" title="Aún sin días." />
         <EmptyState icon={<DirectionsWalkRounded />} color={cat('activity')} title="Aún no hay actividad diaria"
           body="Cuando tu reloj o móvil sincronice tus primeros días verás aquí tus pasos, minutos de intensidad, calorías activas y evolución anual." />
         <Weight data={data} />
@@ -34,17 +35,19 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
     );
   }
 
+  const head = activityHead(data), last = lastFullDay(data.days);
   return (
     <Box>
-      <PageHeader title="Actividad diaria"
-        subtitle={`Media ${int(mean(rows.map((r) => r.steps)))} pasos al día · ${int(mean(rows.map((r) => r.floors)))} pisos`}
-        action={<RangeToggle value={range} onChange={setRange} />} />
-      <KeyFacts facts={activityFacts(data)} />
+      <PageHeader label={head.label} title={head.title} subtitle={head.note} />
+      {last && <Hero value={int(last.steps)} note={`pasos, de ${int(last.stepGoal ?? 10000)}`} label={`${int(last.steps)} pasos`} sx={{ mb: 4 }} />}
+      <KeyFacts facts={[...activityFacts(data).slice(1), last?.floors != null ? { cat: 'activity', label: 'Pisos', value: int(last.floors), tone: 'neutral', note: 'ese día' } : null]} sx={{ mb: 0 }} />
+
+      <Trend value={range} onChange={setRange} note={`Media de ${int(mean(rows.map((r) => r.steps)))} pasos y ${int(mean(rows.map((r) => r.floors)))} pisos al día.`} />
       <Below height={1800}>
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '1fr 1fr' } }}>
         <Box sx={{ gridColumn: { lg: '1 / -1' } }}>
           <ChartCard help="steps" title="Pasos" subtitle={`${useWeeks ? 'Media diaria por semana · objetivo' : 'Objetivo'}: ${int(goal)}`}>
-            <BarChart height={300} sx={chartSx} grid={{ horizontal: true }} hideLegend borderRadius={6}
+            <BarChart height={300} sx={chartSx} grid={{ horizontal: true }} hideLegend borderRadius={4}
               xAxis={[bandAxis(steps.map((s) => s.d as string), { weekly: useWeeks })]}
               yAxis={[{ ...yClean, width: 52 }]}
               series={[{ data: steps.map((s) => (s.steps as number | null) ?? null), label: 'Pasos', color: cat('activity'), valueFormatter: (v) => int(v) }]}>
@@ -53,7 +56,7 @@ export default function Activity({ data, go }: { data: GarminData; go: (k: strin
           </ChartCard>
         </Box>
         <ChartCard help="intensity" title="Minutos de intensidad por semana" subtitle="Recomendado: 150">
-          <BarChart height={280} sx={chartSx} grid={{ horizontal: true }} hideLegend borderRadius={8}
+          <BarChart height={280} sx={chartSx} grid={{ horizontal: true }} hideLegend borderRadius={4}
             xAxis={[bandAxis(im.map((s) => s.d), { weekly: true })]}
             yAxis={[{ ...yClean }]}
             series={[{ data: im.map((s) => (s.im as number | null) ?? null), label: 'Minutos', color: cat('activity'), valueFormatter: (v) => `${int(v)} min` }]}>

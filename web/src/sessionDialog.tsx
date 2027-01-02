@@ -13,7 +13,7 @@ import UndoRounded from '@mui/icons-material/UndoRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { toDate, type Refs, type PlanSession } from './data';
 import { dateFmt, dec1, distText, speedText } from './format';
-import { inkOf, R, useResolvedMode } from './theme';
+import { R, useResolvedMode } from './theme';
 import { Rich } from './rich';
 import { BRAND_INK, brandTint } from './brand/colors';
 import { SESSION_TYPE, WorkoutView } from './sessionDetail';
@@ -42,37 +42,37 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
   const statusColor = s.status === 'done' ? 'success.main' : s.status === 'partial' ? 'warning.main' : s.status === 'today' ? BRAND_INK : 'text.secondary';
   return (
     <Dialog open={!!s} onClose={onClose} fullWidth maxWidth="sm" scroll="paper" aria-labelledby="session-title"
-      slotProps={{ paper: { sx: { borderRadius: R.dialog, m: { xs: 1, sm: 2 }, width: { xs: 'calc(100% - 16px)', sm: undefined }, maxHeight: 'calc(100% - 24px)' } } }}>
-      <Box sx={{ p: { xs: 2, sm: 3 }, overflowY: 'auto' }}>
+      slotProps={{ paper: { sx: { borderRadius: R.dialog } } }}>
+      <Box sx={{ p: 'var(--edge)', overflowY: 'auto' }}>
         <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="caption" color="textSecondary">
+            <Typography variant="overline" color="textSecondary">
               {dateFmt(toDate(s.date), { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^\w/, (c) => c.toUpperCase())}
-              {' · '}<Box component="span" sx={{ color: statusColor, fontWeight: 600, textTransform: 'none' }}>
+              {' · '}<Box component="span" sx={{ color: statusColor }}>
                 {s.status === 'moved' && s.moved_to ? `Pasado al ${dateFmt(toDate(s.moved_to), { weekday: 'long', day: 'numeric' })}` : STATUS_TEXT[s.status]}
               </Box>
             </Typography>
-            <Typography id="session-title" component="h2" sx={{ fontSize: 20, fontWeight: 600, lineHeight: 1.25, mt: 0.25 }}>{s.title}</Typography>
+            <Typography id="session-title" component="h2" sx={{ fontSize: 26, fontWeight: 300, letterSpacing: '-0.02em', lineHeight: 1.2, mt: 0.75 }}>{s.title}</Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
-              <Box sx={{ px: 1, py: 0.25, borderRadius: R.tag, fontSize: 13, fontWeight: 600, color: inkOf(color, mode), bgcolor: alpha(color, 0.14) }}>{SESSION_TYPE[s.type].label}</Box>
+              <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, fontSize: 14 }}><Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color }} />{SESSION_TYPE[s.type].label}</Box>
               <Typography variant="body2" color="textSecondary">
                 {[s.distance_km ? `${dec1(s.distance_km)} km` : null, s.duration_min ? `${s.duration_min} min` : null, s.target].filter(Boolean).join(' · ')}
               </Typography>
             </Stack>
-            {isRedo && <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: BRAND_INK, fontWeight: 600 }}>
+            {isRedo && <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: BRAND_INK, fontWeight: 400 }}>
               Retomado del {dateFmt(toDate(s.redo_from!), { weekday: 'long', day: 'numeric' })}</Typography>}
           </Box>
-          <IconButton onClick={onClose} aria-label="Cerrar" sx={{ mt: -0.5, mr: -0.5 }}><CloseRounded /></IconButton>
+          <IconButton onClick={onClose} aria-label="Cerrar"><CloseRounded /></IconButton>
         </Stack>
 
-        {s.description && <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary', '& b': { color: 'text.primary' } }}><Rich>{s.description}</Rich></Typography>}
+        {s.description && <Typography variant="body2" sx={{ mt: 2.5, color: 'text.secondary', '& b': { color: 'text.primary' } }}><Rich>{s.description}</Rich></Typography>}
         <WorkoutView s={s} refs={refs} />
         {extra}
 
         {s.actual && (
           <Box sx={{ mt: 2, p: 2, borderRadius: R.box, bgcolor: alpha(mode === 'dark' ? '#6DD58C' : '#146C2E', 0.08) }}>
             <Typography variant="overline" sx={{ color: 'success.main' }}>Lo que hiciste</Typography>
-            <Typography sx={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+            <Typography sx={{ fontWeight: 400, fontVariantNumeric: 'tabular-nums' }}>
               {[distText(s.actual.group ?? '', s.actual.km), `${s.actual.min} min`, s.actual.pace ? speedText({ group: s.actual.group ?? 'Correr', pace: s.actual.pace, km: s.actual.km }) : null, s.actual.hr ? `${s.actual.hr} lpm` : null].filter(Boolean).join(' · ')}
             </Typography>
             <Button size="small" endIcon={<OpenInNewRounded />} onClick={() => { onClose(); go(`act-${s.actual!.id}`); }} sx={{ mt: 0.5, ml: -1 }}>Ver la actividad</Button>
@@ -92,7 +92,7 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
             </Box>
           ) : (
             <Button fullWidth variant="contained" disableElevation startIcon={<ReplayRounded />} onClick={() => setConfirm(true)}
-              sx={{ mt: 2.5, py: 1.5 }}>
+              size="large" sx={{ mt: 3 }}>
               {canRepeat ? 'Repetirlo hoy' : 'Hacerlo hoy'}
             </Button>
           )

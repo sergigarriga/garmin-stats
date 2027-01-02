@@ -44,9 +44,9 @@ export default function InjuryDialog({ value, onClose }: { value: Injury | 'new'
   };
   return (
     <Dialog open={!!value} onClose={onClose} fullWidth maxWidth="xs" slotProps={{ paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)' } } }}>
-      <DialogTitle sx={{ pb: 1 }}>{isNew ? 'Nueva molestia o lesión' : inj?.area}</DialogTitle>
+      <DialogTitle>{isNew ? 'Nueva molestia o lesión' : inj?.area}</DialogTitle>
       <DialogContent>
-        <Stack spacing={2} sx={{ pt: 1 }}>
+        <Stack spacing={2.5} sx={{ pt: 1 }}>
           {isNew && <TextField label="Zona" placeholder="Rodilla derecha, gemelo, espalda baja…" value={area} onChange={(e) => setArea(e.target.value)}
             slotProps={{ htmlInput: { maxLength: 60 } }} autoFocus />}
           <Box>
