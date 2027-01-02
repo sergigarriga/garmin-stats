@@ -221,7 +221,7 @@ function Bubble({ m, i, onRetry, onGo }: { m: Msg; i: number; onRetry?: () => vo
   );
 }
 
-export default function Chat({ showFab = true, showCost = false }: { showFab?: boolean; showCost?: boolean }) {
+export default function Chat({ showFab = true }: { showFab?: boolean }) {
   const theme = useTheme();
   const mobile = useMediaQuery(theme.breakpoints.down('md'));
   const [open, setOpen] = useState(false);
@@ -429,7 +429,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
           </Stack>
 
           <Box component="form" onSubmit={(e) => { e.preventDefault(); send(text); }}
-            sx={{ mx: 'var(--edge)', mb: 1.5, mt: 1, display: 'flex', alignItems: 'flex-end', gap: 1, p: 0.75, pl: 2, borderRadius: R.card,
+            sx={{ mx: 'var(--edge)', mb: 2.5, mt: 1, display: 'flex', alignItems: 'flex-end', gap: 1, p: 0.75, pl: 2, borderRadius: R.card,
               bgcolor: 'var(--seg-chip)', border: '1px solid var(--hair)' }}>
             <InputBase value={text} onChange={(e) => setText(e.target.value)} placeholder={last?.checkin ? 'O cuéntamelo…' : 'Escribe aquí…'} disabled={!online}
               multiline maxRows={4} sx={{ flex: 1, py: 1, fontSize: 16 }}  /* 16px: iOS no hace zoom al escribir */
@@ -441,9 +441,6 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
               <ArrowUpwardRounded />
             </IconButton>
           </Box>
-          <Typography variant="caption" color="textSecondary" sx={{ textAlign: 'center', pb: 2, px: 'var(--edge)' }}>
-            {showCost ? 'Cada pregunta cuesta unos 0,04 $. ' : ''}La IA puede equivocarse. No es consejo médico.
-          </Typography>
         </Stack>
       </Drawer>
     </>

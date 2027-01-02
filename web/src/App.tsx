@@ -583,7 +583,7 @@ export default function App() {
       {mobile && <GlassNav current={section} go={go} last={last} sections={sections} />}
       {mobile && <PullToRefresh onRefresh={() => { sync(); }} busy={syncing} />}
 
-      {settled && <ErrorBoundary silent><Suspense fallback={null}><Chat showFab={!mobile} showCost={isOwner} /><Replay name="open-chat" /></Suspense></ErrorBoundary>}
+      {settled && <ErrorBoundary silent><Suspense fallback={null}><Chat showFab={!mobile} /><Replay name="open-chat" /></Suspense></ErrorBoundary>}
       {settled && <ErrorBoundary silent><Suspense fallback={null}><Extras dialog={dialog} close={() => setDialog(null)} me={me} refreshMe={refreshMe} go={go}
         data={viewData} hasData={hasData} mobile={mobile} info={info} onInfo={setInfo} fresh={fresh} clearFresh={clearFresh} /></Suspense></ErrorBoundary>}
     </Box>
