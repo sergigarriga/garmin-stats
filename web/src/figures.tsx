@@ -1,9 +1,9 @@
-// Las cifras de la app: la principal de cada pantalla hecha de puntos, las demás en letra fina, y las barras de bloques.
+// Las cifras de la app: la principal de cada pantalla hecha de puntos, las demás en letra, y las barras de bloques.
 // Todo es SVG y CSS a mano: «Hoy» las usa y no debe bajar la librería de gráficas.
 import type { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { cols, fs } from './theme';
+import { DISPLAY, cols, fs } from './theme';
 
 // Cada cifra en una rejilla de 5 × 7 puntos (los signos, más estrechos).
 const GLYPH: Record<string, string> = {
@@ -35,7 +35,7 @@ export function Dots({ children, size = 76, color, label }: { children: string |
 }
 
 /** Peso y espaciado de las cifras grandes. */
-export const THIN = { fontWeight: 300, letterSpacing: '-0.025em', fontVariantNumeric: 'tabular-nums' } as const;
+export const DIGITS = { fontWeight: DISPLAY, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' } as const;
 
 /** Rótulo pequeño en mayúsculas espaciadas; `note`, a su derecha. */
 export function Label({ children, note, component = 'p', sx }: { children: ReactNode; note?: ReactNode; component?: 'p' | 'h2' | 'h3' | 'span'; sx?: object }) {
@@ -47,7 +47,7 @@ export function Label({ children, note, component = 'p', sx }: { children: React
   );
 }
 
-/** La cifra de la pantalla (en puntos) con su explicación al pie, y otra fina a la derecha si hace falta. */
+/** La cifra de la pantalla (en puntos) con su explicación al pie, y otra a la derecha si hace falta. */
 export function Hero({ value, note, size, color, label, sx, children }: {
   value: string | number; note?: ReactNode; size?: number; color?: string; label?: string; sx?: object; children?: ReactNode;
 }) {
@@ -64,27 +64,30 @@ export function Hero({ value, note, size, color, label, sx, children }: {
 export const TONE = { good: 'var(--good)', watch: 'var(--watch)' } as const;
 export interface Stat { label: ReactNode; value: ReactNode; unit?: string; note?: ReactNode; tone?: 'good' | 'watch' | 'neutral'; extra?: ReactNode }
 
-/** Cifra fina con su unidad pequeña al pie. */
+/** Cifra con su unidad pequeña al pie. */
 export function Figure({ value, unit, size = 26, sx }: { value: ReactNode; unit?: string; size?: number; sx?: object }) {
   return (
-    <Typography component="div" sx={{ ...THIN, fontSize: size, lineHeight: 1.15, ...sx }}>
+    <Typography component="div" sx={{ ...DIGITS, fontSize: size, lineHeight: 1.15, ...sx }}>
       {value}{unit && <><wbr /><Box component="span" sx={{ fontSize: size >= 36 ? 16 : 13, fontWeight: 400, letterSpacing: 0, color: 'text.secondary', ml: 0.5 }}>{unit}</Box></>}
     </Typography>
   );
 }
 
-/** Fila de cifras sin cajas: rótulo, cifra fina y una nota corta. `n`: cuántas por fila en el móvil. */
+/** Fila de cifras sin cajas: rótulo, cifra y una nota corta. `n`: cuántas por fila en el móvil. */
 export function Stats({ items, n, wide, size, sx }: { items: (Stat | null | undefined | false)[]; n?: number; wide?: number; size?: number; sx?: object }) {
   const list = items.filter((x): x is Stat => !!x);
   if (!list.length) return null;
   return (
     <Box sx={{ display: 'grid', columnGap: 2, rowGap: 3, gridTemplateColumns: { xs: cols(n ?? list.length), sm: cols(wide ?? list.length) }, ...sx }}>
       {list.map((s, i) => (
-        <Box key={i} sx={{ minWidth: 0 }}>
-          <Typography variant="body2" color="textSecondary" component="div" sx={{ lineHeight: 1.3 }}>{s.label}</Typography>
-          <Figure value={s.value} unit={s.unit} size={size} sx={{ mt: 0.75 }} />
-          {s.note && <Typography variant="caption" component="div" sx={{ display: 'block', mt: 0.5, lineHeight: 1.35, color: s.tone && s.tone !== 'neutral' ? TONE[s.tone] : 'text.secondary' }}>{s.note}</Typography>}
-          {s.extra}
+        // Dos pisos comunes a toda la fila: si un rótulo ocupa dos líneas, las cifras siguen a la misma altura
+        <Box key={i} sx={{ minWidth: 0, display: 'grid', gridRow: 'span 2', gridTemplateRows: 'subgrid', gridTemplateColumns: 'minmax(0, 1fr)', rowGap: 0.75 }}>
+          <Typography variant="body2" color="textSecondary" component="div" sx={{ lineHeight: 1.3, alignSelf: 'end' }}>{s.label}</Typography>
+          <div>
+            <Figure value={s.value} unit={s.unit} size={size} />
+            {s.note && <Typography variant="caption" component="div" sx={{ display: 'block', mt: 0.5, lineHeight: 1.35, color: s.tone && s.tone !== 'neutral' ? TONE[s.tone] : 'text.secondary' }}>{s.note}</Typography>}
+            {s.extra}
+          </div>
         </Box>
       ))}
     </Box>

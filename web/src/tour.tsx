@@ -12,7 +12,7 @@ import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import type { Me } from './api';
 import { haptic } from './haptics';
 import { BRAND, BRAND_DARK } from './brand/colors';
-import { R } from './theme';
+import { DISPLAY, R } from './theme';
 
 const KEY = 'runch-tour-v1';
 
@@ -48,7 +48,7 @@ export function WelcomeTour({ me }: { me: Me | null }) {
           <Typography variant="overline" color="textSecondary" component="p">{i === 0 ? 'Bienvenida a Runch' : `${i + 1} de ${SLIDES.length}`}</Typography>
           <Box aria-hidden sx={{ display: 'flex', color: s.color, '& svg': { fontSize: 28 } }}>{s.icon}</Box>
         </Box>
-        <Typography id="tour-title" component="h2" sx={{ fontSize: 28, fontWeight: 300, letterSpacing: '-0.02em', lineHeight: 1.18, mt: 2 }}>{s.title}</Typography>
+        <Typography id="tour-title" component="h2" sx={{ fontSize: 28, fontWeight: DISPLAY, letterSpacing: '-0.02em', lineHeight: 1.18, mt: 2 }}>{s.title}</Typography>
         <Typography color="textSecondary" sx={{ mt: 1.5, minHeight: 96 }}>{s.body}</Typography>
         <Box aria-hidden sx={{ display: 'flex', gap: 1, mt: 2 }}>
           {SLIDES.map((_, k) => <Box key={k} sx={{ width: k === i ? 20 : 6, height: 6, borderRadius: 999, transition: 'all .3s',

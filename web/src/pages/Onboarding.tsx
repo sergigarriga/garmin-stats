@@ -32,13 +32,13 @@ import { GoogleHealthConnect } from '../googleHealth';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { CreateForm } from './PlanCreate';
 import { BRAND, BRAND_DARK, BRAND_INK } from '../brand/colors';
-import { R, fs } from '../theme';
+import { DISPLAY, R, fs } from '../theme';
 
 type Step = 'welcome' | 'garmin' | 'goal' | 'download';
 
 /** Terracota del logo: el onboarding va con los colores de Runch. */
 /** Título de cada paso. */
-const H1 = { fontSize: { xs: 32, sm: 40 }, fontWeight: 300, lineHeight: 1.15, letterSpacing: '-0.025em', textWrap: 'balance' } as const;
+const H1 = { fontSize: { xs: 32, sm: 40 }, fontWeight: DISPLAY, lineHeight: 1.15, letterSpacing: '-0.02em', textWrap: 'balance' } as const;
 const BTN = { borderRadius: R.control, bgcolor: BRAND, color: '#FFFFFF', '&:hover': { bgcolor: BRAND_DARK } } as const;
 
 function stepFor(me: Me, skippedGoal: boolean): Step {

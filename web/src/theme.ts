@@ -48,7 +48,7 @@ export const SPORTS: Record<string, { light: string; dark: string }> = {
 };
 
 /**
- * Aspecto: letra Outfit fina, cifras grandes y delgadas (la principal de cada pantalla, de puntos: figures.tsx), bordes de un
+ * Aspecto: letra Google Sans Flex, cifras grandes (la principal de cada pantalla, de puntos: figures.tsx), bordes de un
  * pelo, esquinas suaves y mucho aire. Los colores son los de siempre: olivo, crema y uno por categoría.
  *
  * Esquinas: suaves, sin píldoras, y lo de dentro siempre algo menos que lo de fuera. `card` tarjetas · `box` cajas dentro de tarjetas,
@@ -59,7 +59,7 @@ export const SPORTS: Record<string, { light: string; dark: string }> = {
  * Un tamaño por función, y nada más (el gris y el tamaño marcan el orden; la negrita, no):
  * 32/300 titular de página (40 en ordenador), que dice la conclusión · 24/300 título de ventana · 16/400 título de tarjeta y texto ·
  * 14 texto de apoyo · 13 gris notas · 12 en mayúsculas espaciadas, rótulos de sección · 12 ejes de gráficas.
- * Cifras, siempre finas (300): 68 de puntos la principal, 40, 26 y 20 las demás.
+ * Cifras (peso `DISPLAY`): 68 de puntos la principal, 40, 26 y 20 las demás.
  * El color solo dice algo: verde o rojo = bien u ojo; el de la categoría, en su icono y su gráfica, no en el texto.
  * Gris: `color="textSecondary"` en Typography. `color="text.secondary"` no hace nada en MUI 9 (sale en negro).
  */
@@ -125,7 +125,9 @@ export function useCat() {
 /** `n` columnas iguales; con la letra muy grande, las que quepan (la segunda cuenta es 0 con el tamaño normal). */
 export const cols = (n: number) => `repeat(auto-fill, minmax(max(${(100 / (n + 1)).toFixed(3)}% + 1px, min(100%, (1rem - 16px) * 16)), 1fr))`;
 
-const font = 'Outfit, system-ui, -apple-system, Roboto, sans-serif';
+const font = '"Google Sans Flex", "Google Sans", system-ui, -apple-system, Roboto, sans-serif';
+/** Peso de títulos y cifras grandes, el mismo en toda la app. */
+export const DISPLAY = 500;
 
 const CHART_MARGIN = { top: 12, right: 8, bottom: 0, left: 0 };
 const LEGEND = { legend: { position: { horizontal: 'start' as const } } };
@@ -170,10 +172,10 @@ export const makeTheme = () => createTheme({
   typography: {
     fontFamily: font,
     ...{ pxToRem: fs },  // los tamaños propios de MUI (no está en sus tipos)
-    h3: { fontWeight: 300, letterSpacing: '-0.025em', lineHeight: 1.15 },
-    h4: { fontWeight: 300, letterSpacing: '-0.025em', lineHeight: 1.18 },
-    h5: { fontWeight: 300, letterSpacing: '-0.02em', lineHeight: 1.25 },
-    h6: { fontWeight: 300, fontSize: fs(22), letterSpacing: '-0.015em', lineHeight: 1.28 },
+    h3: { fontWeight: DISPLAY, letterSpacing: '-0.02em', lineHeight: 1.15 },
+    h4: { fontWeight: DISPLAY, letterSpacing: '-0.02em', lineHeight: 1.18 },
+    h5: { fontWeight: DISPLAY, letterSpacing: '-0.015em', lineHeight: 1.25, textWrap: 'balance' },
+    h6: { fontWeight: DISPLAY, fontSize: fs(22), letterSpacing: '-0.01em', lineHeight: 1.28, textWrap: 'balance' },
     subtitle1: { fontWeight: 400, lineHeight: 1.4 },
     subtitle2: { fontWeight: 400, lineHeight: 1.4 },
     body1: { lineHeight: 1.5 },
@@ -182,7 +184,7 @@ export const makeTheme = () => createTheme({
     // Rótulo: mayúsculas pequeñas y espaciadas
     // (con la letra del iPhone muy grande crece menos que el texto, como los pies de foto de iOS)
     overline: { display: 'inline-block', fontSize: fsMax(12, 5.4), fontWeight: 400, lineHeight: 1.5, letterSpacing: '0.14em', textTransform: 'uppercase' },
-    button: { textTransform: 'none', fontWeight: 400, letterSpacing: '0.005em' },
+    button: { textTransform: 'none', fontWeight: 500, letterSpacing: 0 },
   },
   // Todo lo que se abre o se mueve arranca rápido y frena suave
   transitions: { easing: { easeInOut: 'cubic-bezier(.22, 1, .36, 1)', easeOut: 'cubic-bezier(.22, 1, .36, 1)' } },

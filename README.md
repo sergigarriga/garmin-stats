@@ -446,8 +446,8 @@ La versión anterior al rediseño está en la etiqueta `antes-rediseno-2027-01-0
 
 Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes ni tamaños sueltos en las pantallas.
 
-- **Letra**: Outfit (libre, servida desde la app; se recorta con `web/tools/letra.py`). Fina y grande para títulos y cifras (300), 400 para
-  el texto y los botones, 500 solo para el dato dentro de una frase. Iconos de línea fina sin cuadro de color (`web/tools/iconos.ts`).
+- **Letra**: Google Sans Flex (libre, servida desde la app; se recorta con `web/tools/letra.py`). 500 para títulos, cifras (`DISPLAY`),
+  botones y el dato dentro de una frase; 400 para todo lo demás. Iconos de línea fina sin cuadro de color (`web/tools/iconos.ts`).
 - **Esquinas** (`R`), suaves como en iOS, sin píldoras: tarjeta 18 · caja, aviso, campo, botón y opción 12 · carril de selector 13 y su
   ficha 9 · etiqueta 7 · diálogo 22. Redondo del todo, solo los botones de icono, los puntos y las barras finas.
 - **Cabecera de cada pantalla** (`PageHeader`): rótulo pequeño en mayúsculas, título de 32 que ya es la conclusión («Dormiste poco.») y, si

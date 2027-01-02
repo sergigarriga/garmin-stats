@@ -93,7 +93,7 @@ export function DeltaText({ delta }: { delta: Delta }) {
   );
 }
 
-/** Tarjeta de métrica: rótulo, cifra fina, variación y mini-gráfico en el color de su categoría. */
+/** Tarjeta de métrica: rótulo, cifra, variación y mini-gráfico en el color de su categoría. */
 export function MetricCard({ icon, color, label, value, unit, caption, delta, spark, onClick, help }: {
   icon: ReactNode; color: string; label: string; value: string; unit?: string; caption?: ReactNode;
   delta?: Delta; spark?: number[]; onClick?: () => void; help?: HelpKey;

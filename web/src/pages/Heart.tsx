@@ -39,7 +39,7 @@ export default function Heart({ data }: { data: GarminData }) {
 
   const head = heartHead(data), [rest, ...facts] = heartFacts(data);
   const bb = lastDay(data.days, 'bbMax');
-  const battery: Fact | null = bb?.bbMax != null ? { cat: 'energy', label: 'Body Battery', value: int(bb.bbMax), tone: bb.bbMax < 40 ? 'watch' : 'neutral', note: `máximo, mínimo ${bb.bbMin ?? '–'}` } : null;
+  const battery: Fact | null = bb?.bbMax != null ? { cat: 'energy', label: 'Body Battery', value: int(bb.bbMax), tone: bb.bbMax < 40 ? 'watch' : 'neutral', note: `máx. · mín.\u00a0${bb.bbMin ?? '–'}` } : null;
   return (
     <Box>
       <PageHeader label={head.label} title={head.title} subtitle={head.note} />

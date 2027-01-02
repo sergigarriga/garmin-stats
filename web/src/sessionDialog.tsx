@@ -13,7 +13,7 @@ import UndoRounded from '@mui/icons-material/UndoRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import { toDate, type Refs, type PlanSession } from './data';
 import { dateFmt, dec1, distText, speedText } from './format';
-import { R, useResolvedMode } from './theme';
+import { DISPLAY, R, useResolvedMode } from './theme';
 import { Rich } from './rich';
 import { BRAND_INK, brandTint } from './brand/colors';
 import { SESSION_TYPE, WorkoutView } from './sessionDetail';
@@ -52,7 +52,7 @@ export function SessionDialog({ s, refs, onClose, onRedo, onUndo, go, todayIso, 
                 {s.status === 'moved' && s.moved_to ? `Pasado al ${dateFmt(toDate(s.moved_to), { weekday: 'long', day: 'numeric' })}` : STATUS_TEXT[s.status]}
               </Box>
             </Typography>
-            <Typography id="session-title" component="h2" sx={{ fontSize: 26, fontWeight: 300, letterSpacing: '-0.02em', lineHeight: 1.2, mt: 0.75 }}>{s.title}</Typography>
+            <Typography id="session-title" component="h2" sx={{ fontSize: 26, fontWeight: DISPLAY, letterSpacing: '-0.02em', lineHeight: 1.2, mt: 0.75 }}>{s.title}</Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mt: 1, flexWrap: 'wrap', rowGap: 0.5 }}>
               <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, fontSize: 14 }}><Box aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: color }} />{SESSION_TYPE[s.type].label}</Box>
               <Typography variant="body2" color="textSecondary">

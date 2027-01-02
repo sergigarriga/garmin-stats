@@ -12,7 +12,7 @@
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
-    "@fontsource-variable/outfit": "^6.0.1",
+    "@fontsource-variable/google-sans-flex": "^5.3.5",
     "@garmin/fitsdk": "^21.218.0",
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",

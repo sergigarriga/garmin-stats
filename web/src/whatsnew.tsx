@@ -44,7 +44,7 @@ import TodayRounded from '@mui/icons-material/TodayRounded';
 import DateRangeRounded from '@mui/icons-material/DateRangeRounded';
 import BoltRounded from '@mui/icons-material/BoltRounded';
 import { call, type Me } from './api';
-import { R, useResolvedMode } from './theme';
+import { DISPLAY, R, useResolvedMode } from './theme';
 import { spotlight } from './spotlight';
 
 type Color = { light: string; dark: string };
@@ -64,7 +64,7 @@ export const RELEASES: Release[] = [
     id: '2027-01-02-2', date: '2027-01-02', title: 'Un aire nuevo', subtitle: 'Los mismos datos, más claros de un vistazo',
     features: [
       { icon: <DashboardRounded />, color: C.blue, title: 'La cifra que importa',
-        body: 'Una por pantalla, grande y hecha de puntos. Las demás, en letra fina debajo.' },
+        body: 'Una por pantalla, grande y hecha de puntos. Las demás, debajo y más pequeñas.' },
       { icon: <TaskAltRounded />, color: C.green, title: 'El título es la conclusión', where: 'Salud · Sueño', go: 'sueno',
         body: '«Dormiste poco», «Has subido muy de golpe»: lo sabes antes de mirar la gráfica.' },
       { icon: <TouchAppRounded />, color: C.orange, title: 'Un solo botón principal', where: 'Hoy', go: 'hoy',
@@ -310,7 +310,7 @@ export function WhatsNew({ me, go, ready }: { me: Me | null; go: (k: string) => 
           </Typography>
           <IconButton onClick={() => close()} aria-label="Cerrar"><CloseRounded /></IconButton>
         </Box>
-        <Typography id="whatsnew-title" component="h2" sx={{ mt: 2, fontSize: { xs: 32, sm: 36 }, fontWeight: 300, lineHeight: 1.15, letterSpacing: '-0.025em', textWrap: 'balance' }}>{r.title}</Typography>
+        <Typography id="whatsnew-title" component="h2" sx={{ mt: 2, fontSize: { xs: 32, sm: 36 }, fontWeight: DISPLAY, lineHeight: 1.15, letterSpacing: '-0.02em', textWrap: 'balance' }}>{r.title}</Typography>
         <Typography color="textSecondary" sx={{ mt: 1 }}>{r.subtitle}</Typography>
       </Box>
 

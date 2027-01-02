@@ -10,7 +10,7 @@ import { BarChart } from '../later';
 import { type GarminData, toDate, type Tri, type TriPrediction, type TriSport } from '../data';
 import { dateShort, dec1, duration, hmShort, int, pace, speedOf } from '../format';
 import { cols, SPORTS, useResolvedMode } from '../theme';
-import { Figure, Hero, Label, THIN } from '../figures';
+import { Figure, Hero, Label, DIGITS } from '../figures';
 import { Seg } from '../liquid';
 import { bandAxis, yClean } from '../charts';
 import { CARD_SX, InfoTip, SectionTitle, press } from '../ui';
@@ -124,7 +124,7 @@ export default function PacesTri({ data, go }: { data: GarminData; go: (k: strin
               return (
                 <Box key={k} sx={{ minWidth: 0 }}>
                   <Typography variant="body2" color="textSecondary">{SPORT[k].label}</Typography>
-                  <Typography component="div" sx={{ ...THIN, fontSize: 26, lineHeight: 1.2, mt: 0.5 }}>{int(b.ctl[k].now)}
+                  <Typography component="div" sx={{ ...DIGITS, fontSize: 26, lineHeight: 1.2, mt: 0.5 }}>{int(b.ctl[k].now)}
                     <Box component="span" sx={{ fontSize: 13, fontWeight: 400, color: 'text.secondary', ml: 1 }}>{Math.abs(d) < 1 ? 'estable' : `${d > 0 ? '▲' : '▼'} ${int(Math.abs(d))} en 4 sem.`}</Box></Typography>
                   <Trend values={t} color={SPORTS[SPORT[k].group][mode]} />
                 </Box>

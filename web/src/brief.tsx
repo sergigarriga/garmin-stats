@@ -13,7 +13,7 @@ import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
 import { call } from './api';
 import { isoLocal, sessionToday, type GarminData } from './data';
 import { hm, int } from './format';
-import { R, useCat } from './theme';
+import { DISPLAY, R, useCat } from './theme';
 
 import { Useful } from './useful';
 
@@ -158,7 +158,7 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
               <Typography variant="overline" color="textSecondary" component="p" sx={{ flex: 1 }}>{GREETING[b.slot]}{first ? `, ${first}` : ''}</Typography>
               <Box aria-hidden sx={{ display: 'flex', color, '& svg': { fontSize: '22px' } }}><Icon /></Box>
             </Box>
-            <Typography id="brief-title" component="h2" sx={{ mt: 1, fontSize: 28, fontWeight: 300, letterSpacing: '-0.02em', lineHeight: 1.18, textWrap: 'balance' }}>{b.title}</Typography>
+            <Typography id="brief-title" component="h2" sx={{ mt: 1, fontSize: 28, fontWeight: DISPLAY, letterSpacing: '-0.02em', lineHeight: 1.18, textWrap: 'balance' }}>{b.title}</Typography>
           </Box>
           <Stack spacing={0.75}>{sentences(b.body).map((x, i) => <Typography key={i} color="textSecondary" sx={{ lineHeight: 1.5 }}>{x}</Typography>)}</Stack>
           {b.next_step && (

@@ -1,4 +1,4 @@
-// El titular de cada página (la conclusión en una frase) y sus 2-3 cifras. Filas limpias: rótulo, cifra fina y una nota corta que se
+// El titular de cada página (la conclusión en una frase) y sus 2-3 cifras. Filas limpias: rótulo, cifra y una nota corta que se
 // tiñe de verde (bien) o terracota (ojo): el color solo dice eso. Todo sale de los datos (sin IA).
 import { dateShort, dec1, hm, int } from './format';
 import { isoLocal, mean, mmss, toDate, type Day, type GarminData } from './data';
@@ -108,7 +108,7 @@ export function activityFacts(data: GarminData): (Fact | null)[] {
   return [
     full?.steps != null ? { cat: 'activity', label: isYesterday(full.d) ? 'Pasos de ayer' : 'Últimos pasos', value: int(full.steps), tone: full.steps >= goal ? 'good' : full.steps < goal * 0.6 ? 'watch' : 'neutral',
       note: `de ${int(goal)}` } : null,
-    { cat: 'activity', label: 'Intensidad, 7 días', value: int(im), unit: 'min', tone: im >= 150 ? 'good' : im < 75 ? 'watch' : 'neutral', note: 'de 150' },
+    { cat: 'activity', label: 'Intensidad', value: int(im), unit: 'min', tone: im >= 150 ? 'good' : im < 75 ? 'watch' : 'neutral', note: 'de 150 en 7\u00a0días' },
     steps7 != null ? { cat: 'activity', label: 'Pasos al día', value: int(steps7), tone: 'neutral', note: 'media de 7 días' } : null,
   ];
 }
@@ -119,7 +119,7 @@ function week7(data: GarminData) {
   const week = data.activities.filter((a) => new Date(a.start).getTime() >= since);
   const km = (...g: string[]) => week.reduce((s, a) => s + (g.includes(a.group) ? a.km ?? 0 : 0), 0);
   const run = km('Correr', 'Cinta'), bike = km('Bici'), swim = km('Natación');
-  return { n: week.length, dist: [run ? `${dec1(run)} km a pie` : null, bike ? `${dec1(bike)} km en bici` : null, swim ? `${int(swim * 1000)} m nadando` : null].filter(Boolean).join(' · ') };
+  return { n: week.length, dist: [run ? `${dec1(run)}\u00a0km a pie` : null, bike ? `${dec1(bike)}\u00a0km en bici` : null, swim ? `${int(swim * 1000)}\u00a0m nadando` : null].filter(Boolean).join(' · ') };
 }
 
 export function trainingHead(data: GarminData): Head {

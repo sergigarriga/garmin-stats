@@ -38,7 +38,7 @@ import { fs, R, useResolvedMode, room } from '../theme';
 import { Seg } from '../liquid';
 import { CARD_SX, PageHeader, press } from '../ui';
 import { ABOVE_COVER, Cover, Useful } from '../useful';
-import { Hero, Label, Stats, THIN } from '../figures';
+import { Hero, Label, Stats, DIGITS } from '../figures';
 import { SESSION_TYPE, WorkoutView } from '../sessionDetail';
 import { BRAND_INK } from '../brand/colors';
 
@@ -200,7 +200,7 @@ function DayRow({ s, onOpen, first, again, wx }: { s: PlanSession; onOpen: () =>
           <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', textTransform: 'capitalize', lineHeight: 1.1 }}>
             {dateFmt(toDate(s.date), { weekday: 'short' }).replace('.', '')}
           </Typography>
-          <Typography sx={{ ...THIN, fontSize: 24, lineHeight: 1.2, color: today ? 'text.primary' : 'text.secondary' }}>{toDate(s.date).getDate()}</Typography>
+          <Typography sx={{ ...DIGITS, fontSize: 24, lineHeight: 1.2, color: today ? 'text.primary' : 'text.secondary' }}>{toDate(s.date).getDate()}</Typography>
         </>}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>

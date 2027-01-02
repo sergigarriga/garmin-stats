@@ -9,7 +9,7 @@ import { Figure } from '../figures';
 export const online = window.location.protocol.startsWith('http');
 export const DIALOG = { paper: { sx: { borderRadius: R.dialog, m: 2, width: 'calc(100% - 32px)', maxWidth: 440 } } };
 
-/** Una zona: punto de color, número, nombre (y para qué sirve) y su rango en cifra fina. Van en una lista con filos. */
+/** Una zona: punto de color, número, nombre (y para qué sirve) y su rango en cifra. Van en una lista con filos. */
 export function ZoneRow({ n, color, name, sub, value, unit, end }: { n: number; color: string; name: string; sub?: string; value: string; unit: string; end?: ReactNode }) {
   return (
     <Stack direction="row" sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 1.5, rowGap: 0.5, py: 1.5, '& + &': { borderTop: '1px solid var(--hair)' } }}>

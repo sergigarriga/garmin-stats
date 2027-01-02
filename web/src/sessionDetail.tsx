@@ -7,7 +7,7 @@ import { alpha } from '@mui/material/styles';
 import { mmss, stepPace, stepWatts, type Refs, type PlanSession, type SessionType, type WorkoutStep } from './data';
 import { dec1 } from './format';
 import { fs, inkOf, useResolvedMode } from './theme';
-import { THIN } from './figures';
+import { DIGITS } from './figures';
 
 export type { Refs };
 
@@ -151,7 +151,7 @@ export function WorkoutView({ s, refs }: { s: PlanSession; refs: Refs }) {
         {flat.length > 1 && <Stack direction="row" sx={{ mt: 2.5, mb: 1.5, flexWrap: 'wrap', columnGap: 3, rowGap: 1 }}>
           {[['Duración', `≈ ${fmtMin(total)}`], ...(s.type === 'bike' && !km ? [] : [['Distancia', km ? `≈ ${dec1(km)} km` : '–']]), ['Parte principal', hard ? fmtMin(hard) : '–']].map(([l, v]) => (
             <Box key={l}><Typography variant="caption" color="textSecondary">{l}</Typography>
-              <Typography sx={{ ...THIN, fontSize: 20, lineHeight: 1.25 }}>{v}</Typography></Box>
+              <Typography sx={{ ...DIGITS, fontSize: 20, lineHeight: 1.25 }}>{v}</Typography></Box>
           ))}
         </Stack>}
         {s.workout.map((b, i) => b.repeat > 1 ? (
