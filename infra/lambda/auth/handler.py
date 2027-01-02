@@ -218,7 +218,7 @@ def page(title, text, button=""):
 
 # ------------------------------------------------------------------ páginas legales (públicas, sin sesión)
 # Sin emails personales: el contacto público es la cuenta de Instagram de la app.
-LEGAL_UPDATED = "31 de diciembre de 2026"
+LEGAL_UPDATED = "2 de enero de 2027"
 GOOGLE_SITE_FILES = {"google91ccfe2d5b372e65.html"}  # el archivo que da Search Console (URL-prefix de la web)
 
 PRIVACY = """
@@ -243,6 +243,9 @@ escribe ni borra nada en tu cuenta de Google Health y no pide tu ubicación GPS.
 series de fuerza, peso y datos parecidos, leídos con tu clave personal de la API de Garmin. La clave se guarda cifrada.</li>
 <li><b>Lo que escribes en la app:</b> cómo te encuentras, molestias o lesiones, objetivos, disponibilidad, comidas,
 preferencias del menú y lo que preguntas al chat.</li>
+<li><b>Preguntas de tu coach:</b> si en tus datos hay algo que pueda afectarte (una mala noche, una molestia, varios días sin
+entrenar), el chat puede abrirse con una pregunta. Lo que contestes se guarda con tus datos y solo sirve para ajustar tus
+consejos y tu plan. No tienes que contestar y puedes apagarlo en el menú.</li>
 <li><b>Fotos de comida:</b> si usas esta función, la foto se analiza al momento y se descarta. Solo se guardan los
 alimentos y cantidades estimados.</li>
 <li><b>Uso de la app:</b> cuándo la abres, qué páginas, botones y funciones usas, a qué horas, cuánto tiempo tienes a la
@@ -251,7 +254,8 @@ Se guardan en nuestro propio almacenamiento, solo los ve el administrador y sirv
 <li><b>Suscripción</b> (solo si contratas un plan de pago): tu plan, su estado y fechas, y tu identificador de cliente
 en Stripe. Los datos de tu tarjeta los trata Stripe: Runch no los ve ni los guarda.</li>
 <li><b>Tiempo:</b> la población que indiques para la previsión del tiempo.</li>
-<li><b>Avisos:</b> si los activas, la suscripción de tu navegador para poder enviarte notificaciones.</li>
+<li><b>Avisos:</b> si los activas, la suscripción de tu navegador para poder enviarte notificaciones. Los que preguntan cómo estás
+van aparte: solo llegan si los aceptas, uno al día como mucho, y no dicen ningún dato de salud.</li>
 </ul>
 
 <h2>Para qué</h2>

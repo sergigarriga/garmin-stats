@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from garmin_stats import ai, coach, food, settings, weather, wellness
+from garmin_stats import ai, checkin, coach, food, settings, weather, wellness
 
 TODAY = date.today()
 iso = lambda d: d.isoformat()  # noqa: E731
@@ -359,7 +359,7 @@ def api(tmp_path, monkeypatch):
     monkeypatch.setattr(h, "ROOT", root)
     monkeypatch.setattr(h, "HOME", tmp_path / "home")
     for mod, name in ((settings, "settings.json"), (weather, "weather.json"), (wellness, "wellness.json"),
-                      (coach, "coach.json"), (food, "food.json")):
+                      (coach, "coach.json"), (food, "food.json"), (checkin, "checkins.json")):
         monkeypatch.setattr(mod, "STATE" if mod is coach else "PATH", root / "data" / name)
     monkeypatch.setattr(ai, "DATA_DIR", root / "data")
     monkeypatch.setattr(ai, "USAGE_LOG", root / "data" / "ai_usage_lambda.log")

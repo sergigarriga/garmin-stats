@@ -147,9 +147,12 @@ def active_injuries(state: dict | None = None) -> list[dict]:
 
 def for_coach(state: dict | None = None) -> dict:
     """Resumen para la IA (coach y chat), en palabras."""
+    from . import checkin
     st = state or load()
     b = block(st)
+    told = checkin.for_ai()
     return {
+        **({"lo_que_ha_contado_en_el_chat": told} if told else {}),
         "como_se_encuentra_14_dias": [
             {"fecha": r["d"], "animo": MOOD.get(r.get("mood")), "agujetas": SORENESS.get(r.get("soreness")),
              **({"nota": r["note"]} if r.get("note") else {})} for r in b["recent"]],

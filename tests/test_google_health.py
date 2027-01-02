@@ -1109,6 +1109,7 @@ def _api_ready(api, monkeypatch, made):
         made.append(now)
         return {"tone": "positive", "title": "Vas bien", "body": "Cuerpo", "next_step": "Camina", "slot": B.slot(now), "at": now.isoformat()}
     monkeypatch.setattr(B, "generate", fake)
+    monkeypatch.setattr("garmin_stats.checkin.pick", lambda *_: None)  # hoy el coach no pregunta nada: toca el resumen
 
 
 def test_api_brief_generates_once_per_slot_then_serves_the_cache(api, monkeypatch):

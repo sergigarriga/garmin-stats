@@ -15,7 +15,7 @@ try:
 except ImportError:  # versiones antiguas del SDK
     import httpx
 
-from garmin_stats import ai, analysis as R, coach, export as X, food, metrics as M, server, settings, weather, wellness
+from garmin_stats import ai, checkin, analysis as R, coach, export as X, food, metrics as M, server, settings, weather, wellness
 from test_food import api  # noqa: F401 - fixture de la API en AWS con S3 de mentira
 from test_missing_data import _report, _tables
 
@@ -40,7 +40,8 @@ def chat(tmp_path, monkeypatch):
     monkeypatch.setattr(ai, "KEY_FILE", key)
     monkeypatch.setattr(ai, "DATA_DIR", data_dir)
     monkeypatch.setattr(ai, "USAGE_LOG", data_dir / "ai_usage.log")
-    for mod, name in ((settings, "settings.json"), (weather, "weather.json"), (wellness, "wellness.json"), (food, "food.json")):
+    for mod, name in ((settings, "settings.json"), (weather, "weather.json"), (wellness, "wellness.json"), (food, "food.json"),
+                      (checkin, "checkins.json")):
         monkeypatch.setattr(mod, "PATH", data_dir / name)
     monkeypatch.setattr(coach, "STATE", data_dir / "coach.json")
     monkeypatch.setenv("GARMIN_STATS_UID", "u1")

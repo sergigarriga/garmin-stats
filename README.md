@@ -516,7 +516,7 @@ Todo sale de `web/src/theme.ts` y `web/src/ui.tsx`; no poner radios, márgenes n
   `<Below>` (más abajo) o en `<Steps>` (listas largas), y las gráficas se dibujan de una en una: hasta que la persona empieza a bajar, solo
   las que están casi a la vista. Lo que llega de la API se
   guarda dentro de `startTransition`. `index.html` pide a la vez los datos y el archivo de la página (`pageFiles.ts`).
-- **Resumen del día** (`brief.tsx`): sale solo únicamente en «Hoy», para no tapar otra página abierta a propósito, y va en una frase por línea.
+- **Resumen del día** (`brief.tsx`): sale solo únicamente en «Hoy», para no tapar otra página abierta a propósito, y va en una frase por línea. Si el coach pregunta algo, se abre el chat en su lugar.
 - **Toda ventana lleva nombre** para lectores de pantalla: `DialogTitle` o `aria-labelledby` con el `id` de su título.
 - **No leer medidas al montar** (`offsetWidth`, `document.fonts.ready`…): obliga a recolocar la página entera. Se usa `ResizeObserver`.
 - **Letra y compresión:** `web/tools/letra.py` parte la letra en básica y resto; `web/tools/comprimir.mjs` comprime a tope (brotli 11) los
@@ -554,6 +554,25 @@ Comprobadas contra las guías de Apple (HIG), Android/Material, WCAG 2.2, web.de
   Para medir un botón nuevo: ponerle `data-t` y su nombre en palabras en `FEATURES` de `usage.tsx`. Para pedir voto: `<Useful id="…" />`.
 - Solo recuentos por persona y día (`users/<uid>/usage/`), 30 días en el panel, sin contenido ni servicios de terceros. Consta en la privacidad.
 - Al probar con la sesión del dueño, anular `/api/track` antes de cargar la página: sale con `keepalive` y se escapa de los bloqueos de red.
+
+## El coach pregunta primero (02-01-2027)
+
+Si en los datos hay algo que merezca una pregunta, al abrir la app sale el chat con ella ya escrita y 3-4 respuestas de un toque, en
+lugar del resumen del día (nunca las dos cosas). Todo está en `src/garmin_stats/checkin.py`:
+
+- **Qué**: reglas fijas, sin IA (`signals`), de más a menos importante: carrera cerca o recién hecha, mala noche, molestia abierta 3 días,
+  pulso o HRV raros, marca nueva, muchos días parado (solo con el reloj puesto), carga alta, entrenos perdidos, entreno duro sin valorar
+  y falta de sueño. Si no hay nada, como mucho una a la semana para conocer a la persona (`KNOW`), cada una una sola vez.
+- **Cuánto** (`pick`): una al día, 4 a la semana, cada tema descansa unos días (`COOL`), nunca de 22:00 a 7:00 y, tras dos sin
+  contestar, una semana de silencio. Las que no llegó a ver no cuentan.
+- **La frase** la escribe la IA con los datos justos; sin clave, sin saldo o si sale rara, vale la de la plantilla.
+- **La respuesta** se guarda en `state/checkins.json` y la leen el chat, los textos del día y el plan (`lo_que_ha_contado_en_el_chat`). Con un
+  botón, además, hace algo: cerrar o cambiar la molestia, o valorar el entreno. Un texto libre se guarda, pero no cambia nada.
+- **En el móvil** (`push_message`, `infra/lambda/sync/notify.py`, `{"kind": "care"}` a las 9:30, 11:30, 13:30 y 17:30): apagado hasta que la
+  persona dice que sí (se le ofrece una vez, tras contestar) y solo si hoy no ha abierto la app. Uno al día, 3 a la semana y, si los dos
+  últimos no le hacen entrar, 14 días de descanso. Sin cifras ni datos de salud: se lee con la pantalla bloqueada. Si coincide con el de la
+  mañana, sale uno solo.
+- **Se apaga** en el menú: «Preguntas de tu coach» y «Y también en el móvil» (`POST /api/checkin/prefs`).
 
 ## Novedades de cada versión (pantalla "Novedades")
 

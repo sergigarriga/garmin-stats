@@ -59,7 +59,7 @@ s3 = boto3.client("s3")
 _lambda = boto3.client("lambda")
 _ssm = boto3.client("ssm")
 
-STATE = ["coach.json", "settings.json", "wellness.json", "weather.json", "food.json", "shopping.json", "ai_usage.log",
+STATE = ["coach.json", "settings.json", "wellness.json", "weather.json", "food.json", "shopping.json", "checkins.json", "ai_usage.log",
          "ai_usage_lambda.log", "ai_cache.json"]
 MAX_BODY = 2_200_000  # la foto de Comida llega en base64 (máx. 1,5 MB); el resto de peticiones son pequeñas
 CAL_RE = re.compile(r"^/api/cal/([A-Za-z0-9_-]{24,64})\.ics$")
@@ -336,13 +336,37 @@ def handler(event, _ctx):
         return _json(500, {"error": "Algo ha fallado en el servidor. Inténtalo de nuevo en un momento."})
 
 
-def _brief(has_data: bool):
-    """Mensaje de bienvenida con IA (cómo vas hoy, lo hecho, valoración): uno por franja del día y novedad, el resto sale de la caché."""
+def _checkin(data: dict, now) -> dict | None:
+    """La pregunta con la que el coach abre hoy el chat (checkin.py), o None. Se escribe una vez al día y queda en la conversación."""
+    from garmin_stats import checkin as C
+    st = C.load()
+    item = C.today_item(st, now)
+    if item:  # ya hecha hoy: solo se repite si aún no la ha visto (cerró la app antes de que saliera)
+        return None if item.get("shown") or item.get("answer") else C.public(item)
+    sig = C.pick(data, st, now)
+    if not sig:
+        return None
+    item = C.create(sig, st, now)
+    C.save(st)
+    _push("checkins.json", "ai_usage_lambda.log")
+    hist = _get_json(_sp("chat.json"), {}).get("messages", [])
+    if hist and hist[-1].get("checkin"):  # la anterior se quedó sin contestar: no se acumulan
+        hist.pop()
+    hist.append({"role": "assistant", "content": item["text"], "at": U.now(), "checkin": item["id"], "replies": item["replies"]})
+    _put_json(_sp("chat.json"), {"messages": hist[-60:]})
+    return C.public(item)
+
+
+def _brief(has_data: bool, menu: bool = False):
+    """Lo que sale solo al abrir la app: una pregunta del coach si hay algo que lo merezca y, si no, el mensaje de bienvenida con IA
+    (cómo vas hoy, lo hecho, valoración): uno por franja del día y novedad, el resto sale de la caché. Nunca las dos cosas."""
     from datetime import datetime
     from garmin_stats import ai, brief as B
     if not has_data:
         return _json(200, {"brief": None})
     data, now = _read_data(), datetime.now()
+    if not menu and (ask := _checkin(data, now)):
+        return _json(200, {"brief": None, "checkin": ask})
     key, today = B.cache_key(data, now), now.date().isoformat()
     st = _get_json(_sp("brief.json"), {})
     if st.get("key") == key and st.get("result"):
@@ -357,6 +381,30 @@ def _brief(has_data: bool):
         return _json(200, {"brief": stale, "key": st.get("key")})
     _put_json(_sp("brief.json"), {"key": key, "result": res, "calls": {today: calls + 1}})
     return _json(200, {"brief": res, "key": key})
+
+
+def _answered(payload: dict, msgs: list[dict], coach) -> tuple[str, dict]:
+    """Ha contestado a la pregunta del coach: se apunta, se hace lo que pide (p. ej. cerrar una molestia) y se prepara lo que tiene que
+    saber la IA para seguir la conversación. Devuelve esas instrucciones y lo que se enseña debajo de la respuesta."""
+    from datetime import datetime
+    from garmin_stats import checkin as C
+    st = C.load()
+    item = C.find(st, str(payload["checkin"]))
+    if not item or not msgs or msgs[-1].get("role") != "user":
+        return "", {}
+    got = C.answer(st, item, str(msgs[-1].get("content") or ""))
+    extra = {k: got[k] for k in ("done", "button") if got[k]}
+    if (got["button"] or {}).get("to") == "plan" and not coach.load().get("plan"):
+        extra.pop("button")
+    if got["new"]:
+        if _get_json(_sp("push.json"), []) and C.offer_push(st, item, datetime.now()):  # solo si ya recibe avisos en algún móvil
+            extra["askPush"] = True
+        C.save(st)
+        _push("checkins.json", *got["changed"])
+        if got["changed"]:
+            _refresh_site(coach)
+            extra["reload"] = True
+    return C.system_note(item, got["done"]), extra
 
 
 def _warm() -> dict:
@@ -448,6 +496,17 @@ def _handle(event):
     if path == "/api/chat/clear" and method == "POST":
         _put_json(_sp("chat.json"), {"messages": []})
         return _json(200, {"ok": True})
+    if path in ("/api/checkin/seen", "/api/checkin/prefs") and method == "POST":
+        from garmin_stats import checkin as C
+        st = C.clean(_get_json(_sp("checkins.json"), {}))
+        if path == "/api/checkin/prefs":
+            st = C.set_prefs(st, payload)
+        elif (item := C.find(st, str(payload.get("id") or ""))) and not item.get("shown"):
+            item["shown"] = U.now()
+        else:
+            return _json(200, C.prefs(st))
+        _put_json(_sp("checkins.json"), st)
+        return _json(200, C.prefs(st))
     if path == "/api/calendar":
         return _calendar_link(user, payload if method == "POST" else None)
     if path == "/api/geo":  # buscador de ciudades para la previsión del tiempo (Open-Meteo, sin clave)
@@ -494,7 +553,7 @@ def _handle(event):
     if path == "/api/brief" and method == "POST":
         if not BILL.entitled(user):
             return _json(200, {"brief": None})  # sin aviso: al abrir la app no se molesta con el plan
-        return _brief(has_data)
+        return _brief(has_data, bool(payload.get("menu")))
 
     if path == "/api/ask":
         trial = not BILL.entitled(user)
@@ -502,15 +561,17 @@ def _handle(event):
             return _upgrade("Has usado tus preguntas de prueba. El chat con tu coach está en Runch Plus.")
         msgs = payload.get("messages")
         msgs = [m for m in msgs if isinstance(m, dict)] if isinstance(msgs, list) else []
-        res = server.ask(msgs)
+        note, extra = _answered(payload, msgs, coach) if payload.get("checkin") else ("", {})
+        res = server.ask(msgs, note) if note else server.ask(msgs)
         _push("ai_usage_lambda.log")
+        res.update(extra)
         if trial and "answer" in res:
             U.update(s3, BUCKET, user["uid"], freeAsks=int(user.get("freeAsks") or 0) + 1)
         if "answer" in res and msgs and msgs[-1].get("role") == "user":
             hist = _get_json(_sp("chat.json"), {}).get("messages", [])
             now = U.now()
             hist += [{"role": "user", "content": str(msgs[-1].get("content", ""))[:2000], "at": now},
-                     {"role": "assistant", "content": res["answer"], "at": now}]
+                     {"role": "assistant", "content": res["answer"], "at": now, **{k: extra[k] for k in ("done", "button") if k in extra}}]
             _put_json(_sp("chat.json"), {"messages": hist[-60:]})
         return _json(200 if "answer" in res else 503, res)
 
@@ -829,11 +890,11 @@ def _calendar_feed(token: str):
 # ------------------------------------------------------------------ cuenta
 def _me(user: dict):
     # Todo a la vez: es lo primero que pide la app al abrirse, y un archivo detrás de otro sumaba unos 350 ms.
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=7) as pool:
         files = [pool.submit(_get_json, _sp(name), empty) for name, empty in
-                 (("onboarding.json", {}), ("coach.json", {}), ("sync_status.json", {}), ("push.json", []))]
+                 (("onboarding.json", {}), ("coach.json", {}), ("sync_status.json", {}), ("push.json", []), ("checkins.json", {}))]
         spend, has_data = pool.submit(_month_spend, user["uid"]), pool.submit(_exists, _site("data.js"))
-    onb, coach, sync, push = (f.result() for f in files)
+    onb, coach, sync, push, asks = (f.result() for f in files)
     return _json(200, {
         "email": user["email"], "name": user.get("name") or "", "role": user.get("role", "friend"),
         "status": user.get("status"), "budgetUsd": user.get("budgetUsd") or FRIEND_BUDGET,
@@ -846,7 +907,7 @@ def _me(user: dict):
         "plan": BILL.plan_of(user), "entitled": BILL.entitled(user),
         "seenRelease": user.get("seenRelease"),
         "since": user.get("consentAt") or user.get("joinedAt") or user.get("invitedAt"),
-        "pushEnabled": bool(push),
+        "pushEnabled": bool(push), "checkin": {"off": bool(asks.get("off")), "push": asks.get("push")},
         "vapidPublicKey": os.environ.get("VAPID_PUBLIC_KEY") or None,
     })
 
@@ -1147,7 +1208,7 @@ def _google_forget(uid: str) -> bool | None:
 def _wipe_health_data(uid: str) -> None:
     """Borra los datos descargados (no el plan, la comida ni el chat) para empezar de cero con otra fuente."""
     sp, site = U.state_prefix(uid), U.site_prefix(uid)
-    for prefix in (sp + "garmin.sqlite", sp + "sync_status.json", sp + "fit/", site + "data.js", site + "first.js",
+    for prefix in (sp + "garmin.sqlite", sp + "sync_status.json", sp + "checkins.json", sp + "fit/", site + "data.js", site + "first.js",
                    site + "acts/"):
         _delete_prefix(prefix)
 

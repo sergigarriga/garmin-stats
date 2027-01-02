@@ -1,8 +1,10 @@
-"""Aviso de la mañana (Web Push al móvil): preparación de hoy y sesión del plan.
+"""Avisos al móvil (Web Push).
 
-Lo lanza EventBridge Scheduler cada día. Para cada persona lee su data.js (site/u/<uid>/) y envía una
-notificación a cada suscripción guardada en users/<uid>/state/push.json. Las caducadas (404/410) se borran.
-Con {"uid"} (al activar los avisos) solo avisa a esa persona, con su aviso de hoy.
+Los lanza EventBridge Scheduler. Para cada persona lee su data.js (site/u/<uid>/) y envía una notificación a cada
+suscripción guardada en users/<uid>/state/push.json. Las caducadas (404/410) se borran. Hay dos:
+  - el de la mañana (7:30): preparación de hoy y sesión del plan. Con {"uid"} (al activar los avisos), solo a esa persona;
+  - el de «¿cómo estás?» ({"kind": "care"}, varias veces al día): solo para quien ha dicho que sí y si se ha visto algo que lo
+    merezca. Cuándo y cuánto lo decide checkin.push_message. Si coincide con el de la mañana, sale uno solo: el de «¿cómo estás?».
 
 El título nunca es «Runch»: el iPhone ya escribe debajo «from Runch» y quedaba «Runch from Runch».
 """
@@ -10,7 +12,7 @@ El título nunca es «Runch»: el iPhone ya escribe debajo «from Runch» y qued
 import json
 import os
 import time
-from datetime import date
+from datetime import date, datetime
 
 os.environ["TZ"] = "CET-1CEST,M3.5.0,M10.5.0/3"  # hora de Madrid sin tzdata
 time.tzset()
@@ -18,7 +20,7 @@ time.tzset()
 import boto3
 from pywebpush import WebPushException, webpush
 
-from garmin_stats import users
+from garmin_stats import billing, checkin, users
 
 BUCKET = os.environ["BUCKET"]
 OWNER = os.environ["OWNER_EMAIL"]
@@ -66,18 +68,48 @@ def handler(event, _ctx):
     sent = 0
     for u in people:
         try:
-            sent += _notify(u["uid"], u.get("name") or "", private_key)
+            care = None if event.get("uid") else _care(u)
+            msg = care or (None if event.get("kind") == "care" else message(u["uid"], u.get("name") or ""))
+            n = _notify(u["uid"], msg, private_key) if msg else 0
+            if care and n:
+                _care_sent(u["uid"])
+            sent += n
         except Exception as e:  # noqa: BLE001 - que una persona no deje sin aviso a las demás
             print("notify error", u["uid"], str(e)[:200])
     return {"sent": sent}
 
 
-def _notify(uid: str, name: str, private_key: str) -> int:
+def _care(user: dict) -> dict | None:
+    """El aviso de «¿cómo estás?» que toca ahora mismo, o None (casi siempre)."""
+    uid, sp = user["uid"], users.state_prefix(user["uid"])
+    st = _get_json(sp + "checkins.json", {})
+    if st.get("push") is not True or not billing.entitled(user):
+        return None
+    try:
+        raw = s3.get_object(Bucket=BUCKET, Key=users.site_prefix(uid) + "data.js")["Body"].read().decode()
+        data = json.loads(raw[raw.index("=") + 1:].rstrip().rstrip(";"))
+    except (s3.exceptions.NoSuchKey, ValueError):
+        return None
+    prefix, today = f"users/{uid}/usage/", date.today().isoformat()  # un archivo por día en que ha abierto la app
+    days = {o["Key"][len(prefix):-len(".json")]: o["LastModified"] for o in s3.list_objects_v2(Bucket=BUCKET, Prefix=prefix).get("Contents") or []}
+    # Mirarla pasada la medianoche, antes de acostarse, no cuenta como haber entrado hoy
+    opened = {d for d, at in days.items() if d != today or at.astimezone().hour >= 5}
+    msg = checkin.push_message(data, st, _get_json(sp + "care.json", {}).get("sent") or [], opened, datetime.now())
+    return msg and {**msg, "url": "/#hoy", "tag": "care"}
+
+
+def _care_sent(uid: str) -> None:
+    key = users.state_prefix(uid) + "care.json"
+    sent = [*(_get_json(key, {}).get("sent") or []), date.today().isoformat()]
+    s3.put_object(Bucket=BUCKET, Key=key, Body=json.dumps({"sent": sent[-30:]}).encode(), ContentType="application/json")
+
+
+def _notify(uid: str, msg: dict, private_key: str) -> int:
     key = users.state_prefix(uid) + "push.json"
     subs = _get_json(key, [])
     if not subs:
         return 0
-    payload = json.dumps(message(uid, name), ensure_ascii=False)
+    payload = json.dumps(msg, ensure_ascii=False)
     keep, sent = [], 0
     for sub in subs:
         try:

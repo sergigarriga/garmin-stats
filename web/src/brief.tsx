@@ -1,5 +1,6 @@
 // Mensaje de bienvenida con IA al abrir la app: cómo vas hoy, lo que has hecho y una valoración.
 // Una vez por franja del día (mañana / tarde / noche) y cuando hay algo nuevo; el menú lo vuelve a abrir siempre.
+// Si el coach tiene algo que preguntar (src/garmin_stats/checkin.py), en su lugar se abre el chat con la pregunta ya escrita.
 import { startTransition, useCallback, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -26,7 +27,9 @@ export interface BriefText {
   at?: string;
   local?: boolean;
 }
-interface BriefResp { brief: BriefText | null; key?: string | null; cached?: boolean }
+/** La pregunta con la que el coach abre el chat, con respuestas para contestar de un toque. */
+export interface Opener { id: string; text: string; replies: string[] }
+interface BriefResp { brief: BriefText | null; key?: string | null; cached?: boolean; checkin?: Opener }
 
 const STORE = 'gs-brief';
 const GREETING = { morning: 'Buenos días', afternoon: 'Buenas tardes', evening: 'Buenas noches' } as const;
@@ -94,18 +97,37 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
   // Al abrir la app: se pide (la API devuelve el de esta franja o lo genera) y se enseña si es nuevo para este móvil.
   useEffect(() => {
     if (!ready) return;
-    let dead = false;
-    const s = seen();
-    if (s.at && Date.now() - s.at < 45 * 60_000) return; // acaba de verlo: no se repite al volver enseguida
-    call<BriefResp>('./api/brief', {}).then(async (r) => {
-      if (dead || !r.brief) return;
-      setBrief(r);
-      if (r.key && r.key === s.key) return;
+    let dead = false, last = 0;
+    const clear = async () => {  // en Hoy y sin otra ventana abierta
       await home();
       for (let i = 0; i < 20 && document.documentElement.dataset.modal === '1'; i++) await new Promise((ok) => setTimeout(ok, 1500));
-      if (!dead && atHome()) { startTransition(() => setOpen(true)); markSeen(r.key); }
-    }).catch(() => { /* sin mensaje esta vez */ });
-    return () => { dead = true; };
+      return !dead && atHome();
+    };
+    const look = () => {
+      last = Date.now();
+      const s = seen();
+      if (s.at && last - s.at < 45 * 60_000) return; // acaba de verlo: no se repite al volver enseguida
+      call<BriefResp>('./api/brief', {}).then(async (r) => {
+        if (dead) return;
+        if (r.checkin) {
+          await home();
+          if (dead || document.documentElement.dataset.modal === '1') return;  // ya hay otra ventana: la pregunta espera a la próxima visita
+          window.dispatchEvent(new CustomEvent('open-chat', { detail: r.checkin }));
+          markSeen(s.key);  // una sola ventana por visita: el resumen espera a la siguiente
+          call('./api/checkin/seen', { id: r.checkin.id }).catch(() => { /* la próxima vez */ });
+          return;
+        }
+        if (!r.brief) return;
+        setBrief(r);
+        if (r.key && r.key === s.key) return;
+        if (await clear()) { startTransition(() => setOpen(true)); markSeen(r.key); }
+      }).catch(() => { /* sin mensaje esta vez */ });
+    };
+    look();
+    // En el móvil la app puede seguir abierta de ayer: al volver horas después (o al tocar un aviso) se mira otra vez
+    const back = () => { if (document.visibilityState === 'visible' && Date.now() - last > 3 * 3600_000) look(); };
+    document.addEventListener('visibilitychange', back);
+    return () => { dead = true; document.removeEventListener('visibilitychange', back); };
   }, [ready]);
 
   // Desde el menú: abre siempre (con spinner breve y respaldo local si aún no hay datos o la IA no responde).
@@ -122,7 +144,7 @@ export function DailyBrief({ name, ready, hasData, entitled, data, go }: {
     }
     setLoading(true);
     try {
-      const r = await call<BriefResp>('./api/brief', {});
+      const r = await call<BriefResp>('./api/brief', { menu: true });
       if (r.brief) {
         setBrief(r);
         markSeen(r.key);

@@ -54,6 +54,10 @@ Ahora respondes preguntas del usuario sobre sus propios datos, como un asistente
 - Puedes dar consejos generales de hábitos saludables, pero no diagnósticos médicos ni dosis de medicamentos. Ante
   síntomas (dolor en el pecho, mareos, desmayos, falta de aire, palpitaciones) o un dato que preocupa, recomienda
   parar y consultar a un profesional sanitario, sin alarmar.
+- Si cuenta que lo está pasando mal, primero escucha: una frase que lo reconozca vale más que un consejo de entreno. Si habla de
+  hacerse daño o de no querer seguir, dile con cariño que no tiene por qué llevarlo a solas y que en España puede llamar
+  gratis al 024 a cualquier hora (112 si hay peligro ahora mismo). Ante una urgencia física, 112.
+- lo_que_ha_contado_en_el_chat son respuestas suyas a preguntas que le has hecho otros días: tenlas en cuenta y no las vuelvas a preguntar.
 """
 
 BUSY_MSG = "La IA está muy ocupada ahora mismo. Vuelve a intentarlo en un minuto."
@@ -216,7 +220,8 @@ def _weather() -> list[dict] | None:
     return weather.for_coach([(today + timedelta(days=i)).isoformat() for i in range(4)])
 
 
-def ask(messages: list[dict]) -> dict:
+def ask(messages: list[dict], note: str = "") -> dict:
+    """Responde en el chat. `note`: instrucciones de más cuando la conversación la ha empezado la app (checkin.py)."""
     key = ai._api_key()
     if not key:
         return {"error": "El chat no está configurado todavía (falta la clave de la IA)."}
@@ -250,7 +255,7 @@ def ask(messages: list[dict]) -> dict:
             system=[{"type": "text", "text": CHAT_SYSTEM},
                     # Los datos van en el system con caché: las preguntas seguidas los leen al 10 % del precio.
                     {"type": "text", "text": "DATOS DEL USUARIO (JSON):\n" + context, "cache_control": {"type": "ephemeral"}},
-                    {"type": "text", "text": _now_block()}],
+                    {"type": "text", "text": _now_block() + (f"\n\n{note}" if note else "")}],
             messages=convo,
         )
     except anthropic.APITimeoutError:

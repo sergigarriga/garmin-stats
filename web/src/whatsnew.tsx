@@ -22,6 +22,8 @@ import HealingRounded from '@mui/icons-material/HealingRounded';
 import SpeedRounded from '@mui/icons-material/SpeedRounded';
 import PoolRounded from '@mui/icons-material/PoolRounded';
 import DirectionsBikeRounded from '@mui/icons-material/DirectionsBikeRounded';
+import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded';
+import EditNotificationsOutlined from '@mui/icons-material/EditNotificationsOutlined';
 import EmojiEventsRounded from '@mui/icons-material/EmojiEventsRounded';
 import EventNoteRounded from '@mui/icons-material/EventNoteRounded';
 import FitnessCenterRounded from '@mui/icons-material/FitnessCenterRounded';
@@ -60,6 +62,17 @@ const C = {
 
 /** La más reciente primero. */
 export const RELEASES: Release[] = [
+  {
+    id: '2027-01-02-3', date: '2027-01-02', title: 'Tu coach te pregunta', subtitle: 'Ahora también empieza él la conversación',
+    features: [
+      { icon: <ChatBubbleOutlineRounded />, color: C.green, title: 'Se interesa por ti',
+        body: 'Si duermes mal, tienes una molestia o bates una marca, te escribe. Contestas con un toque y lo tiene en cuenta en tu plan.' },
+      { icon: <EditNotificationsOutlined />, color: C.orange, title: 'Sin agobiar',
+        body: 'Una pregunta al día como mucho y nunca de noche. En el móvil solo avisa si le dices que sí. Se apaga en el menú.' },
+      { icon: <WbSunnyRounded />, color: C.blue, title: 'El tiempo, más claro', where: 'Entreno · Plan', go: 'plan', target: 'weather',
+        body: 'La mejor hora para salir, arriba. Debajo, la semana de un vistazo.' },
+    ],
+  },
   {
     id: '2027-01-02-2', date: '2027-01-02', title: 'Un aire nuevo', subtitle: 'Los mismos datos, más claros de un vistazo',
     features: [

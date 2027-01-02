@@ -13,23 +13,37 @@ import { alpha, useTheme } from '@mui/material/styles';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
+import CheckRounded from '@mui/icons-material/CheckRounded';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 
 // Color de marca (terracota del logo) para todo lo del chat.
-import { request } from './api';
+import { call, request } from './api';
+import type { Opener } from './brief';
+import { refreshData } from './data';
+import { Label } from './figures';
 import { haptic } from './haptics';
 import { ChatGrow } from './chatGrow';
 import { BRAND, BRAND_DARK } from './brand/colors';
-import { R, fs } from './theme';
+import { DISPLAY, R, fs } from './theme';
 import { Useful } from './useful';
 
-type Msg = { role: 'user' | 'assistant'; content: string; error?: boolean; retry?: boolean };
+type Msg = {
+  role: 'user' | 'assistant'; content: string; error?: boolean; retry?: boolean;
+  /** La conversación la ha empezado el coach: su pregunta y las respuestas de un toque. */
+  checkin?: string; replies?: string[];
+  /** Lo que la app ha hecho con la respuesta (p. ej. cerrar una molestia) y un atajo para seguir. */
+  done?: string; button?: { label: string; to: 'injury' | 'plan' };
+};
+const clean = ({ role, content, checkin, replies, done, button }: Msg): Msg => JSON.parse(JSON.stringify({ role, content, checkin, replies, done, button }));
+
+/** La cifra y su unidad, siempre en la misma línea. */
+const units = (t: string) => t.replace(/(\d) (h|min|km|kcal|ms|lpm|%|°C)(?![\p{L}\d])/gu, '$1\u00a0$2');
 
 /** **negrita** dentro de una línea. */
 function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) =>
+  return units(text).split(/(\*\*[^*]+\*\*)/g).filter(Boolean).map((part, i) =>
     part.startsWith('**') && part.endsWith('**')
-      ? <Box key={i} component="strong" sx={{ fontWeight: 400, color: 'text.primary' }}>{part.slice(2, -2)}</Box>
+      ? <Box key={i} component="strong" sx={{ fontWeight: DISPLAY }}>{part.slice(2, -2)}</Box>
       : part);
 }
 
@@ -124,7 +138,64 @@ async function recover(question: string, sentAt: number, tries: number): Promise
   return null;
 }
 
-function Bubble({ m, i, onRetry }: { m: Msg; i: number; onRetry?: () => void }) {
+/** Abre el sitio de la app del que habla la respuesta. */
+function follow(to: 'injury' | 'plan') {
+  if (to === 'plan') { window.location.hash = '#plan'; return; }
+  const add = () => window.dispatchEvent(new Event('injury-add'));
+  if (['', '#', '#hoy'].includes(window.location.hash)) { setTimeout(add, 350); return; }  // con el chat ya cerrado
+  window.location.hash = '#hoy';
+  setTimeout(add, 900);
+}
+
+/** La pregunta del coach: grande, sola y con las respuestas debajo. */
+function Question({ m, i, onReply, onLater }: { m: Msg; i: number; onReply?: (t: string) => void; onLater: () => void }) {
+  return (
+    <Box data-msg={i} data-ask={onReply && 1} sx={{ py: 1 }}>
+      <Label sx={{ mb: 1 }}>Runch te pregunta</Label>
+      <Typography sx={{ fontSize: 22, lineHeight: 1.35, fontWeight: DISPLAY, letterSpacing: '-.01em', textWrap: 'pretty' }}>{units(m.content)}</Typography>
+      {onReply && (
+        <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1, mt: 3 }}>
+          {(m.replies ?? []).map((r) => (
+            <Button key={r} variant="outlined" data-t="chat-respuesta" onClick={() => { haptic('tap'); onReply(r); }}
+              sx={{ minHeight: 48, px: 2, py: 1, fontSize: 15, lineHeight: 1.3, color: 'text.primary', borderColor: 'var(--hair)', textAlign: 'left' }}>{r}</Button>
+          ))}
+          <Button data-t="chat-ahora-no" onClick={onLater} sx={{ minHeight: 48, px: 2, fontSize: 15, color: 'text.secondary' }}>Ahora no</Button>
+        </Stack>
+      )}
+    </Box>
+  );
+}
+
+/** Permiso para avisar en el móvil: se pide una vez, aquí, cuando ya se ha visto para qué sirve. */
+function AskPush({ close }: { close: () => void }) {
+  const [said, setSaid] = useState<string | null>(null);
+  const set = (push: boolean) => {
+    haptic('tap');
+    setSaid(push ? 'Hecho. Lo apagas cuando quieras en el menú.' : 'Entendido, solo te preguntaré aquí.');
+    call('./api/checkin/prefs', { push }).then(() => window.dispatchEvent(new Event('gs-me'))).catch(() => setSaid('No se ha guardado. Puedes cambiarlo en el menú.'));
+    setTimeout(close, 4000);
+  };
+  return (
+    <Box role="status" sx={{ borderTop: '1px solid var(--hair)', pt: 2.5, mt: 1 }}>
+      <Typography sx={{ fontSize: 15, lineHeight: 1.5 }}>{said ?? '¿Te aviso en el móvil si vuelvo a ver algo así? Uno al día como mucho y nunca de noche.'}</Typography>
+      {!said && (
+        <Stack direction="row" sx={{ gap: 1, mt: 1.5 }}>
+          <Button variant="outlined" data-t="avisos-cuidado-si" onClick={() => set(true)} sx={{ minHeight: 48, px: 2.5, color: 'text.primary', borderColor: 'var(--hair)' }}>Sí, avísame</Button>
+          <Button data-t="avisos-cuidado-no" onClick={() => set(false)} sx={{ minHeight: 48, px: 2, color: 'text.secondary' }}>No, gracias</Button>
+        </Stack>
+      )}
+    </Box>
+  );
+}
+
+/** Abajo del todo, sin dejar fuera la pregunta del coach si es lo último. */
+function toEnd(l: HTMLElement) {
+  l.scrollTop = l.scrollHeight;
+  const q = l.querySelector<HTMLElement>('[data-ask="1"]');
+  if (q && q.offsetTop < l.scrollTop) l.scrollTop = q.offsetTop;
+}
+
+function Bubble({ m, i, onRetry, onGo }: { m: Msg; i: number; onRetry?: () => void; onGo: (to: 'injury' | 'plan') => void }) {
   const user = m.role === 'user';
   return (
     <Box data-msg={i} sx={{ alignSelf: user ? 'flex-end' : 'flex-start', maxWidth: user ? '85%' : '100%' }}>
@@ -136,6 +207,15 @@ function Bubble({ m, i, onRetry }: { m: Msg; i: number; onRetry?: () => void }) 
       })}>{user || m.error ? m.content : <Formatted text={m.content} />}</Box>
       {m.error && onRetry && (
         <Button size="small" onClick={onRetry} sx={{ mt: 0.5, textTransform: 'none', color: BRAND }}>Reintentar</Button>
+      )}
+      {m.done && (
+        <Typography variant="body2" color="textSecondary" sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+          <CheckRounded sx={{ fontSize: 18, color: BRAND }} />{m.done}
+        </Typography>
+      )}
+      {m.button && (
+        <Button variant="outlined" data-t={`chat-ir-${m.button.to}`} onClick={() => onGo(m.button!.to)}
+          sx={{ mt: 1.5, minHeight: 48, px: 2.5, color: 'text.primary', borderColor: 'var(--hair)' }}>{m.button.label}</Button>
       )}
     </Box>
   );
@@ -149,16 +229,29 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
   const [msgs, setMsgs] = useState<Msg[]>(loadHistory);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [from, setFrom] = useState(0);  // si lo abre el coach, lo anterior queda recogido detrás de un botón
+  const [askPush, setAskPush] = useState(false);
   const list = useRef<HTMLDivElement | null>(null);
   // Por qué cambia la conversación: 'ask' (has preguntado), 'answer' (ha respondido) o null (carga/borrado).
   const why = useRef<'ask' | 'answer' | null>(null);
-  // La lista aparece al abrir el chat (MUI la monta un instante después): se abre ya abajo del todo.
+  // La lista aparece al abrir el chat (MUI la monta un instante después): se abre ya abajo del todo o, si el coach
+  // acaba de preguntar, con su pregunta arriba (con la letra grande, las respuestas la dejarían fuera).
   const listRef = useCallback((el: HTMLDivElement | null) => {
     list.current = el;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (el) toEnd(el);
   }, []);
   useEffect(() => {
-    const on = () => setOpen(true);
+    const on = (e: Event) => {
+      const q = (e as CustomEvent<Opener | null>).detail;
+      if (q?.id) {
+        const cur = msgsRef.current;
+        const at = cur.findIndex((m) => m.checkin === q.id);
+        const kept = cur[cur.length - 1]?.checkin && at < 0 ? cur.slice(0, -1) : cur;  // la de otro día, sin contestar, no se acumula
+        setFrom(at < 0 ? kept.length : at);
+        if (at < 0) setMsgs([...kept, { role: 'assistant', content: q.text, checkin: q.id, replies: q.replies }]);
+      }
+      setOpen(true);
+    };
     window.addEventListener('open-chat', on);
     return () => window.removeEventListener('open-chat', on);
   }, []);
@@ -168,16 +261,20 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
     request('./api/chat', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!j?.messages?.length) return;
-        const server: Msg[] = j.messages.map(({ role, content }: Msg) => ({ role, content }));
+        const server: Msg[] = j.messages.map(clean);
         // Si es la misma conversación no se toca (si no, la lista se repinta y salta mientras lees).
         // Tampoco si lo último es un aviso de fallo: la pregunta sigue ahí con su botón de reintentar.
-        setMsgs((cur) => (busyRef.current || cur[cur.length - 1]?.error
-          || JSON.stringify(cur.filter((m) => !m.error).map(({ role, content }) => ({ role, content }))) === JSON.stringify(server) ? cur : server));
+        const cur = msgsRef.current;
+        if (busyRef.current || cur[cur.length - 1]?.error || JSON.stringify(cur.filter((m) => !m.error).map(clean)) === JSON.stringify(server)) return;
+        setMsgs(server);
+        setFrom((f) => { const q = cur[f]?.checkin; return q ? Math.max(0, server.findIndex((m) => m.checkin === q)) : 0; });
       })
       .catch(() => { /* sin conexión: se queda la copia local */ });
   }, [open]);
   const busyRef = useRef(false);
   busyRef.current = busy;
+  const msgsRef = useRef(msgs);
+  msgsRef.current = msgs;
 
   useEffect(() => {
     try { sessionStorage.setItem(STORE, JSON.stringify(msgs.slice(-20))); } catch { /* sin almacenamiento */ }
@@ -199,7 +296,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
     } else if (reason === 'ask') {
       l.scrollTo({ top: l.scrollHeight, behavior: 'smooth' });
     } else {
-      l.scrollTop = l.scrollHeight;
+      toEnd(l);
     }
   }, [msgs]);
 
@@ -210,8 +307,10 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
     const next: Msg[] = [...base, { role: 'user', content: question }];
     const sentAt = Date.now();
     why.current = 'ask';
-    setMsgs(next); setText(''); setBusy(true);
-    const answer = (content: string) => { why.current = 'answer'; setMsgs([...next, { role: 'assistant', content }]); };
+    setMsgs(next); setText(''); setBusy(true); setAskPush(false);
+    const answer = (content: string, more?: Partial<Msg>) => { why.current = 'answer'; setMsgs([...next, { role: 'assistant', content, ...more }]); };
+    // Si es respuesta a una pregunta del coach (o se sigue hablando de ella), el servidor tiene que saberlo
+    const checkin = next.slice(-8).reverse().find((m) => m.checkin)?.checkin;
     const fail = (content: string, retry: boolean) => {
       why.current = 'answer';
       setMsgs([...next, { role: 'assistant', content, error: true, retry }]);
@@ -224,7 +323,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
       try {
         r = await request('./api/ask', {
           method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Garmin-Stats': '1' }, signal: ctl.signal,
-          body: JSON.stringify({ messages: next.filter((m) => !m.error).slice(-12).map(({ role, content }) => ({ role, content })) }),
+          body: JSON.stringify({ messages: next.filter((m) => !m.error).slice(-12).map(({ role, content }) => ({ role, content })), checkin }),
         });
       } catch {
         const late = await recover(question, sentAt, 5);
@@ -233,7 +332,12 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
       } finally { clearTimeout(timer); }
       if (r.status === 401) { window.location.href = '/auth/login'; return; }
       const j = await r.json().catch(() => null);
-      if (j?.answer) { answer(String(j.answer)); return; }
+      if (j?.answer) {
+        answer(String(j.answer), { done: j.done, button: j.button });
+        setAskPush(!!j.askPush);
+        if (j.reload) refreshData();
+        return;
+      }
       if (j?.error) { fail(String(j.error), !!j.retry); return; }
       // Sin respuesta de la app: el servidor ha cortado por tiempo o ha fallado. Puede que la respuesta llegue tarde.
       const late = r.status >= 502 ? await recover(question, sentAt, 10) : null;
@@ -246,6 +350,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
     if (i < 1 || !msgs[i].error || msgs[i - 1].role !== 'user') return;
     send(msgs[i - 1].content, msgs.slice(0, i - 1));
   };
+  const last = msgs[msgs.length - 1];
 
   return (
     <>
@@ -270,7 +375,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
           '@media (prefers-reduced-motion: no-preference)': { animation: mobile ? 'chat-in .32s cubic-bezier(.22,1,.36,1) .12s both' : 'none' } }}>
           <Stack direction="row" sx={{ alignItems: 'center', px: 'var(--edge)', pt: 3, pb: 2 }} spacing={1}>
             <Box sx={{ flex: 1 }}>
-              <Typography id="chat-title" variant="h6" component="h2" sx={{ fontSize: 24, lineHeight: 1.2 }}>Pregunta a tus datos</Typography>
+              <Typography id="chat-title" variant="h6" component="h2" sx={{ fontSize: 24, lineHeight: 1.2 }}>Tu coach</Typography>
               <Typography variant="caption" color="textSecondary">Claude Sonnet 5.5</Typography>
             </Box>
             {msgs.length > 0 && <IconButton aria-label="Borrar conversación" onClick={() => setSure(true)}><DeleteOutlineRounded /></IconButton>}
@@ -280,7 +385,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
             <Stack direction="row" role="alert" sx={{ alignItems: 'center', flexWrap: 'wrap', gap: 1, mx: 'var(--edge)', mb: 1, px: 2, py: 1, borderRadius: R.box, bgcolor: 'color-mix(in srgb, var(--mui-palette-error-main) 10%, transparent)' }}>
               <Typography variant="body2" sx={{ flex: '1 1 160px' }}>¿Borrar la conversación? No se puede recuperar.</Typography>
               <Button onClick={() => setSure(false)}>Cancelar</Button>
-              <Button color="error" onClick={() => { setSure(false); setMsgs([]); fetch('./api/chat/clear', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); }}>Borrar</Button>
+              <Button color="error" onClick={() => { setSure(false); setMsgs([]); setFrom(0); setAskPush(false); fetch('./api/chat/clear', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); }}>Borrar</Button>
             </Stack>
           )}
 
@@ -304,8 +409,14 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
                 </Stack>
               </>
             )}
-            {msgs.map((m, i) => <Bubble key={i} i={i} m={m} onRetry={m.retry && !busy && i === msgs.length - 1 ? retry : undefined} />)}
-            {!busy && msgs.length > 0 && msgs[msgs.length - 1].role === 'assistant' && !msgs[msgs.length - 1].error && <Useful id="chat" />}
+            {from > 0 && from < msgs.length && (
+              <Button onClick={() => { haptic('tap'); setFrom(0); }} sx={{ alignSelf: 'flex-start', ml: -1, px: 1, color: 'text.secondary', fontSize: 14 }}>Ver lo anterior</Button>
+            )}
+            {msgs.map((m, i) => (i < from ? null : m.checkin
+              ? <Question key={i} i={i} m={m} onReply={!busy && i === msgs.length - 1 ? send : undefined} onLater={() => setOpen(false)} />
+              : <Bubble key={i} i={i} m={m} onRetry={m.retry && !busy && i === msgs.length - 1 ? retry : undefined} onGo={(to) => { haptic('tap'); setOpen(false); follow(to); }} />))}
+            {!busy && askPush && <AskPush close={() => setAskPush(false)} />}
+            {!busy && !askPush && msgs.length > 0 && last.role === 'assistant' && !last.error && !last.checkin && <Useful id="chat" />}
             {busy && (
               <Box sx={{ alignSelf: 'flex-start', display: 'flex', gap: 1, px: 2, py: 1.5, borderRadius: R.card,
                 bgcolor: 'color-mix(in srgb, var(--mui-palette-text-primary) 6%, transparent)',
@@ -320,7 +431,7 @@ export default function Chat({ showFab = true, showCost = false }: { showFab?: b
           <Box component="form" onSubmit={(e) => { e.preventDefault(); send(text); }}
             sx={{ mx: 'var(--edge)', mb: 1.5, mt: 1, display: 'flex', alignItems: 'flex-end', gap: 1, p: 0.75, pl: 2, borderRadius: R.card,
               bgcolor: 'var(--seg-chip)', border: '1px solid var(--hair)' }}>
-            <InputBase value={text} onChange={(e) => setText(e.target.value)} placeholder="Escribe tu pregunta…" disabled={!online}
+            <InputBase value={text} onChange={(e) => setText(e.target.value)} placeholder={last?.checkin ? 'O cuéntamelo…' : 'Escribe aquí…'} disabled={!online}
               multiline maxRows={4} sx={{ flex: 1, py: 1, fontSize: 16 }}  /* 16px: iOS no hace zoom al escribir */
               slotProps={{ input: { enterKeyHint: 'send' } }}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(text); } }} />

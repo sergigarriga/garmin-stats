@@ -15,12 +15,11 @@ import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import { Tip as Tooltip } from '../later';
 import Typography from '@mui/material/Typography';
-import { alpha } from '@mui/material/styles';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import LocationOnRounded from '@mui/icons-material/LocationOnRounded';
 import TuneRounded from '@mui/icons-material/TuneRounded';
 import { call } from '../api';
-import { isoLocal, refreshData, toDate, type Availability, type CoachView, type Place, type WeatherBlock } from '../data';
+import { isoLocal, refreshData, toDate, type Availability, type CoachView, type Place, type WeatherBlock, type WeatherDay } from '../data';
 import { R, useResolvedMode, fs, fsMax } from '../theme';
 import { Label } from '../figures';
 import { Seg } from '../liquid';
@@ -179,6 +178,36 @@ export function TimeEditor({ value, onSaved, onReplan, busy, warnings }: {
 }
 
 // ------------------------------------------------------------------ "El tiempo que hará"
+/** Lo único del día que cambia un entreno: tormenta, nieve, viento, calor o lluvia probable. Si no hay nada, nada. */
+function dayNote(d: WeatherDay): string {
+  const has = (f: string) => d.flags.includes(f);
+  return has('storm') ? 'Tormenta' : has('snow') ? 'Nieve' : has('wind') ? 'Viento' : has('heat') ? 'Calor' : (d.rainProb ?? 0) >= 30 ? `${d.rainProb} %` : '';
+}
+
+/** Un día en una línea: cuándo, cielo, aviso y de la mínima a la máxima (la barra, sobre el rango de toda la semana). */
+function DayRow({ d, lo, hi, mode }: { d: WeatherDay; lo: number; hi: number; mode: Mode }) {
+  const today = d.date === isoLocal(new Date());
+  const note = dayNote(d);
+  const at = (t: number) => `${hi > lo ? ((t - lo) / (hi - lo)) * 100 : 0}%`;
+  const temp = { fontSize: fsMax(15, 4.6), fontVariantNumeric: 'tabular-nums', lineHeight: 1.3 } as const;
+  return (
+    <Box component="li" sx={{ display: 'grid', alignItems: 'center', columnGap: 1.5, minHeight: 48,
+      gridTemplateColumns: `${fsMax(36, 11)} ${fsMax(24, 7)} ${fsMax(62, 18)} ${fsMax(26, 8)} minmax(0, 1fr) ${fsMax(26, 8)}`,
+      '@media (max-width: 359px)': { columnGap: 1, gridTemplateColumns: `${fsMax(34, 11)} ${fsMax(22, 7)} ${fsMax(54, 17)} ${fsMax(24, 8)} minmax(0, 1fr) ${fsMax(24, 8)}` } }}>
+      <Typography component="span" sx={{ fontSize: fsMax(15, 4.6), lineHeight: 1.3, color: today ? 'text.primary' : 'text.secondary', textTransform: 'capitalize' }}>
+        {today ? 'Hoy' : dateFmt(toDate(d.date), { weekday: 'short' }).replace('.', '')}
+      </Typography>
+      <Box role="img" aria-label={d.text} sx={{ display: 'flex', '& svg': { fontSize: `${fsMax(22, 6)} !important` } }}><WeatherIcon code={d.code} size={22} /></Box>
+      <Typography component="span" sx={{ fontSize: fsMax(13, 4), lineHeight: 1.3, color: note.endsWith('%') ? WX_COLOR.rain[mode] : 'text.secondary', whiteSpace: 'nowrap' }}>{note}</Typography>
+      <Typography component="span" sx={{ ...temp, color: 'text.secondary', textAlign: 'right' }}>{d.tmin ?? '–'}°</Typography>
+      <Box aria-hidden sx={{ position: 'relative', height: 4, borderRadius: '2px', bgcolor: 'var(--hair)' }}>
+        {d.tmin != null && d.tmax != null && <Box sx={{ position: 'absolute', inset: 0, left: at(d.tmin), right: `calc(100% - ${at(d.tmax)})`, minWidth: 4, borderRadius: '2px', bgcolor: 'text.primary', opacity: today ? 1 : 0.45 }} />}
+      </Box>
+      <Typography component="span" sx={{ ...temp, textAlign: 'right' }}>{d.tmax ?? '–'}°</Typography>
+    </Box>
+  );
+}
+
 interface GeoResult { name: string; label: string; lat: number; lon: number }
 
 export function WeatherCard({ value, lastRun, onSaved }: {
@@ -215,20 +244,21 @@ export function WeatherCard({ value, lastRun, onSaved }: {
   const first = days[0];
   const now = new Date();
   const fromHour = now.getHours() + (now.getMinutes() >= 30 ? 1 : 0);
+  const lo = Math.min(...days.map((d) => d.tmin ?? Infinity)), hi = Math.max(...days.map((d) => d.tmax ?? -Infinity));
   const todayWins = first && first.date === isoLocal(now) ? first.windows.filter((w) => Number(w.from.slice(0, 2)) >= fromHour) : [];
+  const best = todayWins[0];
 
   return (
     <Card data-new="weather" sx={{ ...CARD_SX }}>
-      <Label component="h2" sx={{ mb: 2 }}>El tiempo que hará</Label>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 2, mb: loc ? 1.5 : 2 }}>
+        <Label component="h2">El tiempo que hará</Label>
+        {loc && !editing && (
+          <Button size="small" color="inherit" startIcon={<LocationOnRounded />} aria-label={`Cambiar de ciudad. Ahora, ${loc.name}`} onClick={() => setEditing(true)}
+            sx={{ color: 'text.secondary', fontWeight: 400, minHeight: 44, my: -1.5, px: 0.5, mx: -0.5, minWidth: 0, maxWidth: '100%', '& .MuiButton-startIcon': { ml: '-2px', mr: 0.5, '@media (max-width: 359px)': { display: 'none' } } }}>{loc.name}</Button>
+        )}
+      </Box>
       {!loc && <Typography color="textSecondary" sx={{ mb: 2 }}>Elige tu ciudad y el coach tendrá en cuenta el calor, la lluvia y el viento.</Typography>}
 
-      {loc && !editing && (
-        <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2 }}>
-          <Chip icon={<LocationOnRounded />} label={loc.name} sx={{ maxWidth: '100%' }} />
-          <Button size="small" onClick={() => setEditing(true)}>Cambiar</Button>
-          <Button size="small" color="inherit" disabled={busy} onClick={() => save({ clear: true })} sx={{ color: 'text.secondary' }}>Quitar</Button>
-        </Stack>
-      )}
       {editing && (
         <Box sx={{ mb: 2 }}>
           <TextField fullWidth size="small" placeholder="Busca tu ciudad (p. ej. Valencia)" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
@@ -253,6 +283,7 @@ export function WeatherCard({ value, lastRun, onSaved }: {
                 onClick={() => save({ name: 'Zona de tu última carrera', lat: lastRun.lat, lon: lastRun.lon })}>Usar la zona de mi última carrera</Button>
             )}
             {loc && <Button size="small" onClick={() => { setEditing(false); setQ(''); setResults(null); }}>Cancelar</Button>}
+            {loc && <Button size="small" color="inherit" disabled={busy} onClick={() => save({ clear: true })} sx={{ color: 'text.secondary' }}>Quitar ciudad</Button>}
           </Stack>
         </Box>
       )}
@@ -260,34 +291,19 @@ export function WeatherCard({ value, lastRun, onSaved }: {
 
       {days.length > 0 && (
         <>
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 0.5, textAlign: 'center' }}>
-            {days.map((d) => {
-              const bad = d.flags.some((f) => ['storm', 'heavy_rain', 'wind', 'snow', 'heat'].includes(f));
-              return (
-                <Tooltip key={d.date} title={`${d.text}${d.windows[0] ? ` · mejor franja ${d.windows[0].from}-${d.windows[0].to}` : ''}`}>
-                  <Box sx={{ py: 1, borderRadius: R.box, minWidth: 0, bgcolor: bad ? (t) => alpha(t.palette.warning.main, 0.08) : 'transparent' }}>
-                    <Typography variant="caption" sx={{ display: 'block', fontSize: fsMax(13, 4.2), color: 'text.secondary', fontWeight: 400, textTransform: 'capitalize', lineHeight: 1.2 }}>
-                      {d.date === isoLocal(new Date()) ? 'hoy' : dateFmt(toDate(d.date), { weekday: 'short' }).replace('.', '')}
-                    </Typography>
-                    <Box sx={{ my: 0.5 }}><WeatherIcon code={d.code} size={22} /></Box>
-                    <Typography sx={{ fontSize: fsMax(13, 4.4), fontWeight: 400, lineHeight: 1.2 }}>{d.tmax ?? '–'}°</Typography>
-                    <Typography sx={{ fontSize: fsMax(13, 4.4), color: 'text.secondary', lineHeight: 1.2 }}>{d.tmin ?? '–'}°</Typography>
-                    <Typography sx={{ fontSize: fsMax(12, 3.8), color: (d.rainProb ?? 0) >= 50 ? WX_COLOR.rain[mode] : 'text.secondary', mt: 0.25, lineHeight: 1.2 }}>
-                      {d.rainProb != null ? `${d.rainProb} %` : ''}
-                    </Typography>
-                  </Box>
-                </Tooltip>
-              );
-            })}
-          </Box>
-          {todayWins.length > 0 && (
-            <Typography variant="body2" color="textSecondary" sx={{ mt: 1.5 }}>
-              Hoy, la mejor franja para correr: <b>{todayWins[0].from}-{todayWins[0].to}</b>
-              {todayWins[0].temp != null ? ` (${todayWins[0].temp} °C)` : ''}{todayWins[1] ? ` o ${todayWins[1].from}-${todayWins[1].to}` : ''}.
-            </Typography>
+          {best && (
+            <Box sx={{ mb: 3 }}>
+              <Typography variant="h6" component="p">{`Hoy, mejor de ${best.from} a ${best.to}.`}</Typography>
+              <Typography color="textSecondary" sx={{ mt: 0.5 }}>
+                {[best.temp != null ? `${best.temp} °C` : null, todayWins[1] ? `también de ${todayWins[1].from} a ${todayWins[1].to}` : null].filter(Boolean).join(', ')}
+              </Typography>
+            </Box>
           )}
-          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
-            Open-Meteo{value?.fetchedAt ? ` · ${value.fetchedAt.slice(11, 16)}` : ''}
+          <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+            {days.map((d) => <DayRow key={d.date} d={d} lo={lo} hi={hi} mode={mode} />)}
+          </Box>
+          <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 2 }}>
+            Previsión de Open-Meteo{value?.fetchedAt ? `, ${value.fetchedAt.slice(11, 16)}` : ''}
           </Typography>
         </>
       )}

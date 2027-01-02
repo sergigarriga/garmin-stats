@@ -11,8 +11,10 @@ import Switch from '@mui/material/Switch';
 import Typography from '@mui/material/Typography';
 import { useColorScheme } from '@mui/material/styles';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
+import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded';
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
+import EditNotificationsOutlined from '@mui/icons-material/EditNotificationsOutlined';
 import FavoriteBorderRounded from '@mui/icons-material/FavoriteBorderRounded';
 import GroupAddOutlined from '@mui/icons-material/GroupAddOutlined';
 import InstallMobileRounded from '@mui/icons-material/InstallMobileRounded';
@@ -24,7 +26,7 @@ import NotificationsActiveOutlined from '@mui/icons-material/NotificationsActive
 import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
-import type { Me } from './api';
+import { call, type Me } from './api';
 import { BRAND, BRAND_INK, brandTint } from './brand/colors';
 import type { DialogKey } from './extras';
 import { haptic } from './haptics';
@@ -32,6 +34,9 @@ import { IosPushHelpDialog } from './morningPush';
 import { canPromptInstall, disablePush, enablePushResult, isIos, isStandalone, onInstallChange, promptInstall } from './pwa';
 import { R, fs, fsMax } from './theme';
 import { press } from './ui';
+
+/** El dibujo del interruptor: quien se pulsa es la fila entera, que ya dice si está encendida. */
+const Toggle = ({ on }: { on: boolean }) => <Box aria-hidden inert sx={{ flexShrink: 0 }}><Switch size="small" checked={on} readOnly tabIndex={-1} /></Box>;
 
 export const initialOf = (me: Me | null) => ((me?.name || me?.email || 'R').trim()[0] || 'R').toUpperCase();
 
@@ -47,6 +52,16 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
   const [, force] = useState(0);
   const [iosHelp, setIosHelp] = useState(false);
   useEffect(() => onInstallChange(() => force((n) => n + 1)) as unknown as () => void, []);
+  // Preguntas del coach: cambian al momento y, si no se guardan, vuelven a como estaban
+  const [asks, setAsks] = useState(me?.checkin);
+  useEffect(() => setAsks(me?.checkin), [me?.checkin?.off, me?.checkin?.push]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const setAsk = (v: { off?: boolean; push?: boolean }) => {
+    haptic('tap');
+    const was = asks;
+    setAsks({ off: false, push: null, ...asks, ...v });
+    call('./api/checkin/prefs', v).then(() => window.dispatchEvent(new Event('gs-me')))
+      .catch(() => { setAsks(was); onInfo('No se ha podido cambiar. Inténtalo de nuevo.'); });
+  };
   const remote = !['localhost', '127.0.0.1', ''].includes(window.location.hostname);
   const showInstall = remote && !isStandalone() && (canPromptInstall() || isIos());
   const opts = [
@@ -71,7 +86,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
           border: '1px solid color-mix(in srgb, var(--mui-palette-text-primary) 8%, transparent)',
           boxShadow: 'var(--glass-edge), 0 10px 36px rgba(0,0,0,.18)' } } }}>
         {me && (
-          <Box {...press(() => { close(); window.dispatchEvent(new CustomEvent('open-plan')); })} aria-label="Tu plan y suscripción" data-t="menu-tu-plan"
+          <Box {...press(() => { close(); window.dispatchEvent(new CustomEvent('open-plan')); })} role="menuitem" data-t="menu-tu-plan"
             sx={{ mx: 0.5, mt: 0.25, mb: 1, p: 1.5, borderRadius: R.box, cursor: 'pointer',
               border: '1px solid var(--hair)', bgcolor: 'var(--seg-chip)',
               display: 'flex', alignItems: 'center', gap: 1.5,
@@ -101,7 +116,7 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
           {opts.map((o) => {
             const sel = o.v === activeMode;
             return (
-              <Box key={o.v} component="button" type="button" onClick={() => { haptic('tap'); setMode(o.v); }}
+              <Box key={o.v} component="button" type="button" role="menuitemradio" aria-checked={sel} onClick={() => { haptic('tap'); setMode(o.v); }}
                 sx={{ py: 0.75, px: 1, border: 0, borderRadius: R.chip, cursor: 'pointer', font: 'inherit',
                   fontSize: fsMax(13, 4.2), fontWeight: 400, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5,
                   color: sel ? BRAND_INK : 'text.secondary', bgcolor: sel ? 'var(--seg-chip)' : 'transparent',
@@ -157,7 +172,24 @@ export default function AccountMenu({ vapid, pushActive, onPushActivated, onPush
             <ListItemText primary="Avisos de la mañana"
               secondary="Resumen y sesión a las 7:30"
               slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 400 } }, secondary: { sx: { fontSize: 13 } } }} />
-            <Switch size="small" checked={pushActive} tabIndex={-1} sx={{ pointerEvents: 'none', flexShrink: 0 }} slotProps={{ input: { 'aria-hidden': true } }} />
+            <Toggle on={pushActive} />
+          </MenuItem>
+        )}
+
+        {asks && me?.entitled && (
+          <MenuItem data-t="menu-preguntas" role="menuitemcheckbox" aria-checked={!asks.off} sx={itemSx} onClick={() => setAsk({ off: !asks.off })}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><ChatBubbleOutlineRounded fontSize="small" /></Box></ListItemIcon>
+            <ListItemText primary="Preguntas de tu coach" secondary="Te escribe si nota algo, una al día como mucho"
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 400 } }, secondary: { sx: { fontSize: 13 } } }} />
+            <Toggle on={!asks.off} />
+          </MenuItem>
+        )}
+        {asks && me?.entitled && !asks.off && pushActive && (
+          <MenuItem data-t="menu-avisos-cuidado" role="menuitemcheckbox" aria-checked={asks.push === true} sx={itemSx} onClick={() => setAsk({ push: asks.push !== true })}>
+            <ListItemIcon sx={{ minWidth: 'auto !important', mr: 1 }}><Box sx={iconBoxSx}><EditNotificationsOutlined fontSize="small" /></Box></ListItemIcon>
+            <ListItemText primary="Y también en el móvil" secondary="Un aviso si has dormido mal o algo no va bien. Nunca de noche"
+              slotProps={{ primary: { sx: { fontSize: 14, fontWeight: 400 } }, secondary: { sx: { fontSize: 13 } } }} />
+            <Toggle on={asks.push === true} />
           </MenuItem>
         )}
 

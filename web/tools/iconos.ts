@@ -7,7 +7,7 @@ const DIR = new URL('../node_modules/@material-symbols/svg-300/rounded/', import
 
 /** Los que en Material Symbols se llaman de otra forma. */
 const NAME: Record<string, string> = {
-  AddCircleOutline: 'add_circle', CardGiftcard: 'featured_seasonal_and_gifts', DeleteOutline: 'delete', EmojiEvents: 'trophy',
+  AddCircleOutline: 'add_circle', ChatBubbleOutline: 'chat_bubble', CardGiftcard: 'featured_seasonal_and_gifts', DeleteOutline: 'delete', EmojiEvents: 'trophy',
   ErrorOutline: 'error', ExpandMore: 'keyboard_arrow_down', FavoriteBorder: 'favorite', Insights: 'monitoring',
   InstallMobile: 'mobile_arrow_down', NewReleases: 'release_alert', RemoveCircleOutline: 'do_not_disturb_on', Star: 'star-fill', StarBorder: 'star',
   TipsAndUpdates: 'lightbulb', WarningAmber: 'warning', WbCloudy: 'partly_cloudy_day', CheckCircle: 'check_circle',

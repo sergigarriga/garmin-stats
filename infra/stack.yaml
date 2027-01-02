@@ -390,7 +390,7 @@ Resources:
                 Resource: [!Sub "${SiteBucket.Arn}/site/u/*", !Sub "${SiteBucket.Arn}/users/*", !Sub "${SiteBucket.Arn}/admin/users.json"]
               - Effect: Allow
                 Action: s3:PutObject
-                Resource: !Sub ${SiteBucket.Arn}/users/*/state/push.json
+                Resource: [!Sub "${SiteBucket.Arn}/users/*/state/push.json", !Sub "${SiteBucket.Arn}/users/*/state/care.json"]
               - Effect: Allow
                 Action: s3:ListBucket
                 Resource: !GetAtt SiteBucket.Arn
@@ -443,6 +443,20 @@ Resources:
       Target:
         Arn: !GetAtt NotifyFunction.Arn
         RoleArn: !GetAtt NotifySchedulerRole.Arn
+
+  # Un rato después de cada sincronización (horas impares, :05). Casi nunca manda nada: los límites están en checkin.py.
+  CareNotify:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: garmin-stats-care
+      Description: Aviso de «¿cómo estás?» para quien lo ha pedido, si se ha visto algo que lo merezca
+      ScheduleExpression: cron(30 9,11,13,17 * * ? *)
+      ScheduleExpressionTimezone: Europe/Madrid
+      FlexibleTimeWindow: { Mode: "OFF" }
+      Target:
+        Arn: !GetAtt NotifyFunction.Arn
+        RoleArn: !GetAtt NotifySchedulerRole.Arn
+        Input: '{"kind":"care"}'
 
   # ------------------------------------------------------------------ catálogo de la lista de la compra (refresco semanal)
   # Con permiso de Mercadona (03-11-2026): pocas peticiones, una vez por semana. Si responde 403/429 se para (sin

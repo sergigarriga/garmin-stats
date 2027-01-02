@@ -28,6 +28,8 @@ export interface Me {
   seenRelease?: string | null; since?: number | null;
   /** Si ya tiene alguna suscripción push guardada y clave pública VAPID. */
   pushEnabled?: boolean; vapidPublicKey?: string | null;
+  /** Preguntas del coach: apagadas, y si quiere también el aviso en el móvil (null = aún no lo ha dicho). */
+  checkin?: { off: boolean; push: boolean | null };
 }
 
 /** `fetch` que insiste si el servidor va lleno. AWS atiende un máximo de peticiones a la vez y, si no cabe, responde 429 sin llegar a
@@ -70,8 +72,9 @@ export function useMe(pollMs = 0) {
   useEffect(() => {
     refresh();
     window.addEventListener('online', refresh);  // al volver la red, la app se recupera sola
+    window.addEventListener('gs-me', refresh);  // algo de la cuenta ha cambiado en otra pieza (chat, menú)
     const id = pollMs ? window.setInterval(refresh, pollMs) : 0;
-    return () => { window.removeEventListener('online', refresh); window.clearInterval(id); };
+    return () => { window.removeEventListener('online', refresh); window.removeEventListener('gs-me', refresh); window.clearInterval(id); };
   }, [refresh, pollMs]);
   return { me, error, refresh };
 }
